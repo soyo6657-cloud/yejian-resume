@@ -446,7 +446,8 @@
         };
         el.classList.remove('is-settled');
         el.classList.add('is-on');
-        sheet.appendChild(el);
+        /* 不要 appendChild 重排节点：节点被移动会重启 CSS 动画与计数器，拖拽瞬间模块会消失一下；
+           置顶由 .demo__block.is-on 的 z-index: 3 负责 */
         try { el.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
       });
     });

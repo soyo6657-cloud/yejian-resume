@@ -1160,6 +1160,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
   /* 自由拖拽：字块依次落到黑版上 */
   .js .pane.is-entering .demo__block { animation: demoIn .75s var(--ease-out) backwards; }
+  .js .pane.is-entering .demo__block.is-on { animation: none !important; }
   .js .pane.is-entering .demo__block:nth-of-type(1) { animation-delay: .34s; }
   .js .pane.is-entering .demo__block:nth-of-type(2) { animation-delay: .42s; }
   .js .pane.is-entering .demo__block:nth-of-type(3) { animation-delay: .5s; }
