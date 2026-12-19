@@ -123,7 +123,18 @@
     var vh = window.innerHeight || 1;
     var max = Math.max(1, root.scrollHeight - vh);
     if (progress) progress.style.transform = 'scaleX(' + Math.min(1, y / max).toFixed(4) + ')';
-    if (nav) nav.classList.toggle('is-scrolled', y > 12);
+    if (nav) {
+      nav.classList.toggle('is-scrolled', y > 12);
+      /* 导航压在黑色版面上时切到深色模式（白字 + 红色主按钮），回到浅色版面恢复 */
+      var darkNow = false;
+      for (var di = 0; di < panes.length; di++) {
+        var pr = panes[di].getBoundingClientRect();
+        if (pr.top <= vh * 0.4 && pr.bottom > 40) {
+          darkNow = panes[di].id === 'free' || panes[di].id === 'aesthetic' || panes[di].classList.contains('outro');
+        }
+      }
+      nav.classList.toggle('is-dark', darkNow);
+    }
     if (navLinks.length) {
       var current = '';
       navSections.forEach(function (s) { if (s.getBoundingClientRect().top <= vh * 0.4) current = s.id; });

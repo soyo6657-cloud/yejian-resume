@@ -1170,6 +1170,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .js .pane.is-entering .sheet--mini::after { animation: sheetScan 1.4s var(--ease-out) .5s backwards; }
 }
 
+/* ---------- 顶部导航：经过深色版面时切换为「黑底磨砂 + 白字 + 红按钮」 ---------- */
+
+.nav .nav__brand strong, .nav .nav__brand small, .nav .nav__links a, .nav .nav__cta { transition: color .35s var(--ease), background .35s var(--ease), border-color .35s var(--ease), box-shadow .35s var(--ease), transform .35s var(--ease-out); }
+.nav.is-dark, .nav.is-dark.is-scrolled { background: rgba(11, 11, 11, .5); border-bottom-color: rgba(255, 255, 255, .1); }
+.nav.is-dark .nav__brand strong { color: #fff; }
+.nav.is-dark .nav__brand small { color: #b9b9b9; }
+.nav.is-dark .nav__links { color: #d6d6d6; }
+.nav.is-dark .nav__links a:hover, .nav.is-dark .nav__links a.is-active { color: #fff; }
+.nav.is-dark .nav__links a::after { background: #ff4d57; }
+.nav.is-dark .nav__cta { background: var(--seal); border-color: var(--seal); color: #fff; }
+.nav.is-dark .nav__cta:hover { background: #fff; border-color: #fff; color: var(--ink); box-shadow: 4px 4px 0 var(--seal); }
+
 /* ---------- 减弱动画 ---------- */
 
 @media (prefers-reduced-motion: reduce) {

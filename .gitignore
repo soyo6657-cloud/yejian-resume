@@ -1,0 +1,13 @@
+# 本地测试脚本、样本与内部文档（含真实简历样本，绝不提交）
+_dev/
+brand/
+简历网站.md
+
+# 本地构建产物（站点由 npm run deploy 直接发布）
+dist/
+
+# 杂项
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
