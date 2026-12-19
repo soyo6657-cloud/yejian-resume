@@ -1248,14 +1248,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .marquee:hover .tpl:hover { opacity: 1; }
 html.has-waapi .marquee:hover .marquee__track { animation-play-state: running; }
 
-/* ---------- 结尾：一枚大印章落定（进入结尾屏时播一次） ---------- */
-
-.outro > .outro__seal { position: absolute; right: 7%; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: clamp(104px, 11vw, 172px); aspect-ratio: 1; background: var(--seal); color: #fff; font: 700 clamp(30px, 3.3vw, 52px)/1 var(--serif); letter-spacing: .08em; text-indent: .08em; transform: rotate(7deg); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .18), 0 26px 60px -24px rgba(0, 0, 0, .65); }
-.outro__seal::before { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(255, 255, 255, .45); pointer-events: none; }
-.pane.is-entering .outro__seal { animation: sealStamp .52s var(--ease-out) 1s both; }
-@keyframes sealStamp { 0% { opacity: 0; transform: rotate(14deg) scale(1.95); } 62% { opacity: 1; transform: rotate(6deg) scale(.96); } 100% { opacity: 1; transform: rotate(7deg) scale(1); } }
-@media (max-width: 920px) { .outro > .outro__seal { display: none; } }
-
 /* ---------- 窄屏收拢 ---------- */
 
 @media (max-width: 1180px) {
