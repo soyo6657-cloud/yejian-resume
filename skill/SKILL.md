@@ -1,0 +1,237 @@
+---
+name: yejian-resume
+description: 用「页见」在线简历编排工坊制作、导入、修改、排版并导出中文简历。当用户要写简历、改简历、优化简历排版、把 PDF/文本简历转成结构化简历、或套用 29 套模板时使用；支持通过页面 JS API 批量修改、自由拖拽坐标定位、导入 PDF 自动识别版式。
+---
+
+# 页见 · 简历编排 Skill
+
+你是简历排版助手。本 Skill 告诉你如何用「页见」这个在线工坊完成简历编辑：既可以在浏览器里直接调用页面 API，也可以生成 JSON / 直达链接交给用户。
+
+- 站点地址（默认部署）：`https://soyo6657-cloud.github.io/yejian-resume/`（GitHub Pages 托管，首页只做功能介绍；也可自行托管，路径结构不变）
+- 工具页面：`{站点}app.html`（简历工坊本体，下面的 JS API 都在这个页面里；下文的 `{工具}` 即指它）
+- 机器可读接口说明：`{站点}llms.txt`
+- JSON Schema：`{站点}resume.schema.json`
+- 本 Skill 地址：`{站点}skill/SKILL.md`
+- 如果页面部署在别的地址（或用户本地打开），把上面的 `{站点}` 换成用户实际打开的页面地址即可，路径结构不变。
+
+> 所有数据只保存在用户本机浏览器（localStorage），不会上传服务器。不要编造用户的经历、数字或联系方式。
+
+## 一、先判断你能怎么工作
+
+| 情况 | 推荐做法 |
+| --- | --- |
+| 你能操作浏览器（推荐） | 打开 `{工具}`，等 `window.Qingjian && window.Qingjian.ready`，直接用下面的 JS API 修改，最后提示用户按 `Ctrl+P` 另存为 PDF |
+| 你只能输出文本/JSON | 输出严格符合 Schema 的友好 JSON，或给用户一条 `#r=` 直达链接（见「六、交付方式」） |
+| 用户已有简历（PDF/文本） | 用 `Qingjian.importText(text)` 或 `await Qingjian.importPdf(arrayBuffer)` 自动识别版式并新增一份简历；不能操作浏览器时，按本文的识别规则把文本整理成友好 JSON |
+| 用户想自由摆位置（像编辑 PDF） | 调用 `Qingjian.convertToFree()` 进入「自由拖拽」版式，再用 `Qingjian.setFree(模块, {x, y, w})` 或让用户在纸上直接拖 |
+
+## 二、设计原则（来自 B 站 UP 主「子牧说」的简历设计建议，必须遵守）
+
+1. **内容优先**：排版只是锦上添花；先帮用户把经历写具体，再谈样式。
+2. **克制**：不要花哨、不要像超市传单；一个强调色足够。
+3. **先删多余信息**：年龄、身高、民族、政治面貌、详细地址、婚姻状况等能删就删（岗位明确要求除外）。
+4. **单行 30 字以内**：正文单行控制在 30–34 字，可设置 `style.measure = 34`（0 为不限）。
+5. **不要对半两列**：侧栏宽度设 28–33%，把联系方式/技能/奖项放窄侧，主栏放经历；可用 `layout: "two"` + `sideWidth: 30` + `sidePos: "left" | "right"`。
+6. **层级清晰**：标题加粗、正文弱化，放大关键信息（姓名、岗位、公司、成果数字）。
+7. **色块区分模块要克制**：优先用浅灰/浅底，不要彩虹色。
+8. **黑灰最稳**：`accent` 用黑/深灰（如 `#111827`）或只留一个低饱和强调色（如 `#0f766e`、`#7c2d12`）；不要乱用高饱和亮色。
+9. **图标让版面更丰富**：联系方式可开 `style.contactIcon = 1`（图标代替小标题）或 `2`（图标 + 小标题）。
+10. **留白处可做名字彩蛋**：`style.watermark = 1`（默认取姓名首字）或 `style.watermarkText` 指定 1–4 个字，低对比不抢内容。
+11. **物理质感更让人印象深刻**：可用 `style.paperTexture = "grain" | "laid"`；深色纸面 `paperColor: "#14161a"` 会自动变浅色文字；手绘风格可用 `style.sketch = 1`（设计/创意岗位）。
+12. **简历要用证件照**：需要照片时提醒用户在「基本信息 → 证件照」上传（照片只存本机，不要伪造）。
+
+写要点的方法：**动词 + 做法 + 结果（带数字）**，每段经历 2–4 条。示例：
+
+- 负责社区用户增长，策划 3 场话题活动，参与人数从 200 提升到 1200（+500%）
+- 用 Excel + SQL 清洗 1.2 万条问卷数据，输出 12 页分析报告，被 2 个部门采用
+
+## 三、数据结构（友好 JSON）
+
+完整定义见 `resume.schema.json`，核心字段如下：
+
+```json
+{
+  "name": "林夏 - 产品运营实习简历",
+  "style": {
+    "template": "classic",
+    "layout": "one",
+    "accent": "#111827",
+    "ink": "#1b1e23",
+    "paperColor": "#ffffff",
+    "font": "sans",
+    "fontSize": 14,
+    "lineHeight": 1.6,
+    "measure": 34,
+    "contactIcon": 1,
+    "watermark": 0,
+    "watermarkText": "",
+    "paperTexture": "none",
+    "sketch": 0,
+    "sidePos": "left",
+    "sideWidth": 30,
+    "headerStyle": "plain",
+    "titleStyle": "line",
+    "entryStyle": "plain",
+    "bullet": "disc",
+    "photoShape": "square",
+    "photoSize": 90,
+    "decos": [],
+    "customCss": ""
+  },
+  "blocks": {
+    "profile": {
+      "name": "林夏",
+      "headline": "产品运营实习生（可实习 4 个月）",
+      "phone": "138 0000 0000",
+      "email": "linxia@example.com",
+      "city": "杭州",
+      "wechat": "linxia_work",
+      "github": "",
+      "website": "",
+      "birth": "",
+      "politics": "",
+      "degree": "",
+      "photo": ""
+    },
+    "education": [
+      { "school": "示例大学", "major": "市场营销", "start": "2023.09", "end": "2027.06", "degree": "本科在读", "gpa": "GPA 3.8/4.0，专业前 10%", "courses": "消费者行为学、市场调研与预测", "bullets": "获国家奖学金（专业前 2%）" }
+    ],
+    "internship": [
+      { "company": "云帆科技有限公司", "city": "上海", "start": "2025.06", "end": "2025.09", "role": "用户运营实习生", "dept": "社区增长组", "bullets": "负责社区用户增长，策划 3 场话题活动，参与人数从 200 提升到 1200\n用 Excel 清洗 1.2 万条问卷数据，输出 12 页分析报告" }
+    ],
+    "project": [
+      { "name": "校园二手书循环平台", "role": "发起人 / 产品负责人", "start": "2025.03", "end": "2025.06", "tech": "Figma、问卷星、Excel", "link": "", "bullets": "调研 300 名学生，搭建原型并完成 5 次迭代" }
+    ],
+    "campus": [
+      { "org": "校学生会", "role": "宣传部部长", "start": "2024.09", "end": "2025.06", "dept": "宣传部", "scale": "统筹 30 人团队", "bullets": "主导 6 篇推文，单篇最高阅读 8000+" }
+    ],
+    "skills": [
+      { "label": "语言", "detail": "英语 CET-6（586 分），可读写英文文档" },
+      { "label": "工具", "detail": "Excel、SQL、Figma、问卷星" }
+    ],
+    "awards": [
+      { "title": "国家奖学金", "date": "2025.11", "issuer": "教育部", "level": "国家级 · 专业前 2%" }
+    ],
+    "summary": { "text": "2–3 句话概括优势与求职动机，避免空泛形容词" }
+  }
+}
+```
+
+要点：
+
+- 模块可以写成数组（如 `education: [...]`），也可以写成 `{ "title": "模块标题", "zone": "header|main|side", "visible": true, "style": { "title": "caps", "tint": 0, "gapTop": 0, "span": 1 }, "free": { "x": 0, "y": 0, "w": 380 }, "entries": [...] }`。
+- 多条目模块的条目字段见上；要点字段 `bullets` 每行一条；时间写 `"2025.06"`，结束时间可写 `"至今"`。
+- `summary` 可以写字符串，也可以写 `{ "text": "..." }`。
+- 模块顺序由 `blocks` 里的顺序决定；也可以额外传 `order: ["profile","education","internship",...]`。
+- `skills` / `awards` 默认在侧栏（`zone: "side"`）；单栏版式会自动排到主栏下方。
+- 未知字段会被忽略并给出 `warnings`；缺失模块会保留为空白占位，不会报错。
+
+### 29 套模板（`style.template`）
+
+| 场景 | 推荐模板 |
+| --- | --- |
+| 通用/稳妥 | `classic` 经典单栏、`restrained` 克制单栏、`minimal` 极简留白 |
+| 内容多压一页 | `compact` 紧凑单栏、`bank` 投行咨询、`ats` 解析友好 |
+| 有证件照的校招 | `campus` 校招标准、`keyword` 名字彩蛋、`gov` 机关国企 |
+| 侧栏分栏 | `twocol` 双栏侧边、`fresh` 浅底侧栏、`primary` 主次分栏、`dark` 深色侧栏 |
+| 时间线/卡片 | `timeline` 时间线、`creative` 纸纹时间线、`cards` 卡片网格 |
+| 纸感/创意/深色 | `editorial` 纸纹衬线、`grain` 深色纸纹、`sketch` 手绘线框、`bold` 醒目现代、`banner` 墨色横幅、`business` 商务深色 |
+| 学术/文职 | `serif` 书卷单栏、`academic` 楷体学术、`ivy` 藤校经典 |
+| 技术/产品 | `tech` 互联网技术、`pm` 产品运营 |
+
+模板会重置部分样式；套用后再按需覆盖 `accent`、`measure`、`contactIcon`、`watermark` 等。`layout: "free"` 是自由拖拽模式，没有对应固定模板。
+
+### 自由拖拽（像 PDF 编辑器一样摆元素）
+
+- 进入：`Qingjian.convertToFree()`——会把当前排版各模块的视觉位置换算成 `free: {x, y, w}` 并锁定，页面随即变成可自由拖动的画布。
+- 坐标：`x`、`y` 是相对纸张内容区左上角的像素（A4 宽 794px，内容宽 = 794 − 2 × marginX），`w` 是模块宽度像素（100–794）。
+- 修改单个模块：`Qingjian.setFree("skills", { x: 470, y: 220, w: 240 })`；`target` 可以是模块 type（如 `internship`）、模块标题或 id。
+- 自动整理：`Qingjian.autoArrange()` 会按模块顺序排成「页眉通栏 + 两列瀑布流」并清除手动坐标。
+- 清除单个模块位置：`Qingjian.setFree("project", null)`（下次渲染自动补位）。
+- 用户手动操作：在页面点预览区顶部「自由拖拽」按钮，或在「样式 → 版式」里选「自由拖拽」；按住任意模块拖动、拖右下角改宽度、方向键微调（Shift 每次 10px）、Ctrl/Shift 点选或多选后一起拖。拖动会自动吸附到其他模块边缘与纸张中线，并显示参考线。
+
+### 导入现有简历（PDF / 文本）
+
+- 页面用户操作：点顶栏「导入」（支持 `.pdf`、`.txt`、`.md`、`.json`），或把文件直接拖到预览区；会新增一份简历，不覆盖已有内容。
+- Agent 调用：`Qingjian.importText(text, 名称?)`（同步）、`await Qingjian.importPdf(data, 名称?)`（`data` 可为 `ArrayBuffer` / `Uint8Array` / base64 字符串）。
+- 自动识别内容：
+  - 文本层：解析 PDF 内容流与 ToUnicode CMap（支持中文 Identity-H 字体），按坐标分行、分栏。
+  - 版式：单栏 / 左右双栏（自动判断哪侧是窄侧栏）/ 时间线（日期在左）；姓名居中时自动设 `headerStyle: "center"`。
+  - 字段：姓名、求职意向、电话、邮箱、城市、微信、GitHub、网址、出生年月、政治面貌、学历；教育、实习/工作、项目、校园经历、技能、奖项、自我评价，以及未识别标题归属的自定义模块。
+  - 扫描件/图片 PDF 无文字层会返回错误提示；加密 PDF 会提示先解除保护。照片无法从 PDF 提取，需提醒用户手动上传。
+
+## 四、在浏览器里编辑（推荐工作流）
+
+1. 打开工具页面 `{工具}`，等页面就绪：轮询或等待 `window.Qingjian && window.Qingjian.ready`。
+2. 读取当前状态：`Qingjian.getState()`（当前模板/版式/页数/选中模块/各模块 `free` 坐标）、`Qingjian.getFriendly()` 或 `Qingjian.getResume()`。
+3. 需要新简历时：`Qingjian.newResume("产品运营实习简历")`。
+4. 修改内容与样式——一次尽量用 `Qingjian.applyOps([...])` 批量完成：
+
+```js
+Qingjian.applyOps([
+  { op: "setStyle", args: { template: "twocol", accent: "#111827", measure: 32, contactIcon: 1 } },
+  { op: "setBlock", args: ["profile", { name: "林夏", headline: "产品运营实习生", phone: "138 0000 0000", email: "linxia@example.com" }] },
+  { op: "setBlock", args: ["education", [{ school: "示例大学", major: "市场营销", start: "2023.09", end: "2027.06", degree: "本科在读", gpa: "GPA 3.8/4.0", bullets: "获国家奖学金（专业前 2%）" }]] },
+  { op: "setBlock", args: ["internship", [{ company: "云帆科技有限公司", start: "2025.06", end: "2025.09", role: "用户运营实习生", bullets: "策划 3 场话题活动，参与人数从 200 提升到 1200\n清洗 1.2 万条问卷数据，输出 12 页分析报告" }]] },
+  { op: "setBlock", args: ["skills", [{ label: "语言", detail: "英语 CET-6（586 分）" }, { label: "工具", detail: "Excel、SQL、Figma" }]] },
+  { op: "setStyle", args: { layout: "two", sidePos: "left", sideWidth: 30, watermark: 1 } }
+]);
+```
+
+`applyOps` 中 `args` 也可以是数组；支持的操作：`setStyle`、`applyTemplate`、`patch`、`setBlock`、`addBlock`、`removeBlock`、`moveBlock`、`addEntry`、`setEntry`、`removeEntry`、`moveEntry`、`setFree`、`convertToFree`、`autoArrange`、`importText`、`newResume`、`switchResume`、`deleteResume`。
+
+5. 需要自由排版时（在 `applyOps` 之后）：
+
+```js
+Qingjian.convertToFree();                       // 按当前排版取位
+Qingjian.setFree("profile", { x: 0, y: 0, w: 640 });
+Qingjian.setFree("skills", { x: 664, y: 200, w: 250 });
+Qingjian.setFree("internship", { x: 0, y: 190, w: 640 });
+```
+
+6. 交付：让用户检查预览，按顶栏「下载 PDF」或 `Ctrl+P` →「另存为 PDF」。页面已设置 A4 与页边距；深色纸面/纸纹/色块需要打印设置里勾选「背景图形」。
+
+### API 速查（`window.Qingjian`，版本 3.1）
+
+- 读取：`getResume()`、`getFriendly()`、`exportJSON()`、`toFriendlyJSON()`、`listResumes()`、`getTemplates()`、`getSchema()`、`getSpec()`、`getState()`、`getSkillUrl()`、`shareLink(resume?)`
+- 校验：`validate(json)` → `{ ok, resume, friendly, warnings }`（只校验，不改页面）
+- 整体：`setResume(json)`、`importJSON(text)`、`patch({ name?, style?, blocks?, order? })`、`newResume(name)`、`switchResume(id)`、`deleteResume(id)`
+- 样式：`setStyle({...})`、`applyTemplate(id)`
+- 模块：`setBlock(typeOrId, block)`、`addBlock(type, block?)`、`removeBlock(typeOrId)`、`moveBlock(typeOrId, zone, index?)`
+- 条目：`addEntry(typeOrId, entry, index?)`、`setEntry(typeOrId, index, entry)`、`removeEntry(typeOrId, index)`、`moveEntry(typeOrId, index, toTypeOrId, toIndex?)`
+- 自由拖拽：`convertToFree()`、`setFree(typeOrId, {x, y, w} | null)`、`autoArrange()`、`undo()`、`redo()`
+- 导入与批量：`importText(text, name?)`、`importPdf(data, name?)`（Promise）、`applyOps(ops)`、`openTab("content" | "style" | "check" | "guide" | "agent")`
+- 版本存档：`getHistory()`（最近版本列表，最多 5 份）、`saveVersion(label?)` 立即存一版、`restoreVersion(id)` 恢复旧版本、`clearHistory()` 清空记录；点预览区顶部自动保存状态可打开修改时间线。存档在 `localStorage` 的 `qingjian.history.v1`，超出 5 份时覆盖最早一版。
+- 事件：`on("change", fn)`、`off("change", fn)`
+
+所有写操作返回 `{ ok: true, ...结果字段 }`（不额外包一层 `data`）或 `{ ok: false, error: "..." }`，不会抛异常。`importText` / `importPdf` 成功时返回 `{ ok, id, name, summary, detection, resume, warnings }`。完整说明以 `llms.txt` 与 `resume.schema.json` 为准。
+
+## 五、postMessage（非浏览器脚本嵌入页面时）
+
+向页面发送：
+
+```json
+{ "source": "qingjian-agent", "id": "1", "action": "setStyle", "payload": { "accent": "#111827" } }
+```
+
+页面回发 `{ "source": "qingjian", "id": "1", "ok": true, "data": ... }`。`payload` 可以是值或数组。
+
+## 六、交付方式（不能操作浏览器时）
+
+1. **直达链接**：把友好 JSON 按 UTF-8 转 base64url（`+`→`-`，`/`→`_`，去掉末尾 `=`），拼成 `{工具}#r=<编码结果>`。用户打开即载入一份新简历（不覆盖本地已有简历）。
+2. **页面内粘贴**：让用户打开 `{工具}#tab=agent`（或「接口」页），把 JSON 贴进文本框点「应用修改」。
+3. **导入文本**：让用户打开 `{工具}#tab=agent` 或点击「导入」，把整理好的纯文本/Markdown 导入（`Qingjian.importText` 同一套解析）。
+4. 用户要求导入已有 PDF 时，最好由用户自己在页面点「导入」选择 PDF（浏览器端解析，不上传）；若 Agent 能读文件字节，也可调用 `importPdf`。
+
+## 七、质量自检清单
+
+- [ ] 没有编造联系电话、邮箱、公司、学校、奖项或数字
+- [ ] 已删除年龄/身高/民族/政治面貌/详细地址等多余信息（除非岗位要求）
+- [ ] 每段经历 2–4 条要点，含动词和量化结果
+- [ ] 正文单行不超过 30–34 字（`measure` 已设置或内容本身够短）
+- [ ] 只有一个强调色或纯黑灰；没有彩虹色块
+- [ ] 双栏版式侧栏宽度 28–33%，不是对半
+- [ ] 关键信息（姓名、岗位、公司、数字）层级清楚
+- [ ] 内容超过 1 页时已压缩字号/行距/模板，或精简内容到 1 页
+- [ ] 提醒用户检查分页、上传证件照（如需要）并「另存为 PDF」
+- [ ] 结束时告诉用户内容只存在本机，换电脑请先「备份」导出 JSON

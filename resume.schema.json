@@ -1,0 +1,1569 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "resume.schema.json",
+  "title": "页见 · 简历数据（友好格式）",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "简历名称"
+    },
+    "style": {
+      "$ref": "#/$defs/style"
+    },
+    "blocks": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/profile"
+        },
+        "education": {
+          "$ref": "#/$defs/education"
+        },
+        "internship": {
+          "$ref": "#/$defs/internship"
+        },
+        "project": {
+          "$ref": "#/$defs/project"
+        },
+        "campus": {
+          "$ref": "#/$defs/campus"
+        },
+        "skills": {
+          "$ref": "#/$defs/skills"
+        },
+        "awards": {
+          "$ref": "#/$defs/awards"
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        },
+        "custom": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/custom"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "blocks"
+  ],
+  "$defs": {
+    "profile": {
+      "type": "object",
+      "title": "基本信息",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "模块标题（留空使用默认名称）"
+        },
+        "zone": {
+          "enum": [
+            "header",
+            "main",
+            "side"
+          ],
+          "description": "所在位置：header 页眉 / main 主栏 / side 侧栏"
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "是否显示，默认 true"
+        },
+        "free": {
+          "type": "object",
+          "description": "自由拖拽版式（layout=free）下的位置：x/y 为相对纸张内容区左上角的像素，w 为模块宽度像素；不填会自动排布",
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": -734,
+              "maximum": 900
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 6000
+            },
+            "w": {
+              "type": "number",
+              "minimum": 100,
+              "maximum": 794
+            }
+          },
+          "additionalProperties": false
+        },
+        "style": {
+          "$ref": "#/$defs/blockStyle"
+        },
+        "name": {
+          "type": "string",
+          "title": "姓名",
+          "description": "如：林夏"
+        },
+        "headline": {
+          "type": "string",
+          "title": "求职意向",
+          "description": "如：产品运营实习生（可实习 4 个月）"
+        },
+        "phone": {
+          "type": "string",
+          "title": "电话",
+          "description": "138 0000 0000"
+        },
+        "email": {
+          "type": "string",
+          "title": "邮箱",
+          "description": "name@example.com"
+        },
+        "city": {
+          "type": "string",
+          "title": "城市",
+          "description": "如：杭州"
+        },
+        "birth": {
+          "type": "string",
+          "title": "出生年月",
+          "description": "如：2005.06"
+        },
+        "politics": {
+          "type": "string",
+          "title": "政治面貌",
+          "description": "如：共青团员"
+        },
+        "degree": {
+          "type": "string",
+          "title": "学历",
+          "description": "如：本科在读（大三）"
+        },
+        "wechat": {
+          "type": "string",
+          "title": "微信",
+          "description": "微信号"
+        },
+        "github": {
+          "type": "string",
+          "title": "GitHub / 作品集",
+          "description": "github.com/name"
+        },
+        "website": {
+          "type": "string",
+          "title": "个人主页",
+          "description": "https://"
+        }
+      },
+      "additionalProperties": false
+    },
+    "education": {
+      "title": "教育背景",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "教育背景条目",
+            "properties": {
+              "school": {
+                "type": "string",
+                "title": "学校",
+                "description": "如：示例大学"
+              },
+              "major": {
+                "type": "string",
+                "title": "专业",
+                "description": "如：市场营销"
+              },
+              "start": {
+                "type": "string",
+                "title": "开始时间",
+                "description": "如：2025.06"
+              },
+              "end": {
+                "type": "string",
+                "title": "结束时间",
+                "description": "如：2025.09"
+              },
+              "degree": {
+                "type": "string",
+                "title": "学历 / 学位",
+                "description": "如：本科 · 管理学学士"
+              },
+              "gpa": {
+                "type": "string",
+                "title": "GPA / 排名",
+                "description": "如：GPA 3.8/4.0，专业前 10%"
+              },
+              "courses": {
+                "type": "string",
+                "title": "主修课程",
+                "description": "如：消费者行为学、市场调研与预测、数据分析基础"
+              },
+              "bullets": {
+                "type": "string",
+                "title": "补充要点",
+                "description": "每行一条，如：\n获国家奖学金（专业前 2%）\n担任课程助教，协助 60 名同学完成课题（每行一条要点）"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "模块标题（留空使用默认名称）"
+            },
+            "zone": {
+              "enum": [
+                "header",
+                "main",
+                "side"
+              ],
+              "description": "所在位置：header 页眉 / main 主栏 / side 侧栏"
+            },
+            "visible": {
+              "type": "boolean",
+              "description": "是否显示，默认 true"
+            },
+            "free": {
+              "type": "object",
+              "description": "自由拖拽版式（layout=free）下的位置：x/y 为相对纸张内容区左上角的像素，w 为模块宽度像素；不填会自动排布",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -734,
+                  "maximum": 900
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 6000
+                },
+                "w": {
+                  "type": "number",
+                  "minimum": 100,
+                  "maximum": 794
+                }
+              },
+              "additionalProperties": false
+            },
+            "style": {
+              "$ref": "#/$defs/blockStyle"
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "title": "教育背景条目",
+                "properties": {
+                  "school": {
+                    "type": "string",
+                    "title": "学校",
+                    "description": "如：示例大学"
+                  },
+                  "major": {
+                    "type": "string",
+                    "title": "专业",
+                    "description": "如：市场营销"
+                  },
+                  "start": {
+                    "type": "string",
+                    "title": "开始时间",
+                    "description": "如：2025.06"
+                  },
+                  "end": {
+                    "type": "string",
+                    "title": "结束时间",
+                    "description": "如：2025.09"
+                  },
+                  "degree": {
+                    "type": "string",
+                    "title": "学历 / 学位",
+                    "description": "如：本科 · 管理学学士"
+                  },
+                  "gpa": {
+                    "type": "string",
+                    "title": "GPA / 排名",
+                    "description": "如：GPA 3.8/4.0，专业前 10%"
+                  },
+                  "courses": {
+                    "type": "string",
+                    "title": "主修课程",
+                    "description": "如：消费者行为学、市场调研与预测、数据分析基础"
+                  },
+                  "bullets": {
+                    "type": "string",
+                    "title": "补充要点",
+                    "description": "每行一条，如：\n获国家奖学金（专业前 2%）\n担任课程助教，协助 60 名同学完成课题（每行一条要点）"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "entries"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "internship": {
+      "title": "实习经历",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "实习经历条目",
+            "properties": {
+              "company": {
+                "type": "string",
+                "title": "公司 / 机构",
+                "description": "如：云帆科技有限公司"
+              },
+              "city": {
+                "type": "string",
+                "title": "城市",
+                "description": "如：上海"
+              },
+              "start": {
+                "type": "string",
+                "title": "开始时间",
+                "description": "如：2025.06"
+              },
+              "end": {
+                "type": "string",
+                "title": "结束时间",
+                "description": "如：2025.09"
+              },
+              "role": {
+                "type": "string",
+                "title": "岗位",
+                "description": "如：用户运营实习生"
+              },
+              "dept": {
+                "type": "string",
+                "title": "部门 / 团队",
+                "description": "如：社区增长组"
+              },
+              "bullets": {
+                "type": "string",
+                "title": "工作内容与成果",
+                "description": "每行一条，建议写成「动词 + 做法 + 结果」，并尽量带上数字（每行一条要点）"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "模块标题（留空使用默认名称）"
+            },
+            "zone": {
+              "enum": [
+                "header",
+                "main",
+                "side"
+              ],
+              "description": "所在位置：header 页眉 / main 主栏 / side 侧栏"
+            },
+            "visible": {
+              "type": "boolean",
+              "description": "是否显示，默认 true"
+            },
+            "free": {
+              "type": "object",
+              "description": "自由拖拽版式（layout=free）下的位置：x/y 为相对纸张内容区左上角的像素，w 为模块宽度像素；不填会自动排布",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -734,
+                  "maximum": 900
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 6000
+                },
+                "w": {
+                  "type": "number",
+                  "minimum": 100,
+                  "maximum": 794
+                }
+              },
+              "additionalProperties": false
+            },
+            "style": {
+              "$ref": "#/$defs/blockStyle"
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "title": "实习经历条目",
+                "properties": {
+                  "company": {
+                    "type": "string",
+                    "title": "公司 / 机构",
+                    "description": "如：云帆科技有限公司"
+                  },
+                  "city": {
+                    "type": "string",
+                    "title": "城市",
+                    "description": "如：上海"
+                  },
+                  "start": {
+                    "type": "string",
+                    "title": "开始时间",
+                    "description": "如：2025.06"
+                  },
+                  "end": {
+                    "type": "string",
+                    "title": "结束时间",
+                    "description": "如：2025.09"
+                  },
+                  "role": {
+                    "type": "string",
+                    "title": "岗位",
+                    "description": "如：用户运营实习生"
+                  },
+                  "dept": {
+                    "type": "string",
+                    "title": "部门 / 团队",
+                    "description": "如：社区增长组"
+                  },
+                  "bullets": {
+                    "type": "string",
+                    "title": "工作内容与成果",
+                    "description": "每行一条，建议写成「动词 + 做法 + 结果」，并尽量带上数字（每行一条要点）"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "entries"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "project": {
+      "title": "项目经历",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "项目经历条目",
+            "properties": {
+              "name": {
+                "type": "string",
+                "title": "项目名称",
+                "description": "如：校园二手书循环平台"
+              },
+              "role": {
+                "type": "string",
+                "title": "担任角色",
+                "description": "如：发起人 / 产品负责人"
+              },
+              "start": {
+                "type": "string",
+                "title": "开始时间",
+                "description": "如：2025.06"
+              },
+              "end": {
+                "type": "string",
+                "title": "结束时间",
+                "description": "如：2025.09"
+              },
+              "tech": {
+                "type": "string",
+                "title": "工具 / 技术栈",
+                "description": "如：Figma、问卷星、Excel"
+              },
+              "link": {
+                "type": "string",
+                "title": "成果链接",
+                "description": "如：https://"
+              },
+              "bullets": {
+                "type": "string",
+                "title": "项目描述与成果",
+                "description": "每行一条：做了什么、怎么做的、结果如何（每行一条要点）"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "模块标题（留空使用默认名称）"
+            },
+            "zone": {
+              "enum": [
+                "header",
+                "main",
+                "side"
+              ],
+              "description": "所在位置：header 页眉 / main 主栏 / side 侧栏"
+            },
+            "visible": {
+              "type": "boolean",
+              "description": "是否显示，默认 true"
+            },
+            "free": {
+              "type": "object",
+              "description": "自由拖拽版式（layout=free）下的位置：x/y 为相对纸张内容区左上角的像素，w 为模块宽度像素；不填会自动排布",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -734,
+                  "maximum": 900
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 6000
+                },
+                "w": {
+                  "type": "number",
+                  "minimum": 100,
+                  "maximum": 794
+                }
+              },
+              "additionalProperties": false
+            },
+            "style": {
+              "$ref": "#/$defs/blockStyle"
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "title": "项目经历条目",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "title": "项目名称",
+                    "description": "如：校园二手书循环平台"
+                  },
+                  "role": {
+                    "type": "string",
+                    "title": "担任角色",
+                    "description": "如：发起人 / 产品负责人"
+                  },
+                  "start": {
+                    "type": "string",
+                    "title": "开始时间",
+                    "description": "如：2025.06"
+                  },
+                  "end": {
+                    "type": "string",
+                    "title": "结束时间",
+                    "description": "如：2025.09"
+                  },
+                  "tech": {
+                    "type": "string",
+                    "title": "工具 / 技术栈",
+                    "description": "如：Figma、问卷星、Excel"
+                  },
+                  "link": {
+                    "type": "string",
+                    "title": "成果链接",
+                    "description": "如：https://"
+                  },
+                  "bullets": {
+                    "type": "string",
+                    "title": "项目描述与成果",
+                    "description": "每行一条：做了什么、怎么做的、结果如何（每行一条要点）"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "entries"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "campus": {
+      "title": "校园经历",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "校园经历条目",
+            "properties": {
+              "org": {
+                "type": "string",
+                "title": "组织 / 社团",
+                "description": "如：校学生会"
+              },
+              "role": {
+                "type": "string",
+                "title": "职务",
+                "description": "如：宣传部部长"
+              },
+              "start": {
+                "type": "string",
+                "title": "开始时间",
+                "description": "如：2025.06"
+              },
+              "end": {
+                "type": "string",
+                "title": "结束时间",
+                "description": "如：2025.09"
+              },
+              "dept": {
+                "type": "string",
+                "title": "所属部门",
+                "description": "如：宣传部"
+              },
+              "scale": {
+                "type": "string",
+                "title": "规模 / 说明",
+                "description": "如：统筹 30 人团队"
+              },
+              "bullets": {
+                "type": "string",
+                "title": "主要工作与成果",
+                "description": "每行一条（每行一条要点）"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "模块标题（留空使用默认名称）"
+            },
+            "zone": {
+              "enum": [
+                "header",
+                "main",
+                "side"
+              ],
+              "description": "所在位置：header 页眉 / main 主栏 / side 侧栏"
+            },
+            "visible": {
+              "type": "boolean",
+              "description": "是否显示，默认 true"
+            },
+            "free": {
+              "type": "object",
+              "description": "自由拖拽版式（layout=free）下的位置：x/y 为相对纸张内容区左上角的像素，w 为模块宽度像素；不填会自动排布",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -734,
+                  "maximum": 900
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 6000
+                },
+                "w": {
+                  "type": "number",
+                  "minimum": 100,
+                  "maximum": 794
+                }
+              },
+              "additionalProperties": false
+            },
+            "style": {
+              "$ref": "#/$defs/blockStyle"
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "title": "校园经历条目",
+                "properties": {
+                  "org": {
+                    "type": "string",
+                    "title": "组织 / 社团",
+                    "description": "如：校学生会"
+                  },
+                  "role": {
+                    "type": "string",
+                    "title": "职务",
+                    "description": "如：宣传部部长"
+                  },
+                  "start": {
+                    "type": "string",
+                    "title": "开始时间",
+                    "description": "如：2025.06"
+                  },
+                  "end": {
+                    "type": "string",
+                    "title": "结束时间",
+                    "description": "如：2025.09"
+                  },
+                  "dept": {
+                    "type": "string",
+                    "title": "所属部门",
+                    "description": "如：宣传部"
+                  },
+                  "scale": {
+                    "type": "string",
+                    "title": "规模 / 说明",
+                    "description": "如：统筹 30 人团队"
+                  },
+                  "bullets": {
+                    "type": "string",
+                    "title": "主要工作与成果",
+                    "description": "每行一条（每行一条要点）"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "entries"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "skills": {
+      "title": "技能证书",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "技能证书条目",
+            "properties": {
+              "label": {
+                "type": "string",
+                "title": "类别",
+                "description": "如：语言 / 工具 / 证书"
+              },
+              "detail": {
+                "type": "string",
+                "title": "内容",
+                "description": "如：英语 CET-6（586 分），可读写英文文档"
+              },
+              "bullets": {
+                "type": "string",
+                "title": "补充要点（可选）",
+                "description": "每行一条（每行一条要点）"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "模块标题（留空使用默认名称）"
+            },
+            "zone": {
+              "enum": [
+                "header",
+                "main",
+                "side"
+              ],
+              "description": "所在位置：header 页眉 / main 主栏 / side 侧栏"
+            },
+            "visible": {
+              "type": "boolean",
+              "description": "是否显示，默认 true"
+            },
+            "free": {
+              "type": "object",
+              "description": "自由拖拽版式（layout=free）下的位置：x/y 为相对纸张内容区左上角的像素，w 为模块宽度像素；不填会自动排布",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -734,
+                  "maximum": 900
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 6000
+                },
+                "w": {
+                  "type": "number",
+                  "minimum": 100,
+                  "maximum": 794
+                }
+              },
+              "additionalProperties": false
+            },
+            "style": {
+              "$ref": "#/$defs/blockStyle"
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "title": "技能证书条目",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "title": "类别",
+                    "description": "如：语言 / 工具 / 证书"
+                  },
+                  "detail": {
+                    "type": "string",
+                    "title": "内容",
+                    "description": "如：英语 CET-6（586 分），可读写英文文档"
+                  },
+                  "bullets": {
+                    "type": "string",
+                    "title": "补充要点（可选）",
+                    "description": "每行一条（每行一条要点）"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "entries"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "awards": {
+      "title": "荣誉奖项",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "荣誉奖项条目",
+            "properties": {
+              "title": {
+                "type": "string",
+                "title": "奖项名称",
+                "description": "如：国家奖学金"
+              },
+              "date": {
+                "type": "string",
+                "title": "时间",
+                "description": "如：2025.11"
+              },
+              "issuer": {
+                "type": "string",
+                "title": "颁发单位",
+                "description": "如：教育部"
+              },
+              "level": {
+                "type": "string",
+                "title": "级别 / 说明",
+                "description": "如：国家级 · 专业前 2%"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "模块标题（留空使用默认名称）"
+            },
+            "zone": {
+              "enum": [
+                "header",
+                "main",
+                "side"
+              ],
+              "description": "所在位置：header 页眉 / main 主栏 / side 侧栏"
+            },
+            "visible": {
+              "type": "boolean",
+              "description": "是否显示，默认 true"
+            },
+            "free": {
+              "type": "object",
+              "description": "自由拖拽版式（layout=free）下的位置：x/y 为相对纸张内容区左上角的像素，w 为模块宽度像素；不填会自动排布",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -734,
+                  "maximum": 900
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 6000
+                },
+                "w": {
+                  "type": "number",
+                  "minimum": 100,
+                  "maximum": 794
+                }
+              },
+              "additionalProperties": false
+            },
+            "style": {
+              "$ref": "#/$defs/blockStyle"
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "title": "荣誉奖项条目",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "title": "奖项名称",
+                    "description": "如：国家奖学金"
+                  },
+                  "date": {
+                    "type": "string",
+                    "title": "时间",
+                    "description": "如：2025.11"
+                  },
+                  "issuer": {
+                    "type": "string",
+                    "title": "颁发单位",
+                    "description": "如：教育部"
+                  },
+                  "level": {
+                    "type": "string",
+                    "title": "级别 / 说明",
+                    "description": "如：国家级 · 专业前 2%"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "entries"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "summary": {
+      "title": "自我评价",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "title": "自我评价",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "模块标题（留空使用默认名称）"
+            },
+            "zone": {
+              "enum": [
+                "header",
+                "main",
+                "side"
+              ],
+              "description": "所在位置：header 页眉 / main 主栏 / side 侧栏"
+            },
+            "visible": {
+              "type": "boolean",
+              "description": "是否显示，默认 true"
+            },
+            "free": {
+              "type": "object",
+              "description": "自由拖拽版式（layout=free）下的位置：x/y 为相对纸张内容区左上角的像素，w 为模块宽度像素；不填会自动排布",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -734,
+                  "maximum": 900
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 6000
+                },
+                "w": {
+                  "type": "number",
+                  "minimum": 100,
+                  "maximum": 794
+                }
+              },
+              "additionalProperties": false
+            },
+            "style": {
+              "$ref": "#/$defs/blockStyle"
+            },
+            "text": {
+              "type": "string",
+              "title": "内容",
+              "description": "用 2–3 句话概括你的优势与求职动机，避免空泛的形容词"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "custom": {
+      "title": "自定义模块",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "自定义模块条目",
+            "properties": {
+              "title": {
+                "type": "string",
+                "title": "标题",
+                "description": "如：科研经历"
+              },
+              "title2": {
+                "type": "string",
+                "title": "副标题",
+                "description": "如：第二作者"
+              },
+              "start": {
+                "type": "string",
+                "title": "开始时间",
+                "description": "如：2025.06"
+              },
+              "end": {
+                "type": "string",
+                "title": "结束时间",
+                "description": "如：2025.09"
+              },
+              "sub": {
+                "type": "string",
+                "title": "补充",
+                "description": "如：实验室 / 导师"
+              },
+              "sub2": {
+                "type": "string",
+                "title": "补充（右侧）",
+                "description": "如：SCI 二区"
+              },
+              "bullets": {
+                "type": "string",
+                "title": "要点",
+                "description": "每行一条（每行一条要点）"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "模块标题（留空使用默认名称）"
+            },
+            "zone": {
+              "enum": [
+                "header",
+                "main",
+                "side"
+              ],
+              "description": "所在位置：header 页眉 / main 主栏 / side 侧栏"
+            },
+            "visible": {
+              "type": "boolean",
+              "description": "是否显示，默认 true"
+            },
+            "free": {
+              "type": "object",
+              "description": "自由拖拽版式（layout=free）下的位置：x/y 为相对纸张内容区左上角的像素，w 为模块宽度像素；不填会自动排布",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -734,
+                  "maximum": 900
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 6000
+                },
+                "w": {
+                  "type": "number",
+                  "minimum": 100,
+                  "maximum": 794
+                }
+              },
+              "additionalProperties": false
+            },
+            "style": {
+              "$ref": "#/$defs/blockStyle"
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "title": "自定义模块条目",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "title": "标题",
+                    "description": "如：科研经历"
+                  },
+                  "title2": {
+                    "type": "string",
+                    "title": "副标题",
+                    "description": "如：第二作者"
+                  },
+                  "start": {
+                    "type": "string",
+                    "title": "开始时间",
+                    "description": "如：2025.06"
+                  },
+                  "end": {
+                    "type": "string",
+                    "title": "结束时间",
+                    "description": "如：2025.09"
+                  },
+                  "sub": {
+                    "type": "string",
+                    "title": "补充",
+                    "description": "如：实验室 / 导师"
+                  },
+                  "sub2": {
+                    "type": "string",
+                    "title": "补充（右侧）",
+                    "description": "如：SCI 二区"
+                  },
+                  "bullets": {
+                    "type": "string",
+                    "title": "要点",
+                    "description": "每行一条（每行一条要点）"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "entries"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "style": {
+      "type": "object",
+      "title": "样式",
+      "properties": {
+        "template": {
+          "enum": [
+            "classic",
+            "compact",
+            "twocol",
+            "serif",
+            "banner",
+            "minimal",
+            "editorial",
+            "fresh",
+            "business",
+            "academic",
+            "creative",
+            "timeline",
+            "cards",
+            "ivy",
+            "ats",
+            "tech",
+            "bank",
+            "pm",
+            "campus",
+            "gov",
+            "bold",
+            "dark",
+            "gutter",
+            "restrained",
+            "primary",
+            "grayblock",
+            "grain",
+            "sketch",
+            "keyword",
+            ""
+          ],
+          "default": "classic"
+        },
+        "layout": {
+          "enum": [
+            "one",
+            "two",
+            "timeline",
+            "grid",
+            "free"
+          ],
+          "default": "one"
+        },
+        "timelineSort": {
+          "enum": [
+            "date",
+            "manual"
+          ],
+          "default": "date"
+        },
+        "skillTag": {
+          "enum": [
+            0,
+            1
+          ],
+          "default": 0,
+          "description": "技能展示：0 常规 / 1 标签"
+        },
+        "sidePos": {
+          "enum": [
+            "left",
+            "right",
+            "top"
+          ],
+          "default": "left"
+        },
+        "sideWidth": {
+          "type": "number",
+          "minimum": 24,
+          "maximum": 42,
+          "default": 32
+        },
+        "decos": {
+          "type": "array",
+          "description": "装饰与色块：kind=side 侧栏色块 / header 页眉色块 / band 横向色带 / bar 页面竖条 / block 自由色块；color #rrggbb，alpha 20–100，radius 0–20",
+          "maxItems": 12,
+          "default": [],
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "side",
+                  "header",
+                  "band",
+                  "bar",
+                  "block"
+                ]
+              },
+              "on": {
+                "type": "boolean",
+                "default": true
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "alpha": {
+                "type": "number",
+                "minimum": 20,
+                "maximum": 100
+              },
+              "radius": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "at": {
+                "enum": [
+                  "top",
+                  "bottom",
+                  "left",
+                  "right"
+                ]
+              },
+              "ink": {
+                "type": "string",
+                "description": "色块上的文字颜色：空字符串为自动反色，light 浅色，dark 深色，也可以写 #rrggbb"
+              },
+              "height": {
+                "type": "number",
+                "minimum": 2,
+                "maximum": 60,
+                "description": "横向色带高度 px"
+              },
+              "width": {
+                "type": "number",
+                "minimum": 2,
+                "maximum": 40,
+                "description": "页面竖条宽度 px"
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "w": {
+                "type": "number",
+                "minimum": 4,
+                "maximum": 100
+              },
+              "h": {
+                "type": "number",
+                "minimum": 2,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "headerStyle": {
+          "enum": [
+            "plain",
+            "split",
+            "center",
+            "banner",
+            "tint",
+            "rule",
+            "leftbar"
+          ],
+          "default": "plain"
+        },
+        "titleStyle": {
+          "enum": [
+            "line",
+            "bar",
+            "box",
+            "tint",
+            "center",
+            "number",
+            "plain",
+            "caps",
+            "shade",
+            "dot",
+            "gutter"
+          ],
+          "default": "line"
+        },
+        "titleScale": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1.35,
+          "default": 1.1
+        },
+        "entryStyle": {
+          "enum": [
+            "plain",
+            "row",
+            "card",
+            "timeline"
+          ],
+          "default": "plain"
+        },
+        "bullet": {
+          "enum": [
+            "disc",
+            "dash",
+            "square",
+            "check",
+            "chevron",
+            "none"
+          ],
+          "default": "disc"
+        },
+        "font": {
+          "enum": [
+            "sans",
+            "serif",
+            "kai"
+          ],
+          "default": "sans"
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "default": "#1f3a8a"
+        },
+        "ink": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "default": "#1b1e23"
+        },
+        "paperColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "default": "#ffffff"
+        },
+        "fontSize": {
+          "type": "number",
+          "minimum": 12,
+          "maximum": 16,
+          "default": 14
+        },
+        "lineHeight": {
+          "type": "number",
+          "minimum": 1.35,
+          "maximum": 1.9,
+          "default": 1.6
+        },
+        "nameScale": {
+          "type": "number",
+          "minimum": 1.4,
+          "maximum": 2.4,
+          "default": 1.9
+        },
+        "marginX": {
+          "type": "number",
+          "minimum": 28,
+          "maximum": 64,
+          "default": 44
+        },
+        "marginY": {
+          "type": "number",
+          "minimum": 24,
+          "maximum": 64,
+          "default": 44
+        },
+        "blockGap": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 28,
+          "default": 16
+        },
+        "entryGap": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 18,
+          "default": 10
+        },
+        "photoShape": {
+          "enum": [
+            "square",
+            "round",
+            "none"
+          ],
+          "default": "square"
+        },
+        "photoSize": {
+          "type": "number",
+          "minimum": 70,
+          "maximum": 130,
+          "default": 90
+        },
+        "contactIcon": {
+          "enum": [
+            0,
+            1,
+            2
+          ],
+          "default": 0,
+          "description": "联系方式图标：0 关 / 1 图标代替小标题 / 2 图标并保留小标题"
+        },
+        "measure": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 48,
+          "default": 0
+        },
+        "watermark": {
+          "enum": [
+            0,
+            1
+          ],
+          "default": 0,
+          "description": "名字彩蛋水印：0 关 / 1 开"
+        },
+        "watermarkText": {
+          "type": "string",
+          "maxLength": 4,
+          "default": "",
+          "description": "名字彩蛋的文字，留空取姓名首字"
+        },
+        "paperTexture": {
+          "enum": [
+            "none",
+            "grain",
+            "laid"
+          ],
+          "default": "none"
+        },
+        "sketch": {
+          "enum": [
+            0,
+            1
+          ],
+          "default": 0,
+          "description": "手绘线框：0 关 / 1 开"
+        },
+        "customCss": {
+          "type": "string",
+          "description": "作用于简历纸张的自定义 CSS（@import 与 url() 会被忽略）",
+          "maxLength": 6000
+        }
+      },
+      "additionalProperties": false
+    },
+    "blockStyle": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "enum": [
+            "inherit",
+            "line",
+            "bar",
+            "box",
+            "tint",
+            "center",
+            "number",
+            "plain",
+            "caps",
+            "shade",
+            "dot",
+            "gutter"
+          ],
+          "default": "inherit"
+        },
+        "tint": {
+          "enum": [
+            0,
+            1
+          ],
+          "default": 0
+        },
+        "gapTop": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 48,
+          "default": 0
+        },
+        "span": {
+          "enum": [
+            1,
+            2
+          ],
+          "default": 1,
+          "description": "卡片网格版式下的宽度：1 半宽 / 2 整宽"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

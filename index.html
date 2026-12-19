@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>页见 · 一页之内，见你所长</title>
+<meta name="description" content="页见：免费、免登录的大学生简历编排工坊。实时预览、自由拖拽、导入 PDF 自动识别、AI 接入，内容只保存在本机。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/favicon.svg?v=3" type="image/svg+xml">
+<link rel="shortcut icon" href="assets/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3" sizes="180x180">
+<link rel="stylesheet" href="assets/home.css">
+<script>
+/* 旧链接兼容：#r= 直达简历、?tab= / #tab= 面板参数一律转到工具页 */
+(function () {
+  function forward() {
+    var s = location.search || '', h = location.hash || '';
+    if (/^#?(r|resume)=/.test(h) || /[?&#]tab=(content|style|check|guide|agent)\b/.test(s + h)) {
+      location.replace('app.html' + s + h);
+    }
+  }
+  forward();
+  window.addEventListener('hashchange', forward);
+  document.documentElement.classList.add('js');
+})();
+</script>
+</head>
+<body>
+
+<div class="progress" aria-hidden="true"><i></i></div>
+
+<header class="nav" id="nav">
+  <a class="nav__brand" href="#top" aria-label="页见首页">
+    <img src="assets/logo.svg" width="30" height="30" alt="">
+    <strong>页见</strong>
+    <small>简历编排工坊</small>
+  </a>
+  <nav class="nav__links" aria-label="页面导航">
+    <a href="#features">功能</a>
+    <a href="#howto">怎么用</a>
+    <a href="#free">自由拖拽</a>
+    <a href="#import">导入识别</a>
+    <a href="#agent">AI 接入</a>
+    <a href="#templates">模板</a>
+    <a href="#aesthetic">美学</a>
+  </nav>
+  <a class="btn btn--ink nav__cta" href="app.html">开始制作简历</a>
+</header>
+
+<main id="top">
+
+  <!-- 首屏 -->
+  <section class="hero">
+    <div class="hero__text">
+      <p class="kicker" data-reveal>免费 · 免登录 · 内容只存本机</p>
+      <h1 class="hero__title">
+        <span class="mask"><span data-reveal style="--d:1">一页之内，</span></span>
+        <span class="mask"><span data-reveal style="--d:2">见你所长。</span></span>
+      </h1>
+      <p class="hero__lead" data-reveal style="--d:3">页见是一个安静的简历编排工坊：左边写内容，右边就是 A4 纸本身。拖动模块、换模板、导入旧 PDF，都在一页里完成，写完直接导出。</p>
+      <div class="hero__acts" data-reveal style="--d:4">
+        <a class="btn btn--ink btn--lg" href="app.html">开始制作简历<span aria-hidden="true">→</span></a>
+        <a class="btn btn--line btn--lg" href="#features">先看看功能</a>
+      </div>
+      <ul class="hero__meta" data-reveal style="--d:5">
+        <li><b>29</b>套模板</li>
+        <li><b>1</b>页 A4</li>
+        <li><b>0</b>次上传</li>
+      </ul>
+    </div>
+
+    <div class="hero__stage" data-parallax="-0.08" aria-hidden="true">
+      <div class="sheet sheet--hero">
+        <div class="sheet__head">
+          <div class="sheet__name">林夏</div>
+          <div class="sheet__role">产品运营实习生</div>
+          <div class="sheet__photo"></div>
+        </div>
+        <div class="sheet__contacts"><i></i><i></i><i></i><i></i></div>
+        <div class="sheet__block" style="--i:1"><span class="sheet__h">教育背景</span><b></b><b class="w70"></b><b class="w90"></b></div>
+        <div class="sheet__block" style="--i:2"><span class="sheet__h">实习经历</span><b></b><b class="w80"></b><b class="w60"></b><b class="w85"></b></div>
+        <div class="sheet__block" style="--i:3"><span class="sheet__h">项目经历</span><b></b><b class="w75"></b><b class="w90"></b></div>
+        <div class="sheet__block" style="--i:4"><span class="sheet__h">技能证书</span><b class="w60"></b><b class="w80"></b></div>
+        <div class="sheet__seal">页见</div>
+      </div>
+      <div class="chip chip--a" data-parallax="0.16">自由拖拽</div>
+      <div class="chip chip--b" data-parallax="0.22">实时预览</div>
+    </div>
+
+    <a class="scrollcue" href="#features" aria-label="向下滚动"><i></i><span>向下</span></a>
+  </section>
+
+  <!-- 数据条 -->
+  <section class="stats" aria-label="关键数字">
+    <div class="stats__item" data-reveal><b data-count="29">29</b><span>套模板，克制耐看</span></div>
+    <div class="stats__item" data-reveal style="--d:1"><b data-count="5">5</b><span>份本地自动存档</span></div>
+    <div class="stats__item" data-reveal style="--d:2"><b data-count="0">0</b><span>次上传，无需登录</span></div>
+    <div class="stats__item" data-reveal style="--d:3"><b data-count="1">1</b><span>页 A4，直接导出 PDF</span></div>
+  </section>
+
+  <!-- 01 功能 -->
+  <section class="section" id="features">
+    <header class="section__head">
+      <p class="index" data-reveal>01 / 功能</p>
+      <h2 class="section__title"><span class="mask"><span data-reveal>写内容、排版、导出，</span></span><span class="mask"><span data-reveal style="--d:1">只在一页里。</span></span></h2>
+      <p class="section__lead" data-reveal style="--d:2">不做花哨的编辑器，只保留写简历真正需要的六件事。</p>
+    </header>
+
+    <div class="grid">
+      <article class="card" data-reveal>
+        <span class="card__no">01</span>
+        <div class="card__art card__art--preview" aria-hidden="true"><i></i><b></b><b></b><b></b></div>
+        <h3>实时预览</h3>
+        <p>左侧改一个字，右侧 A4 纸立刻更新。所见即所得，不用反复导出核对。</p>
+      </article>
+      <article class="card" data-reveal style="--d:1">
+        <span class="card__no">02</span>
+        <div class="card__art card__art--tpl" aria-hidden="true"><i></i><i></i><i></i></div>
+        <h3>29 套模板</h3>
+        <p>单栏、双栏、时间线、卡片网格一键切换；黑灰为主，只留一个强调色。</p>
+      </article>
+      <article class="card" data-reveal style="--d:2">
+        <span class="card__no">03</span>
+        <div class="card__art card__art--free" aria-hidden="true"><i></i><i></i><u></u></div>
+        <h3>自由拖拽</h3>
+        <p>像编辑 PDF 一样按住模块拖动：吸附参考线、拖手柄改宽度、方向键微调。</p>
+      </article>
+      <article class="card" data-reveal>
+        <span class="card__no">04</span>
+        <div class="card__art card__art--import" aria-hidden="true"><i></i><b></b><b></b><b></b></div>
+        <h3>导入识别</h3>
+        <p>拖进一份 PDF，自动识别版式与姓名、教育、实习、项目、技能等字段。</p>
+      </article>
+      <article class="card" data-reveal style="--d:1">
+        <span class="card__no">05</span>
+        <div class="card__art card__art--check" aria-hidden="true"><i></i><i></i><i></i></div>
+        <h3>检查与导出</h3>
+        <p>自动提醒超长要点、缺失联系方式与溢出页数；一键打印，另存为 PDF。</p>
+      </article>
+      <article class="card" data-reveal style="--d:2">
+        <span class="card__no">06</span>
+        <div class="card__art card__art--time" aria-hidden="true"><i></i><i></i><i></i></div>
+        <h3>版本时间线</h3>
+        <p>自动保存最近 5 份版本，点一下就能看修改时间线，随时回到任意一版。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 02 怎么用：点一下改内容，纸张实时更新 -->
+  <section class="section section--tint" id="howto">
+    <header class="section__head">
+      <p class="index" data-reveal>02 / 怎么用</p>
+      <h2 class="section__title"><span class="mask"><span data-reveal>在左边点一下，</span></span><span class="mask"><span data-reveal style="--d:1">右边的纸就跟着变。</span></span></h2>
+      <p class="section__lead" data-reveal style="--d:2">平时就是这样用页见的：选中一处内容、改几个字，纸张实时更新；再拖一下滑块、点一下模板，版式立刻换好。</p>
+    </header>
+
+    <div class="workbench" id="workbench" data-reveal style="--d:2" aria-label="页见使用方式示意动画">
+      <div class="wb__bar">
+        <span class="wb__brand"><img src="assets/logo.svg" width="18" height="18" alt=""><b>页见</b></span>
+        <span class="wb__doc">林夏 - 简历</span>
+        <span class="wb__acts"><i>导入</i><i>备份</i><i class="is-primary">下载 PDF</i></span>
+      </div>
+      <div class="wb__stage" id="wb-stage">
+        <div class="wb__panel">
+          <p class="wb__ptitle">实习经历</p>
+          <div class="wb__field"><span>公司 / 机构</span><b>云帆科技有限公司</b></div>
+          <div class="wb__field"><span>岗位</span><b>用户运营实习生</b></div>
+          <div class="wb__field wb__field--area" data-k="b1"><span>要点</span><b>负责社区用户增长，策划 3 场话题活动</b></div>
+          <div class="wb__field wb__field--area"><span>要点</span><b>整理用户反馈 300 余条，输出 2 份需求文档</b></div>
+          <div class="wb__slider">
+            <span>照片尺寸</span>
+            <div class="wb__track" id="wb-track"><i id="wb-knob"></i></div>
+            <em id="wb-val">90px</em>
+          </div>
+          <div class="wb__tpls">
+            <span>模板</span>
+            <div class="wb__tpl is-on"><i></i><i></i><i></i></div>
+            <div class="wb__tpl"><i></i><i></i><i></i></div>
+            <div class="wb__tpl"><i></i><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="wb__canvas">
+          <div class="wb-sheet" id="wb-sheet">
+            <div class="wb-head">
+              <div class="wb-name">林夏</div>
+              <div class="wb-role">产品运营实习生</div>
+              <div class="wb-photo"></div>
+            </div>
+            <p class="wb-contacts">电话 138 0000 0000 · 邮箱 linxia@example.com · 杭州</p>
+            <div class="wb-sec">
+              <div class="wb-h">教育背景</div>
+              <p class="wb-line"><b>示例大学</b> 市场营销 · 本科 <em>2023.09 – 2027.06</em></p>
+            </div>
+            <div class="wb-sec">
+              <div class="wb-h">实习经历</div>
+              <p class="wb-line"><b>云帆科技有限公司</b> 用户运营实习生 <em>2025.06 – 2025.09</em></p>
+              <p class="wb-line wb-bullet" data-k="b1">负责社区用户增长，策划 3 场话题活动</p>
+              <p class="wb-line wb-bullet">整理用户反馈 300 余条，输出 2 份需求文档</p>
+            </div>
+            <div class="wb-sec">
+              <div class="wb-h">技能证书</div>
+              <p class="wb-line">英语 CET-6 · Excel、SQL、Figma</p>
+            </div>
+          </div>
+        </div>
+        <i class="wb__ripple" id="wb-ripple" aria-hidden="true"></i>
+        <div class="wb__cursor" id="wb-cursor" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 2.5v16l4.6-4.1 3 6.6 2.7-1.2-3-6.5H18L4 2.5Z" fill="#0b0b0b" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+      <ol class="wb__steps" id="wb-steps">
+        <li><b>01</b>选中一条要点，改几个字</li>
+        <li><b>02</b>拖动滑块，照片跟着变</li>
+        <li><b>03</b>点一下模板，版式换好</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 03 自由拖拽（深色） -->
+  <section class="section section--dark" id="free">
+    <div class="split">
+      <div class="split__text">
+        <p class="index" data-reveal>03 / 自由拖拽</p>
+        <h2 class="section__title"><span class="mask"><span data-reveal>纸上的每个模块，</span></span><span class="mask"><span data-reveal style="--d:1">都能随手挪动。</span></span></h2>
+        <p class="section__lead" data-reveal style="--d:2">切到「自由拖拽」后，页见会按当前排版取好每个模块的位置。之后就像改 PDF：按住拖、拖右下角改宽度、方向键一像素一像素微调，多选还能整组移动。</p>
+        <ul class="ticks" data-reveal style="--d:3">
+          <li>靠近纸边、中线与其他模块时自动吸附并出现参考线</li>
+          <li>位置写进数据里，刷新、换模板都不会丢</li>
+          <li>拖错了？Ctrl+Z 撤销，Ctrl+Shift+Z 重做</li>
+        </ul>
+        <a class="btn btn--light" href="app.html" data-reveal style="--d:4">在工具里试试<span aria-hidden="true">→</span></a>
+      </div>
+      <div class="split__stage" data-reveal style="--d:2">
+        <div class="demo" id="demo">
+          <div class="demo__bar"><span>自由拖拽 · 试着拖动下面的模块</span><button type="button" id="demo-reset">自动整理</button></div>
+          <div class="demo__sheet" id="demo-sheet">
+            <i class="demo__guide demo__guide--v" aria-hidden="true"></i>
+            <i class="demo__guide demo__guide--h" aria-hidden="true"></i>
+            <div class="demo__block" data-x="0" data-y="0" data-w="100" style="--w:100%"><span>基本信息</span></div>
+            <div class="demo__block" data-x="0" data-y="23" data-w="58" style="--w:58%"><span>教育背景</span></div>
+            <div class="demo__block" data-x="0" data-y="44" data-w="58" style="--w:58%"><span>实习经历</span></div>
+            <div class="demo__block" data-x="63" data-y="23" data-w="37" style="--w:37%"><span>技能证书</span></div>
+            <div class="demo__block" data-x="63" data-y="44" data-w="37" style="--w:37%"><span>荣誉奖项</span></div>
+          </div>
+          <p class="demo__status" id="demo-status">已吸附到网格 · 间距 8px</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 导入识别 -->
+  <section class="section" id="import">
+    <header class="section__head">
+      <p class="index" data-reveal>04 / 导入识别</p>
+      <h2 class="section__title"><span class="mask"><span data-reveal>把旧 PDF 拖进来，</span></span><span class="mask"><span data-reveal style="--d:1">它自己读懂。</span></span></h2>
+      <p class="section__lead" data-reveal style="--d:2">解析在浏览器里完成，文件不会上传。识别版式、拆分字段、生成一份新的可编辑简历，原来的那份不动。</p>
+    </header>
+
+    <div class="flow" data-scrub>
+      <div class="flow__col">
+        <div class="importer" id="importer" aria-label="点击导入的示意动画">
+          <div class="importer__bar">
+            <span class="importer__btn" id="importer-btn">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 11V2.5M4.5 6 8 2.5 11.5 6M2.5 11v2.5h11V11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <b id="importer-label">导入 PDF</b>
+            </span>
+            <span class="importer__hint">或把文件拖到这里</span>
+          </div>
+          <div class="filecard" id="importer-file">
+            <div class="filecard__tag">PDF</div>
+            <div class="filecard__lines"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <p>旧简历.pdf</p>
+          </div>
+          <i class="importer__ripple" id="importer-ripple" aria-hidden="true"></i>
+          <div class="importer__cursor" id="importer-cursor" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 2.5v16l4.6-4.1 3 6.6 2.7-1.2-3-6.5H18L4 2.5Z" fill="#0b0b0b" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+      </div>
+      <ol class="flow__steps">
+        <li><b>读取文字层</b><span>支持中文 ToUnicode 字体与压缩流</span></li>
+        <li><b>判断版式</b><span>单栏 / 双栏 / 时间线 / 页眉居中</span></li>
+        <li><b>拆分字段</b><span>姓名、联系方式、教育、实习、项目、校园、技能、奖项、自我评价</span></li>
+        <li><b>生成简历</b><span>新增一份可编辑简历并切换过去</span></li>
+      </ol>
+      <div class="flow__col">
+        <div class="sheet sheet--mini" data-reveal style="--d:2" aria-hidden="true">
+          <div class="sheet__head"><div class="sheet__name">林夏</div><div class="sheet__role">产品运营实习生</div><div class="sheet__photo"></div></div>
+          <div class="sheet__block" style="--i:1"><span class="sheet__h">教育背景</span><b></b><b class="w70"></b></div>
+          <div class="sheet__block" style="--i:2"><span class="sheet__h">实习经历</span><b></b><b class="w80"></b><b class="w60"></b></div>
+          <div class="sheet__block" style="--i:3"><span class="sheet__h">技能证书</span><b class="w60"></b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 AI 接入 -->
+  <section class="section section--tint" id="agent">
+    <div class="split split--reverse">
+      <div class="split__text">
+        <p class="index" data-reveal>05 / AI 接入</p>
+        <h2 class="section__title"><span class="mask"><span data-reveal>把网址交给 Agent，</span></span><span class="mask"><span data-reveal style="--d:1">它就会按页见的方法改简历。</span></span></h2>
+        <p class="section__lead" data-reveal style="--d:2">页见把排版原则、模板库、自由拖拽坐标和导入解析都写成了一份 Skill。任何能导入网址或 Skill 文件的 AI，拿到它就能接管编辑。</p>
+        <div class="skillurl" data-reveal style="--d:3">
+          <code id="skill-url">skill/SKILL.md</code>
+          <button type="button" id="copy-skill">复制地址</button>
+        </div>
+        <p class="hint" data-reveal style="--d:4">也可以在工具的「接口」页下载 SKILL.md，或直接粘贴 JSON 让 AI 批量修改。</p>
+      </div>
+      <div class="split__stage" data-reveal style="--d:2">
+        <div class="code" aria-label="Agent 调用示例">
+          <div class="code__bar"><i></i><i></i><i></i><span>agent.js</span></div>
+          <pre><code><span class="c">// 等页面就绪后，直接批量修改</span>
+<span class="k">await</span> page.evaluate(() =&gt; {
+  Qingjian.<span class="f">applyOps</span>([
+    { op: <span class="s">"applyTemplate"</span>, args: <span class="s">"restrained"</span> },
+    { op: <span class="s">"setBlock"</span>, args: [<span class="s">"internship"</span>, [
+      { company: <span class="s">"云帆科技"</span>, role: <span class="s">"用户运营实习生"</span>,
+        bullets: <span class="s">"负责社区增长，3 场活动带来 1200 名新用户"</span> }
+    ]]},
+    { op: <span class="s">"convertToFree"</span> },
+    { op: <span class="s">"setFree"</span>, args: [<span class="s">"skills"</span>, { x: 420, y: 160, w: 230 }] }
+  ]);
+});</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 模板 -->
+  <section class="section section--flush" id="templates">
+    <header class="section__head">
+      <p class="index" data-reveal>06 / 模板</p>
+      <h2 class="section__title"><span class="mask"><span data-reveal>29 套模板，</span></span><span class="mask"><span data-reveal style="--d:1">没有一套是凑数的。</span></span></h2>
+      <p class="section__lead" data-reveal style="--d:2">从校招标准到时间线、卡片网格、深色纸纹，每一套都按同一套原则打磨：层级清楚、留白克制、黑白灰加一点红。</p>
+    </header>
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track">
+        <div class="tpl tpl--one"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--two"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--time"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--grid"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--dark"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--sketch"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--banner"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--side"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--one"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--two"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--time"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--grid"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--dark"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--sketch"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--banner"><i></i><i></i><i></i><i></i></div>
+        <div class="tpl tpl--side"><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
+    <p class="center"><a class="btn btn--line" href="app.html" data-reveal>进入工具查看全部模板<span aria-hidden="true">→</span></a></p>
+  </section>
+
+  <!-- 06 美学 -->
+  <section class="section section--dark" id="aesthetic">
+    <header class="section__head">
+      <p class="index" data-reveal>07 / 美学</p>
+      <h2 class="section__title section__title--xl"><span class="mask"><span data-reveal>内容优先，</span></span><span class="mask"><span data-reveal style="--d:1">克制留白，</span></span><span class="mask"><span data-reveal style="--d:2">黑灰加一点红。</span></span></h2>
+    </header>
+    <div class="principles">
+      <article data-reveal><span>01</span><h3>内容优先</h3><p>模板不抢戏。先删掉多余信息，再把要点写成「动词 + 做法 + 结果」，单行控制在 30 字以内。</p></article>
+      <article data-reveal style="--d:1"><span>02</span><h3>克制留白</h3><p>层级靠字号、字重和间距，而不是色块与线条。避免对半两列，侧栏只放技能与奖项。</p></article>
+      <article data-reveal style="--d:2"><span>03</span><h3>黑灰加一点红</h3><p>正文永远是黑灰，强调色只留一处。红色只出现在该被看见的地方，比如这一枚印章。</p></article>
+    </div>
+    <div class="sealrow" data-reveal style="--d:3" aria-hidden="true">
+      <img src="assets/logo.svg" width="88" height="88" alt="">
+      <p>页见 · 一页之内，见你所长</p>
+    </div>
+  </section>
+
+  <!-- 07 隐私 -->
+  <section class="section" id="privacy">
+    <div class="split">
+      <div class="split__text">
+        <p class="index" data-reveal>08 / 本地</p>
+        <h2 class="section__title"><span class="mask"><span data-reveal>你的简历，</span></span><span class="mask"><span data-reveal style="--d:1">只留在你的电脑里。</span></span></h2>
+        <p class="section__lead" data-reveal style="--d:2">不用注册，不上传服务器。内容、照片和自动存档都写在当前浏览器的本地存储里；清空浏览器数据会一并删除，重要内容记得导出备份。</p>
+      </div>
+      <div class="split__stage">
+        <ul class="timeline" aria-label="自动存档时间线示意">
+          <li data-reveal><i></i><div><b>今天 22:18</b><span>修改 实习经历 · 基本信息</span></div><em>当前</em></li>
+          <li data-reveal style="--d:1"><i></i><div><b>今天 21:40</b><span>切换模板 · 纸纹衬线</span></div></li>
+          <li data-reveal style="--d:2"><i></i><div><b>昨天 23:05</b><span>导入 PDF · 识别为双栏版式</span></div></li>
+          <li data-reveal style="--d:3"><i></i><div><b>昨天 19:30</b><span>新增简历「产品运营岗」</span></div></li>
+          <li class="timeline__more" data-reveal style="--d:4">最多保留 5 份，更早的会被新存档覆盖</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 结尾 -->
+  <section class="outro">
+    <p class="index" data-reveal>开始</p>
+    <h2 class="outro__title"><span class="mask"><span data-reveal>现在，</span></span><span class="mask"><span data-reveal style="--d:1">写一页见得了人的简历。</span></span></h2>
+    <a class="btn btn--red btn--xl" href="app.html" data-reveal style="--d:2">开始制作简历<span aria-hidden="true">→</span></a>
+    <p class="outro__note" data-reveal style="--d:3">免费 · 免登录 · 打开即用</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="foot__brand">
+    <img src="assets/logo.svg" width="26" height="26" alt="">
+    <strong>页见</strong>
+    <span>简历编排工坊</span>
+  </div>
+  <nav class="foot__links" aria-label="页脚链接">
+    <a href="app.html">进入工具</a>
+    <a href="app.html#tab=agent">AI 接口</a>
+    <a href="skill/SKILL.md">Agent Skill</a>
+    <a href="llms.txt">llms.txt</a>
+    <a href="resume.schema.json">JSON Schema</a>
+  </nav>
+  <p class="foot__copy">内容只保存在本机浏览器 · 页见</p>
+</footer>
+
+<script src="assets/home.js"></script>
+</body>
+</html>

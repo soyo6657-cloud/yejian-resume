@@ -1,0 +1,146 @@
+# 页见（Yejian Resume）
+
+> 面向大学生的免费简历编排工具。纯静态单页应用，简历数据只保存在浏览器本地。
+> 本说明面向 AI / Agent：如何用 JSON 直接生成或修改简历。
+
+## 一、数据格式（友好格式）
+
+```json
+{
+  "name": "简历名称",
+  "style": { "template": "classic", "accent": "#1f3a8a" },
+  "blocks": {
+    "profile": { "name": "林夏", "headline": "产品运营实习生", "phone": "138 0000 0000", "email": "linxia@example.com", "city": "杭州" },
+    "education": [ { "school": "示例大学", "major": "市场营销", "start": "2023.09", "end": "2027.06", "degree": "本科", "gpa": "GPA 3.8/4.0", "bullets": "每行一条要点\n第二条要点" } ],
+    "summary": "自我评价文本"
+  }
+}
+```
+
+模块与字段：
+- profile（基本信息，对象）：name, headline, phone, email, city, birth, politics, degree, wechat, github, website
+- education（教育背景，条目数组）：school, major, start, end, degree, gpa, courses, bullets
+- internship（实习经历，条目数组）：company, city, start, end, role, dept, bullets
+- project（项目经历，条目数组）：name, role, start, end, tech, link, bullets
+- campus（校园经历，条目数组）：org, role, start, end, dept, scale, bullets
+- skills（技能证书，条目数组）：label, detail, bullets
+- awards（荣誉奖项，条目数组）：title, date, issuer, level
+- summary（自我评价，对象）：text
+- custom（自定义模块，数组，每项 {title, zone?, entries:[...]}）：title, title2, start, end, sub, sub2, bullets
+
+- 多条目模块可写成条目数组，也可写成 { "title", "zone": "header|main|side", "visible", "style", "free", "entries": [...] }。
+- 模块级样式 style: { "title": 模块标题样式, "tint": 0|1 浅色底, "gapTop": 上方间距, "span": 1 半宽 | 2 整宽（卡片网格用） }。
+- 自由拖拽坐标 free: { "x": 0, "y": 0, "w": 380 }（像素，x/y 相对纸张内容区左上角，w 为模块宽度；只在 layout=free 时生效，不填会自动排布）。
+- 字段都是字符串；要点字段 bullets 每行一条；时间写成 "2025.06"，结束时间可写 "至今"。
+- 缺失的模块会保留为空白模块，页面不会报错。完整 JSON Schema 见 /resume.schema.json。
+
+## 二、样式字段（style，可选）
+
+  template: classic | compact | twocol | serif | banner | minimal | editorial | fresh | business | academic | creative | timeline | cards | ivy | ats | tech | bank | pm | campus | gov | bold | dark | gutter | restrained | primary | grayblock | grain | sketch | keyword（默认 classic）
+  layout: one | two | timeline | grid | free（默认 one）
+  timelineSort: date | manual（默认 date）
+  skillTag: 0 | 1（技能展示：0 常规 / 1 标签）
+  sidePos: left | right | top（默认 left）
+  sideWidth: 数值 24–42（默认 32）
+  decos: 装饰与色块数组，每项 {kind, color #rrggbb, alpha 20-100, radius 0-20, on, ink}；kind 可为 side 侧栏色块 / header 页眉色块 / band 横向色带（at top|bottom, height px）/ bar 页面竖条（at left|right, width px）/ block 自由色块（x,y,w,h 百分比）；ink 为色块上的文字颜色，留空自动反色，light 浅色，dark 深色，或 #rrggbb
+  headerStyle: plain | split | center | banner | tint | rule | leftbar（默认 plain）
+  titleStyle: line | bar | box | tint | center | number | plain | caps | shade | dot | gutter（默认 line）
+  titleScale: 数值 1–1.35（默认 1.1）
+  entryStyle: plain | row | card | timeline（默认 plain）
+  bullet: disc | dash | square | check | chevron | none（默认 disc）
+  font: sans | serif | kai（默认 sans）
+  accent: 颜色 #rrggbb（默认 #1f3a8a）
+  ink: 颜色 #rrggbb（默认 #1b1e23）
+  paperColor: 颜色 #rrggbb（默认 #ffffff）
+  fontSize: 数值 12–16（默认 14）
+  lineHeight: 数值 1.35–1.9（默认 1.6）
+  nameScale: 数值 1.4–2.4（默认 1.9）
+  marginX: 数值 28–64（默认 44）
+  marginY: 数值 24–64（默认 44）
+  blockGap: 数值 8–28（默认 16）
+  entryGap: 数值 4–18（默认 10）
+  photoShape: square | round | none（默认 square）
+  photoSize: 数值 70–130（默认 90）
+  contactIcon: 0 | 1 | 2（联系方式图标：0 关 / 1 图标代替小标题 / 2 图标并保留小标题）
+  measure: 数值 0–48（正文单行字数上限，0 为不限；建议 30–36）
+  watermark: 0 | 1（名字彩蛋水印：0 关 / 1 开）
+  watermarkText: 字符串（最多 4 字，留空取姓名首字）
+  paperTexture: none | grain | laid（默认 none）
+  sketch: 0 | 1（手绘线框：0 关 / 1 开）
+  customCss: 字符串，作用于简历纸张的 CSS
+
+模板（style.template）：
+- classic：经典单栏（稳妥通用，适合大多数岗位）
+- compact：紧凑单栏（内容多也能压进一页）
+- twocol：双栏侧边（技能与奖项收进侧栏，主栏只放经历）
+- serif：书卷单栏（宋体气质，适合学术与文职）
+- banner：墨色横幅（黑色抬头色块，克制而有分量）
+- minimal：极简留白（黑白灰，适合互联网与设计）
+- editorial：纸纹衬线（米白横纹纸 + 编号标题，像一份刊物）
+- fresh：浅底侧栏（浅灰侧栏放技能与奖项，主栏放经历）
+- business：商务深色（黑色抬头 + 小标题横线，适合金融与国企）
+- academic：楷体学术（楷体居中，适合教育与科研）
+- creative：纸纹时间线（米白纸纹，经历沿时间轴展开）
+- timeline：时间线（日期在左、节点在右，黑灰配色）
+- cards：卡片网格（两列卡片，可设半宽或整宽）
+- ivy：藤校经典（居中衬线姓名，小标题加细线）
+- ats：解析友好（单栏无装饰，便于网申系统解析）
+- tech：互联网技术（紧凑单栏，技能以标签呈现）
+- bank：投行咨询（衬线密排一页，标题带引导线）
+- pm：产品运营（技能与奖项置顶，强调成果）
+- campus：校招标准（带证件照，页眉分栏，黑灰配色）
+- gov：机关国企（宋体正式，浅底标题，附照片）
+- bold：醒目现代（左侧色条 + 色条标题，克制不花哨）
+- dark：深色侧栏（深色侧栏配浅色正文）
+- gutter：左栏标题（标题在左、内容在右的经典分栏式）
+- restrained：克制单栏（单行不超过 34 字，只有黑白灰）
+- primary：主次分栏（窄侧栏放关键信息，主栏放经历，不对半）
+- grayblock：灰阶色块（浅灰色块区分模块，只有黑白灰）
+- grain：深色纸纹（深色纸面 + 一点暖金强调，印象深刻）
+- sketch：手绘线框（虚线框与手写感标题，适合设计类）
+- keyword：名字彩蛋（留白处用姓名首字做低对比装饰）
+
+版式（style.layout）：
+- one 单栏：模块自上而下排列。
+- two 双栏：zone 为 side 的模块进入侧栏，配合 sidePos / sideWidth / decos（侧栏色块会自动延伸到主栏底部）。
+- timeline 时间线：日期在左、节点在右，条目按 timelineSort 排列（date 按开始时间新的在前 / manual 手动）。
+- grid 卡片网格：两列排布，每个模块的 span 决定半宽（1）或整宽（2）。
+- free 自由拖拽：每个模块用自身 free: {x, y, w} 绝对定位，像 PDF 编辑器一样摆放；可配合 setFree / autoArrange 使用。
+
+## 三、交付方式（任选其一）
+
+1. 直达链接：把 JSON 按 UTF-8 做 base64url 编码（+→-，/→_，去掉末尾 =），拼成 页面地址#r=<编码结果>。用户打开即载入一份新简历。
+2. 页面内调用：Qingjian.setResume(json) 替换当前简历；Qingjian.patch({blocks:{...}}) 只改指定模块；Qingjian.applyOps([...]) 一次批量执行多步操作。
+3. postMessage：向页面发送 { "source": "qingjian-agent", "id": "1", "action": "setResume", "payload": json }，页面回复 { "source": "qingjian", "id": "1", "ok": true }。
+4. 手动粘贴：让用户打开页面「接口」页，把 JSON 粘贴进文本框并点「应用修改」。
+5. 导入现有简历：Qingjian.importText(纯文本, 名称?) 或 await Qingjian.importPdf(PDF 的 ArrayBuffer / Uint8Array / base64, 名称?)，自动识别版式与字段并新增一份简历。
+
+## 四、页面 JS API（window.Qingjian，版本 3.1）
+
+读取：getResume()、getFriendly()、exportJSON()、toFriendlyJSON()、listResumes()、getTemplates()、getSchema()、getSpec()、getState()、getSkillUrl()、shareLink(resume?)
+校验：validate(json) 只检查并规范化数据，不修改页面，返回 { ok, resume, friendly, warnings }
+整体：setResume(json)、importJSON(text)、patch({name?, style?, blocks?, order?})、newResume(name)、switchResume(id)、deleteResume(id)
+样式：setStyle({...})、applyTemplate(id)
+模块：setBlock(typeOrId, {...})、addBlock(type, {...})、removeBlock(typeOrId)、moveBlock(typeOrId, zone, index?)
+条目：addEntry(typeOrId, entry, index?)、setEntry(typeOrId, index, {...})、removeEntry(typeOrId, index)、moveEntry(typeOrId, index, toTypeOrId, toIndex?)
+自由拖拽：convertToFree()、setFree(typeOrId, {x, y, w} | null)、autoArrange()、undo()、redo()
+导入与批量：importText(text, name?)、importPdf(data, name?)（异步返回 Promise）、applyOps([{ op, args }, ...])、openTab(tab)
+版本存档：getHistory()（返回最近版本列表，max=5）、saveVersion(label?) 立即存一版、restoreVersion(id) 恢复旧版本、clearHistory() 清空记录；自动存档保存在 localStorage 的 qingjian.history.v1，最多同时保留 5 份，超出后覆盖最早的一版。
+事件：on("change", fn)、off("change", fn)
+
+所有写操作返回 { ok: true, ...结果字段 } 或 { ok: false, error: "..." }，不会抛出异常。importText / importPdf 成功时返回 { ok, id, name, summary, detection, resume, warnings }。
+
+## 五、给 Agent 的建议
+
+- 先向用户收集真实信息（姓名、联系方式、教育、实习/项目、技能），不要编造经历与数字。
+- 要点用「动词 + 做法 + 结果」书写，尽量量化；每段经历 2–4 条。
+- 内容较多时用 style.template = "compact" 或 "twocol"，并把 skills、awards 放到 zone: "side"。
+- 想突出时间顺序用 layout: "timeline"；想紧凑分块用 layout: "grid"（教育背景可设 span: 2）。
+- 先删多余信息（年龄、身高、民族、政治面貌、详细地址）；单行控制在 30 字以内；黑灰为主，只留一个强调色。
+- 生成后提醒用户：内容只保存在本机浏览器，导出 PDF 前请在打印窗口选择「另存为 PDF」。
+
+## 六、Agent Skill 接入
+
+- Skill 地址：https://soyo6657-cloud.github.io/yejian-resume/skill/SKILL.md（把网址发给支持导入 Skill 的 Agent，或下载 SKILL.md 放进技能目录）。
+- 工具页面：https://soyo6657-cloud.github.io/yejian-resume/app.html（首页在站点根目录，只做功能介绍；API、直达链接与面板参数都在工具页面）。
+- 机器可读说明：llms.txt；JSON Schema：resume.schema.json；三者都随站点一起部署，地址可替换为实际部署地址。

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>页见 · 免费的大学生简历编排工坊</title>
+<meta name="description" content="页见：免费、免登录的大学生简历制作工具，自由拖拽编排模块，实时预览，一键打印导出 PDF，内容只保存在本机。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/favicon.svg?v=3" type="image/svg+xml">
+<link rel="shortcut icon" href="assets/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3" sizes="180x180">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-mobile="edit">
+
+<header class="topbar">
+  <div class="brand">
+    <img class="brand__logo" src="assets/logo.svg" width="34" height="34" alt="">
+    <strong class="brand__name">页见</strong>
+    <small class="brand__tag">简历编排工坊</small>
+  </div>
+
+  <div class="docswitch" id="docswitch">
+    <button type="button" class="docswitch__btn" id="docswitch-btn" aria-haspopup="listbox" aria-expanded="false" title="切换、新建或管理简历">
+      <span class="docswitch__name" id="doc-name">示例简历</span>
+      <span class="docswitch__chev" aria-hidden="true"></span>
+    </button>
+    <div class="docswitch__pop" id="docswitch-pop" hidden>
+      <div class="docswitch__head">全部简历<span id="doc-count">1</span></div>
+      <div class="docswitch__list" id="doc-list" role="listbox" aria-label="简历列表"></div>
+      <div class="docswitch__acts">
+        <button type="button" data-doc="new">新建</button>
+        <button type="button" data-doc="dup">复制</button>
+        <button type="button" data-doc="rename">重命名</button>
+        <button type="button" data-doc="del" class="is-danger">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions" role="group" aria-label="文档操作">
+    <button type="button" class="iconbtn" id="btn-undo" title="撤销（Ctrl+Z）" aria-label="撤销">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L2.5 7L6 10.5"/><path d="M2.5 7h6.2a3.8 3.8 0 0 1 0 7.6H6.6"/></svg>
+    </button>
+    <button type="button" class="iconbtn" id="btn-redo" title="重做（Ctrl+Shift+Z）" aria-label="重做">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5L13.5 7L10 10.5"/><path d="M13.5 7H7.3a3.8 3.8 0 0 0 0 7.6h2.1"/></svg>
+    </button>
+    <button type="button" class="iconbtn" id="btn-theme" title="切换为夜间模式" aria-label="切换为夜间模式" aria-pressed="false">
+      <svg class="icon-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8 5.6 5.6 0 1 0 13.2 9.6Z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.6v1.7M8 12.7v1.7M1.6 8h1.7M12.7 8h1.7M3.5 3.5l1.2 1.2M11.3 11.3l1.2 1.2M12.5 3.5l-1.2 1.2M4.7 11.3l-1.2 1.2"/></svg>
+    </button>
+    <span class="sep" aria-hidden="true"></span>
+    <button type="button" class="btn btn--ghost" id="btn-sample" title="用示例内容替换当前简历的内容">填入示例</button>
+    <button type="button" class="btn btn--ghost" id="btn-import" title="导入简历：PDF / TXT / Markdown / JSON 备份">导入</button>
+    <button type="button" class="btn btn--ghost" id="btn-export" title="导出 JSON 备份">备份</button>
+    <button type="button" class="btn btn--primary" id="btn-print" title="打印或另存为 PDF（Ctrl+P）">下载 PDF</button>
+  </div>
+  <select id="resume-select" class="sr-only" aria-hidden="true" tabindex="-1"></select>
+</header>
+
+<main class="workspace">
+
+  <aside class="panel panel--outline" aria-label="模块编排">
+    <div class="phead">
+      <h2>模块编排</h2>
+      <div class="phead__acts">
+        <span class="phead__hint">也可在纸张上拖动</span>
+        <button type="button" class="phead__btn" id="btn-multi" aria-pressed="false" title="多选模块：也可按住 Ctrl / Shift 点选，或在纸张空白处拖拽框选">多选</button>
+      </div>
+    </div>
+    <div class="outline-scroll" id="outline"></div>
+    <div class="selbar" id="selbar" hidden>
+      <span class="selbar__count">已选 <b>0</b> 个</span>
+      <span class="selbar__acts">
+        <button type="button" class="chip chip--mini" data-sel="all">全选</button>
+        <button type="button" class="chip chip--mini" data-sel="clear">取消</button>
+        <button type="button" class="btn btn--sm btn--danger" data-sel="del">删除所选</button>
+      </span>
+    </div>
+    <div class="addbox">
+      <h3>添加模块</h3>
+      <div class="chips" id="add-chips"></div>
+    </div>
+  </aside>
+
+  <div class="splitter splitter--outline" id="split-outline" role="separator" aria-orientation="vertical" aria-label="模块编排面板宽度">
+    <button type="button" class="splitter__btn" data-collapse="outline" aria-expanded="true" aria-label="折叠模块编排" title="折叠 / 展开模块编排（Ctrl+1）">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>
+    </button>
+  </div>
+
+  <section class="panel panel--editor" aria-label="内容与样式">
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab is-on" role="tab" aria-selected="true" data-tab="content"><i>01</i>内容</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="style"><i>02</i>样式</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="check"><i>03</i>检查</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="guide"><i>04</i>指南</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="agent"><i>05</i>接口</button>
+    </div>
+
+    <div class="tab-body" id="pane-content" data-pane="content"></div>
+    <div class="tab-body" id="pane-style" data-pane="style" hidden></div>
+    <div class="tab-body" id="pane-check" data-pane="check" hidden></div>
+
+    <div class="tab-body guide" id="pane-guide" data-pane="guide" hidden>
+      <section>
+        <h3>三步做出一份简历</h3>
+        <ol>
+          <li><b>编排</b>：直接在右侧纸张上按住任意模块拖动，就能调整顺序、拖进侧栏或页眉；时间线版式还能拖动单个条目。左边的列表可以隐藏、删除或添加模块。</li>
+          <li><b>填写</b>：点选模块后在中间填写内容，每行一条要点，写完一条换一行。</li>
+          <li><b>导出</b>：右侧实时预览，确认后点「打印 / 导出 PDF」，在打印窗口选择「另存为 PDF」。</li>
+        </ol>
+      </section>
+      <section>
+        <h3>用 STAR 法则写要点</h3>
+        <p>每条要点尽量包含：<b>情境（Situation）</b>、<b>任务（Task）</b>、<b>行动（Action）</b>、<b>结果（Result）</b>。不必四段全写，但「行动 + 结果」不能缺。</p>
+        <p class="eg">例：策划「开学季打卡」活动（情境），7 天新增活跃用户 8600 人，参与率提升 18%（结果）。</p>
+      </section>
+      <section>
+        <h3>常用动词</h3>
+        <p class="verbs">负责 · 主导 · 搭建 · 策划 · 推进 · 协同 · 统筹 · 优化 · 复盘 · 落地 · 输出 · 梳理 · 调研 · 分析 · 设计 · 上线 · 维护 · 培训 · 撰写 · 整理 · 提升 · 降低 · 缩短 · 节省</p>
+      </section>
+      <section>
+        <h3>把结果量化</h3>
+        <ul>
+          <li>规模：服务 3000+ 名用户、统筹 30 人团队</li>
+          <li>效率：排期耗时从 3 天缩短到 1 天</li>
+          <li>增长：阅读量由 1800 提升至 4200</li>
+          <li>质量：差错率下降 40%、满意度 95%</li>
+        </ul>
+      </section>
+      <section>
+        <h3>没有实习经历怎么办</h3>
+        <ul>
+          <li>课程项目：市场调研、程序设计、论文、课堂展示，只要能说清过程与结论。</li>
+          <li>校园经历：社团、学生组织、志愿服务、比赛，重点写你主导了什么。</li>
+          <li>个人项目：自己做的网站、小工具、账号运营，附上可访问的链接。</li>
+          <li>专业技能：把工具、语言、证书单独成块，让筛选的人一眼看到。</li>
+        </ul>
+      </section>
+      <section>
+        <h3>导出与备份</h3>
+        <ul>
+          <li>打印窗口里把目标打印机改成「另存为 PDF」，关闭页眉页脚，勾选「背景图形」，纸张选 A4。</li>
+          <li>「导出」会下载 JSON 备份文件，换电脑或清空浏览器前存一份，之后用「导入」恢复。</li>
+        </ul>
+      </section>
+      <section>
+        <h3>数据与隐私</h3>
+        <p>简历内容和照片只保存在你当前浏览器的本地存储里，不会上传到任何服务器，也不需要注册登录。清除浏览器数据会一并删除简历，重要内容请及时导出备份。自动保存会在本机保留最近 5 份修改版本，点预览区顶部的「已自动保存到本机」可以查看修改时间线并恢复旧版本。</p>
+      </section>
+    </div>
+
+    <div class="tab-body" id="pane-agent" data-pane="agent" hidden>
+      <div class="group">
+        <h3>Agent Skill：让任何 AI 按页见的方法接管编辑</h3>
+        <p class="hint">把下面的 Skill 地址发给支持「导入网址 / Skill」的 Agent（或把 SKILL.md 放进它的技能目录），它就会按页见的排版原则、模板库、自由拖拽坐标与导入解析方法来编辑简历。站点地址换成你自己的部署地址也能用。</p>
+        <div class="row">
+          <button type="button" class="btn btn--sm btn--primary" data-agent="copy-skill-url">复制 Skill 地址</button>
+          <button type="button" class="btn btn--sm" data-agent="download-skill">下载 SKILL.md</button>
+          <button type="button" class="btn btn--sm" data-agent="copy-install">复制安装指令</button>
+        </div>
+        <input type="text" id="agent-skill-url" readonly aria-label="Agent Skill 地址">
+      </div>
+      <div class="group">
+        <h3>让 AI 直接生成或修改简历</h3>
+        <p class="hint">把「提示词」和你的需求一起发给 AI。AI 生成 JSON 后，可以让它给出直达链接，也可以把 JSON 粘贴到下面点「应用修改」。所有数据只在本机处理。</p>
+        <div class="row">
+          <button type="button" class="btn btn--sm btn--primary" data-agent="copy-prompt">复制提示词</button>
+          <button type="button" class="btn btn--sm" data-agent="copy-spec">复制接口说明</button>
+          <button type="button" class="btn btn--sm" data-agent="download-schema">下载 JSON Schema</button>
+        </div>
+      </div>
+      <div class="group">
+        <h3>当前简历数据（可直接编辑）</h3>
+        <textarea id="agent-json" rows="14" spellcheck="false" aria-label="当前简历 JSON"></textarea>
+        <div class="row">
+          <button type="button" class="btn btn--sm btn--primary" data-agent="apply">应用修改</button>
+          <button type="button" class="btn btn--sm" data-agent="copy-json">复制</button>
+          <button type="button" class="btn btn--sm" data-agent="refresh">刷新</button>
+        </div>
+        <p class="hint" id="agent-msg"></p>
+      </div>
+      <div class="group">
+        <h3>直达链接</h3>
+        <p class="hint">简历内容编码在链接里，不会上传服务器。打开链接即载入一份新简历。</p>
+        <div class="row">
+          <button type="button" class="btn btn--sm" data-agent="make-link">生成链接</button>
+          <button type="button" class="btn btn--sm" data-agent="copy-link">复制链接</button>
+        </div>
+        <input type="text" id="agent-link" readonly aria-label="直达链接">
+      </div>
+      <div class="group">
+        <h3>接口说明</h3>
+        <pre class="spec" id="agent-spec"></pre>
+      </div>
+    </div>
+  </section>
+
+  <div class="splitter splitter--editor" id="split-editor" role="separator" aria-orientation="vertical" aria-label="编辑面板宽度">
+    <button type="button" class="splitter__btn" data-collapse="editor" aria-expanded="true" aria-label="折叠编辑面板" title="折叠 / 展开编辑面板（Ctrl+2）">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>
+    </button>
+  </div>
+
+  <section class="panel panel--preview" aria-label="实时预览">
+    <div class="pbar">
+      <button type="button" class="pbar__status" id="status" title="查看自动保存的修改时间线（最多保留最近 5 份）">已自动保存到本机</button>
+      <button type="button" class="btn btn--sm" id="btn-free" aria-pressed="false" title="自由拖拽：像编辑 PDF 一样按住任意模块拖动位置">自由拖拽</button>
+      <span id="page-info">约 1 页</span>
+      <div class="zoom" role="group" aria-label="缩放">
+        <button type="button" class="ibtn" id="zoom-out" title="缩小">−</button>
+        <output id="zoom-label">100%</output>
+        <button type="button" class="ibtn" id="zoom-in" title="放大">+</button>
+        <button type="button" class="btn btn--sm" id="zoom-fit" title="适应窗口宽度">适应</button>
+      </div>
+    </div>
+    <div class="canvas" id="canvas">
+      <div class="sheet-wrap" id="sheet-wrap">
+        <article class="paper" id="paper" aria-label="简历预览"></article>
+        <div class="breaks" id="breaks" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="mtabs" aria-label="面板切换">
+  <button type="button" data-mobile-tab="outline">编排</button>
+  <button type="button" data-mobile-tab="edit">编辑</button>
+  <button type="button" data-mobile-tab="preview">预览</button>
+</nav>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal__box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h3 id="modal-title"></h3>
+    <p id="modal-msg"></p>
+    <input type="text" id="modal-input" hidden>
+    <div class="modal__actions">
+      <button type="button" class="btn" id="modal-cancel">取消</button>
+      <button type="button" class="btn btn--primary" id="modal-ok">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="history-modal" hidden>
+  <div class="modal__box modal__box--history" role="dialog" aria-modal="true" aria-labelledby="history-title">
+    <div class="hist__head">
+      <div>
+        <h3 id="history-title">自动保存 · 修改时间线</h3>
+        <p class="hist__sub">每次自动保存都会记下一版，最多保留最近 5 份；更早的会被新存档覆盖。记录只存在本机浏览器。</p>
+      </div>
+      <button type="button" class="hist__close" id="history-close" aria-label="关闭修改时间线" title="关闭">×</button>
+    </div>
+    <div class="hist__list" id="history-list"></div>
+    <div class="hist__foot">
+      <span class="hint" id="history-count"></span>
+      <div class="row">
+        <button type="button" class="btn btn--sm" id="history-clear">清空记录</button>
+        <button type="button" class="btn btn--sm btn--primary" id="history-save" title="把当前内容单独存成一版，方便之后恢复">立即存一版</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<input type="file" id="file-import" accept="application/json,.json,application/pdf,.pdf,text/plain,.txt,text/markdown,.md" hidden>
+<input type="file" id="file-photo" accept="image/*" hidden>
+<style id="print-style"></style>
+<style id="custom-css"></style>
+
+<noscript>
+  <p style="padding:24px">页见需要启用 JavaScript 才能使用。</p>
+</noscript>
+
+<script src="assets/import.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
