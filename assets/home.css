@@ -1042,6 +1042,141 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .card__art--tpl i:nth-child(2) { box-shadow: 4px 4px 0 rgba(11, 11, 11, .85); }
 .card__art--check i::after { transform-origin: 0 50%; }
 
+/* ---------- 功能卡：六段按功能设计的自动循环小动画（减弱动画时停在完整静态画面） ---------- */
+
+/* 01 实时预览：左边逐字敲入两行要点，右边 A4 纸同步出现墨线与红线，纸张边框两次闪红表示已更新 */
+.card__art--preview { --pvY1: 43px; --pvY2: 63px; }
+.card__art--preview u { left: 10%; top: var(--pvY1); width: 2px; height: 12px; background: var(--seal); opacity: 0; animation: pvCaret 5.2s linear infinite; }
+.card__art--preview b:nth-of-type(2) { transform-origin: 0 50%; animation: pvLine2 5.2s linear infinite; }
+.card__art--preview b:nth-of-type(3) { transform-origin: 0 50%; animation: pvLine3 5.2s linear infinite; }
+.card__art--preview i { overflow: hidden; animation: pvSheet 5.2s linear infinite; }
+.card__art--preview i::before { content: ""; position: absolute; left: 10%; right: 26%; top: 26%; height: 4px; background: var(--ink); transform-origin: 0 50%; animation: pvInk 5.2s linear infinite; }
+.card__art--preview i::after { content: ""; position: absolute; left: 10%; right: 46%; top: 44%; height: 4px; background: var(--seal); transform-origin: 0 50%; animation: pvRed 5.2s linear infinite; }
+@keyframes pvCaret {
+  0% { left: 10%; top: var(--pvY1); opacity: 0; }
+  4% { left: 10%; top: var(--pvY1); opacity: 1; }
+  36% { left: 40%; top: var(--pvY1); opacity: 1; }
+  42% { left: 40%; top: var(--pvY1); opacity: 1; }
+  44% { left: 40%; top: var(--pvY1); opacity: 0; }
+  45% { left: 10%; top: var(--pvY2); opacity: 0; }
+  46% { left: 10%; top: var(--pvY2); opacity: 1; }
+  62% { left: 32%; top: var(--pvY2); opacity: 1; }
+  86% { left: 32%; top: var(--pvY2); opacity: 1; }
+  92% { left: 32%; top: var(--pvY2); opacity: 0; }
+  100% { left: 10%; top: var(--pvY1); opacity: 0; }
+}
+@keyframes pvLine2 { 0%, 6% { transform: scaleX(0); } 36%, 100% { transform: scaleX(1); } }
+@keyframes pvLine3 { 0%, 46% { transform: scaleX(0); } 62%, 100% { transform: scaleX(1); } }
+@keyframes pvInk { 0%, 8% { transform: scaleX(0); } 38%, 100% { transform: scaleX(1); } }
+@keyframes pvRed { 0%, 48% { transform: scaleX(0); } 64%, 100% { transform: scaleX(1); } }
+@keyframes pvSheet {
+  0%, 34% { border-color: var(--line); }
+  38%, 44% { border-color: var(--seal); }
+  48%, 60% { border-color: var(--line); }
+  64%, 70% { border-color: var(--seal); }
+  74%, 100% { border-color: var(--line); }
+}
+
+/* 02 29 套模板：三张模板轮流被「选中」（墨色边框 + 红色页眉条 + 硬阴影），换的是版式不是内容 */
+.card__art--tpl i:nth-child(1) { animation: tpl1 6s ease-in-out infinite; }
+.card__art--tpl i:nth-child(2) { animation: tpl2 6s ease-in-out infinite; }
+.card__art--tpl i:nth-child(3) { animation: tpl3 6s ease-in-out infinite; }
+.card__art--tpl i:nth-child(1)::before { animation: tplBar1 6s ease-in-out infinite; }
+.card__art--tpl i:nth-child(2)::before { animation: tplBar2 6s ease-in-out infinite; }
+.card__art--tpl i:nth-child(3)::before { animation: tplBar3 6s ease-in-out infinite; }
+@keyframes tpl1 {
+  0%, 24% { transform: rotate(-5deg); border-color: var(--line); box-shadow: none; }
+  32%, 56% { transform: translateY(-5px) rotate(-2deg) scale(1.05); border-color: var(--ink); box-shadow: 4px 4px 0 rgba(11, 11, 11, .85); }
+  64%, 100% { transform: rotate(-5deg); border-color: var(--line); box-shadow: none; }
+}
+@keyframes tpl2 {
+  0%, 22% { transform: translateY(-5px) scale(1.04); border-color: var(--ink); box-shadow: 4px 4px 0 rgba(11, 11, 11, .85); }
+  30%, 92% { transform: rotate(0deg); border-color: var(--line); box-shadow: none; }
+  100% { transform: translateY(-5px) scale(1.04); border-color: var(--ink); box-shadow: 4px 4px 0 rgba(11, 11, 11, .85); }
+}
+@keyframes tpl3 {
+  0%, 58% { transform: rotate(5deg); border-color: var(--line); box-shadow: none; }
+  66%, 88% { transform: translateY(-5px) rotate(2deg) scale(1.05); border-color: var(--ink); box-shadow: 4px 4px 0 rgba(11, 11, 11, .85); }
+  96%, 100% { transform: rotate(5deg); border-color: var(--line); box-shadow: none; }
+}
+@keyframes tplBar1 { 0%, 24% { background-color: #c9c7c1; } 32%, 56% { background-color: var(--seal); } 64%, 100% { background-color: #c9c7c1; } }
+@keyframes tplBar2 { 0%, 22% { background-color: var(--seal); } 30%, 92% { background-color: #c9c7c1; } 100% { background-color: var(--seal); } }
+@keyframes tplBar3 { 0%, 58% { background-color: #c9c7c1; } 66%, 88% { background-color: var(--seal); } 96%, 100% { background-color: #c9c7c1; } }
+
+/* 03 自由拖拽：选中的红框模块被拖起、拖宽，落到底部红色参考线上吸附，再回到原位 */
+.card__art--free { --freeSnapY: -14px; }
+.card__art--free i:nth-child(2) { animation: freeBlock 4.8s ease-in-out infinite; }
+.card__art--free u { opacity: 0; animation: freeGuide 4.8s ease-in-out infinite; }
+@keyframes freeBlock {
+  0%, 10% { transform: translate(0, 0); width: 44%; }
+  18% { transform: translate(-8px, calc(var(--freeSnapY) * .25)); width: 44%; }
+  36% { transform: translate(-22px, var(--freeSnapY)); width: 52%; }
+  44%, 78% { transform: translate(-26px, var(--freeSnapY)); width: 52%; }
+  88%, 100% { transform: translate(0, 0); width: 44%; }
+}
+@keyframes freeGuide { 0%, 22% { opacity: 0; } 32%, 84% { opacity: 1; } 94%, 100% { opacity: 0; } }
+
+/* 04 导入识别：红线扫过 PDF 样张，右侧识别出的字段逐条落位（黑 / 黑 / 红） */
+.card__art--import i { overflow: hidden; }
+.card__art--import i::after { content: ""; position: absolute; left: 0; right: 0; top: 16%; height: 3px; background: var(--seal); opacity: 0; animation: impScan 5.2s linear infinite; }
+.card__art--import b { transform-origin: 0 50%; }
+.card__art--import b:nth-of-type(1) { background: var(--ink); animation: impFill1 5.2s linear infinite; }
+.card__art--import b:nth-of-type(2) { background: var(--ink); animation: impFill2 5.2s linear infinite; }
+.card__art--import b:nth-of-type(3) { background: var(--seal); animation: impFill3 5.2s linear infinite; }
+@keyframes impScan {
+  0%, 4% { top: 16%; opacity: 0; }
+  6% { top: 16%; opacity: 1; }
+  42% { top: 94%; opacity: 1; }
+  46% { top: 94%; opacity: 0; }
+  100% { top: 16%; opacity: 0; }
+}
+@keyframes impFill1 { 0%, 46% { transform: scaleX(0); } 50%, 100% { transform: scaleX(1); } }
+@keyframes impFill2 { 0%, 52% { transform: scaleX(0); } 56%, 100% { transform: scaleX(1); } }
+@keyframes impFill3 { 0%, 58% { transform: scaleX(0); } 62%, 100% { transform: scaleX(1); } }
+
+/* 05 检查与导出：三项检查逐条打勾，第二条超长要点自动缩短，最后盖下一枚红色 PDF 章 */
+.card__art--check i:nth-child(1)::before { animation: chkBox1 5.6s var(--ease) infinite; }
+.card__art--check i:nth-child(2)::before { animation: chkBox2 5.6s var(--ease) infinite; }
+.card__art--check i:nth-child(3)::before { animation: chkBox3 5.6s var(--ease) infinite; }
+.card__art--check i:nth-child(1)::after { animation: chkBar1 5.6s var(--ease) infinite; }
+.card__art--check i:nth-child(2)::after { animation: chkBar2 5.6s var(--ease) infinite; }
+.card__art--check i:nth-child(3)::after { animation: chkBar3 5.6s var(--ease) infinite; }
+.card__art--check u { right: 12%; top: 7px; width: 36px; height: 16px; display: grid; place-items: center; background: var(--seal); color: #fff; font: 700 8.5px/1 var(--mono); letter-spacing: .08em; animation: chkStamp 5.6s var(--ease) infinite; }
+@keyframes chkBox1 { 0% { transform: scale(1); } 8%, 14% { transform: scale(0); } 20% { transform: scale(1.25); } 24%, 100% { transform: scale(1); } }
+@keyframes chkBox2 { 0% { transform: scale(1); } 8%, 28% { transform: scale(0); } 34% { transform: scale(1.25); } 38%, 100% { transform: scale(1); } }
+@keyframes chkBox3 { 0% { transform: scale(1); } 8%, 42% { transform: scale(0); } 48% { transform: scale(1.25); } 52%, 100% { transform: scale(1); } }
+@keyframes chkBar1 { 0% { transform: scaleX(1); } 8%, 14% { transform: scaleX(0); } 24%, 100% { transform: scaleX(1); } }
+@keyframes chkBar2 { 0% { transform: scaleX(1); } 8%, 28% { transform: scaleX(0); } 38%, 62% { transform: scaleX(1); } 70%, 92% { transform: scaleX(.62); } 100% { transform: scaleX(1); } }
+@keyframes chkBar3 { 0% { transform: scaleX(1); } 8%, 42% { transform: scaleX(0); } 52%, 100% { transform: scaleX(1); } }
+@keyframes chkStamp { 0% { transform: scale(1); opacity: 1; } 8% { transform: scale(.4); opacity: 0; } 62% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.35); opacity: 1; } 78%, 100% { transform: scale(1); opacity: 1; } }
+
+/* 06 版本时间线：红色「当前版本」圆点依次滑到第 2、第 3 条历史，对应条目同步变为墨色，再回到最新一版 */
+.card__art--time { --vgap: 32px; --gap: 34px; --tlY: 20px; }
+.card__art--time i:nth-child(1) { background: #cfcfcf; box-shadow: none; }
+.card__art--time b { left: 22%; top: var(--tlY); width: 9px; height: 9px; border-radius: 50%; background: var(--seal); box-shadow: 0 0 0 4px rgba(245, 34, 45, .14); z-index: 1; animation: tlCursor 5.4s ease-in-out infinite; }
+.card__art--time::after { animation: tlBars 5.4s ease-in-out infinite; }
+@keyframes tlCursor {
+  0%, 24% { transform: translateY(0); }
+  31%, 57% { transform: translateY(var(--vgap)); }
+  64%, 92% { transform: translateY(calc(var(--vgap) * 2)); }
+  100% { transform: translateY(0); }
+}
+@keyframes tlBars {
+  0%, 24% { background-color: var(--ink); box-shadow: 0 var(--gap) 0 #e4e4e4, 0 calc(var(--gap) * 2) 0 #e4e4e4; }
+  31%, 57% { background-color: #e4e4e4; box-shadow: 0 var(--gap) 0 var(--ink), 0 calc(var(--gap) * 2) 0 #e4e4e4; }
+  64%, 92% { background-color: #e4e4e4; box-shadow: 0 var(--gap) 0 #e4e4e4, 0 calc(var(--gap) * 2) 0 var(--ink); }
+  100% { background-color: var(--ink); box-shadow: 0 var(--gap) 0 #e4e4e4, 0 calc(var(--gap) * 2) 0 #e4e4e4; }
+}
+
+/* 紧凑桌面（≤750 高）插图尺寸变化时，同步调整动画参照点 */
+@media (min-width: 921px) and (min-height: 640px) and (max-height: 750px) {
+  .card__art--preview { --pvY1: 29px; --pvY2: 45px; }
+  .card__art--preview u { height: 11px; }
+  .card__art--free { --freeSnapY: -6px; }
+  .card__art--check u { right: 12%; top: 0; width: 28px; height: 11px; font-size: 7px; }
+  .card__art--time { --vgap: 24px; --gap: 21px; --tlY: 12px; }
+}
+
 /* ---------- 怎么用：深色机头 + 硬阴影校样台 ---------- */
 
 #howto .workbench { position: relative; border-color: var(--ink); box-shadow: 10px 10px 0 var(--ink); }
@@ -1125,43 +1260,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .hp--red { translate: calc(var(--hx, 0) * -12px) calc(var(--hy, 0) * -9px); }
   .hp--tape { translate: calc(var(--hx, 0) * -21px) calc(var(--hy, 0) * -15px); }
 
-  /* 六张工序卡：插图逐件「印」出来（backwards 只占入场，结束后交还 hover 规则） */
-  @keyframes artRise { from { opacity: 0; transform: translateY(14px); } }
-  @keyframes artFan { from { opacity: 0; transform: rotate(0deg) translateY(18px) scale(.9); } }
-  @keyframes artSlide { from { opacity: 0; transform: translate(16px, 10px); } }
-  @keyframes artDrop { from { opacity: 0; transform: translateY(-12px); } }
-  @keyframes artInL { from { opacity: 0; transform: translateX(-16px); } }
-  @keyframes lineGrow { from { transform: scaleX(0); } }
-  @keyframes dotPop { from { opacity: 0; transform: scale(.2); } }
   @keyframes demoIn { from { opacity: 0; transform: translateY(14px) scale(.96); } }
   @keyframes sheetScan { 0% { top: -30%; opacity: 0; } 15% { opacity: .2; } 85% { opacity: .2; } 100% { top: 100%; opacity: 0; } }
-
-  .js .pane.is-entering #features .card:nth-child(1) .card__art--preview i { animation: artRise .85s var(--ease-out) .5s backwards; }
-  .js .pane.is-entering #features .card:nth-child(1) .card__art--preview b { animation: artRise .7s var(--ease-out) .64s backwards; }
-  .js .pane.is-entering #features .card:nth-child(1) .card__art--preview b:nth-of-type(2) { animation-delay: .7s; }
-  .js .pane.is-entering #features .card:nth-child(1) .card__art--preview b:nth-of-type(3) { animation-delay: .76s; }
-
-  .js .pane.is-entering #features .card:nth-child(2) .card__art--tpl i { animation: artFan .85s var(--ease-out) .56s backwards; }
-  .js .pane.is-entering #features .card:nth-child(2) .card__art--tpl i:nth-child(2) { animation-delay: .64s; }
-  .js .pane.is-entering #features .card:nth-child(2) .card__art--tpl i:nth-child(3) { animation-delay: .72s; }
-
-  .js .pane.is-entering #features .card:nth-child(3) .card__art--free i:nth-child(2) { animation: artSlide .8s var(--ease-out) .66s backwards; }
-  .js .pane.is-entering #features .card:nth-child(3) .card__art--free u { transform-origin: 0 50%; animation: lineGrow .7s var(--ease-out) .76s backwards; }
-
-  .js .pane.is-entering #features .card:nth-child(4) .card__art--import i { animation: artDrop .8s var(--ease-out) .55s backwards; }
-  .js .pane.is-entering #features .card:nth-child(4) .card__art--import b { animation: artInL .7s var(--ease-out) .66s backwards; }
-  .js .pane.is-entering #features .card:nth-child(4) .card__art--import b:nth-of-type(2) { animation-delay: .72s; }
-  .js .pane.is-entering #features .card:nth-child(4) .card__art--import b:nth-of-type(3) { animation-delay: .78s; }
-
-  .js .pane.is-entering #features .card:nth-child(5) .card__art--check i::after { animation: lineGrow .7s var(--ease-out) backwards; }
-  .js .pane.is-entering #features .card:nth-child(5) .card__art--check i:nth-child(1)::after { animation-delay: .55s; }
-  .js .pane.is-entering #features .card:nth-child(5) .card__art--check i:nth-child(2)::after { animation-delay: .66s; }
-  .js .pane.is-entering #features .card:nth-child(5) .card__art--check i:nth-child(3)::after { animation-delay: .77s; }
-
-  .js .pane.is-entering #features .card:nth-child(6) .card__art--time i { animation: dotPop .6s var(--ease-out) backwards; }
-  .js .pane.is-entering #features .card:nth-child(6) .card__art--time i:nth-child(1) { animation-delay: .56s; }
-  .js .pane.is-entering #features .card:nth-child(6) .card__art--time i:nth-child(2) { animation-delay: .68s; }
-  .js .pane.is-entering #features .card:nth-child(6) .card__art--time i:nth-child(3) { animation-delay: .8s; }
 
   /* 自由拖拽：字块依次落到黑版上 */
   .js .pane.is-entering .demo__block { animation: demoIn .75s var(--ease-out) backwards; }
@@ -1193,6 +1293,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .hp { translate: none !important; }
   .hero__title .mask:last-child > span::after { animation: none !important; opacity: 0; }
+  .card__art--free u { opacity: .7 !important; }
 }
 
 /* ---------- 尊重系统的减弱动画设置 ---------- */
