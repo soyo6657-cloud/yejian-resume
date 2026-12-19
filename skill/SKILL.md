@@ -120,6 +120,7 @@ description: 用「页见」在线简历编排工坊制作、导入、修改、�
 要点：
 
 - 模块可以写成数组（如 `education: [...]`），也可以写成 `{ "title": "模块标题", "zone": "header|main|side", "visible": true, "style": { "title": "caps", "tint": 0, "gapTop": 0, "span": 1 }, "free": { "x": 0, "y": 0, "w": 380 }, "entries": [...] }`。
+- 基本信息模块还可以带 `extras: [{ "label": "年龄", "value": "20" }]`（头部附加信息，如「基本信息：」「年龄：20」，导入 PDF 时自动保留未映射到固定字段的头部文字）与 `badge: { "text": "个人简历", "color": "#1e3a5f" }`（页眉斜切小标签）；两者都能在内容面板「页眉标签与附加信息」里编辑。
 - 多条目模块的条目字段见上；要点字段 `bullets` 每行一条；时间写 `"2025.06"`，结束时间可写 `"至今"`。
 - `summary` 可以写字符串，也可以写 `{ "text": "..." }`。
 - 模块顺序由 `blocks` 里的顺序决定；也可以额外传 `order: ["profile","education","internship",...]`。

@@ -482,6 +482,25 @@
     return custom || f.prefix;
   }
 
+  /* 基本信息里的附加信息（如「基本信息：」「年龄：20」）：导入 PDF 时保留头部未映射的文字 */
+  function sanitizeExtras(v) {
+    return (Array.isArray(v) ? v : []).map((x) => {
+      if (!x || typeof x !== 'object') return null;
+      const label = txt(x.label).slice(0, 8);
+      const value = txt(x.value).slice(0, 60);
+      if (!label && !value) return null;
+      return { label: label, value: value };
+    }).filter(Boolean).slice(0, 8);
+  }
+
+  /* 基本信息里的页眉小标签（如斜切的「个人简历」） */
+  function sanitizeBadge(v) {
+    if (!v || typeof v !== 'object') return null;
+    const text = txt(v.text).slice(0, 8);
+    if (!text) return null;
+    return { text: text, color: /^#[0-9a-fA-F]{6}$/.test(v.color || '') ? String(v.color).toLowerCase() : '' };
+  }
+
   function mixHex(a, b, t) {
     const pa = [1, 3, 5].map((i) => parseInt(a.substr(i, 2), 16));
     const pb = [1, 3, 5].map((i) => parseInt(b.substr(i, 2), 16));
@@ -645,6 +664,10 @@
       if (lo.length) b.labelOff = lo; else delete b.labelOff;
       const lb = sanitizeLabels(val.labels);
       if (Object.keys(lb).length) b.labels = lb; else delete b.labels;
+      const ex = sanitizeExtras(val.extras);
+      if (ex.length) b.extras = ex; else delete b.extras;
+      const bd = sanitizeBadge(val.badge);
+      if (bd) b.badge = bd; else delete b.badge;
     }
     if (t.single) {
       b.entries = [pickFields(t, val)];
@@ -676,6 +699,10 @@
         if (lo.length) nb.labelOff = lo;
         const lb = sanitizeLabels(b.labels);
         if (Object.keys(lb).length) nb.labels = lb;
+        const ex = sanitizeExtras(b.extras);
+        if (ex.length) nb.extras = ex;
+        const bd = sanitizeBadge(b.badge);
+        if (bd) nb.badge = bd;
       }
       const fr = sanitizeFree(b.free);
       if (fr) nb.free = fr;
@@ -766,6 +793,8 @@
       if (!b.visible) meta.visible = false;
       if (b.type === 'profile' && Array.isArray(b.labelOff) && b.labelOff.length) meta.labelOff = b.labelOff.slice();
       if (b.type === 'profile' && b.labels && Object.keys(b.labels).length) meta.labels = clone(b.labels);
+      if (b.type === 'profile' && Array.isArray(b.extras) && b.extras.length) meta.extras = clone(b.extras);
+      if (b.type === 'profile' && b.badge && b.badge.text) meta.badge = clone(b.badge);
       if (b.free) meta.free = clone(b.free);
       const bs = b.style || defaultBlockStyle();
       if (bs.title !== 'inherit' || bs.tint || bs.gapTop || bs.span === 2) meta.style = clone(bs);
@@ -1371,6 +1400,13 @@
     if (t.single) {
       if (!b.entries[0]) b.entries[0] = {};
       html += '<div class="card"><div class="card__body">' + fieldsHtml(b, b.entries[0], 0) + '</div></div>';
+      if (b.type === 'profile') {
+        const exLines = sanitizeExtras(b.extras).map((x) => x.label + (x.value ? '：' + x.value : (x.label ? '：' : ''))).join('\n');
+        html += '<div class="group"><h3>页眉标签与附加信息</h3><div class="fields">' +
+          '<label class="field field--wide"><span class="field__label">页眉标签（如「个人简历」，留空不显示）</span><span class="field__ctl"><input type="text" maxlength="8" data-profile-badge value="' + esc(b.badge ? b.badge.text : '') + '" placeholder="如：个人简历"></span></label>' +
+          '<label class="field field--wide"><span class="field__label">附加信息（每行一条，如「年龄：20」）</span><textarea rows="3" data-profile-extras placeholder="如：\n基本信息：\n年龄：20">' + esc(exLines) + '</textarea></label>' +
+          '</div><p class="hint">导入 PDF 时，年龄、性别等没进固定字段的头部信息会保留在这里；删掉对应行即可移除。</p></div>';
+      }
     } else {
       html += '<div class="entries-bar"><span>' + b.entries.length + ' 个' + esc(t.entryName || '条目') + '</span>' +
         '<span class="entries-bar__acts"><button type="button" class="chip chip--mini" data-act="fold-all">全部收起</button>' +
@@ -1811,10 +1847,15 @@
         const label = c.f.prefix && off.indexOf(c.f.k) < 0 && iconMode !== 1 ? '<em class="r-contact__k">' + esc(profilePrefix(b, c.f)) + '：</em>' : '';
         return '<span>' + icon + label + esc(c.v) + '</span>';
       });
-    if (!txt(e.name) && !txt(e.headline) && !contacts.length) return '';
+    /* 头部附加信息（基本信息 / 年龄 / 性别 …）排在联系方式前面，保证导入时这些文字不丢 */
+    const extras = sanitizeExtras(b.extras).map((x) => '<span>' + (x.label ? '<em class="r-contact__k">' + esc(x.label) + '：</em>' : '') + esc(x.value) + '</span>');
+    if (!txt(e.name) && !txt(e.headline) && !contacts.length && !extras.length) return '';
     const photo = txt(e.photo) && s.photoShape !== 'none' ? '<img class="r-photo" src="' + esc(e.photo) + '" alt="">' : '';
-    const contactHtml = contacts.length ? '<div class="r-contacts">' + contacts.join('') + '</div>' : '';
-    const text = (txt(e.name) ? '<h1 class="r-name">' + esc(e.name) + '</h1>' : '') +
+    const rows = extras.concat(contacts);
+    const contactHtml = rows.length ? '<div class="r-contacts">' + rows.join('') + '</div>' : '';
+    const bd = sanitizeBadge(b.badge);
+    const badge = bd ? '<span class="r-badge" style="background:' + esc(bd.color || s.accent) + '">' + esc(bd.text) + '</span>' : '';
+    const text = badge + (txt(e.name) ? '<h1 class="r-name">' + esc(e.name) + '</h1>' : '') +
       (txt(e.headline) ? '<div class="r-headline">' + esc(e.headline) + '</div>' : '');
     if (s.headerStyle === 'split') {
       return '<div class="r-profile r-profile--split"><div class="r-profile__text">' + text + '</div>' + contactHtml + photo + '</div>';
@@ -2415,16 +2456,36 @@
     pb.entries[0].photo = img.src;
   }
 
+  /* 画布顶部斜切标签（如「个人简历」）：文字落在深色形状里时，作为基本信息模块的页眉标签 */
+  function adoptHeaderBits(r, elements) {
+    if (!r) return;
+    const pb = r.blocks.find((b) => b.type === 'profile');
+    if (!pb || (pb.badge && pb.badge.text)) return;
+    const els = Array.isArray(elements) ? elements : [];
+    const texts = els.filter((e) => e.type === 'text' && txt(e.text));
+    if (texts.length < 2) return;
+    const nameE = texts.reduce((m, e) => (Number(e.size) > Number(m.size) ? e : m), texts[0]);
+    if (!nameE) return;
+    const shapes = els.filter((e) => (e.type === 'rect' || e.type === 'path') && e.fill);
+    const cand = texts.filter((e) => e !== nameE && txt(e.text).length >= 2 && txt(e.text).length <= 8 && (Number(e.y) + Number(e.h || 0)) <= (Number(nameE.y) + 4)).sort((a, b) => Number(a.y) - Number(b.y))[0];
+    if (!cand) return;
+    const bx = Number(cand.x), by = Number(cand.y), bw = Number(cand.w || 0), bh = Number(cand.h || 0);
+    const shape = shapes.find((s) => bx >= Number(s.x) - 4 && bx + bw <= Number(s.x) + Number(s.w) + 8 && by >= Number(s.y) - 4 && by + bh <= Number(s.y) + Number(s.h) + 8);
+    if (!shape) return;
+    pb.badge = sanitizeBadge({ text: txt(cand.text), color: shape.fill });
+  }
+
   /* 导入的简历还没有「原简历模板」时补一份（旧版导入的简历在第一次进入模块编辑时触发） */
   function ensureOriginFor(r) {
     r = r || current();
     if (!r || !r.canvas || !r.canvas.elements || !r.canvas.elements.length) return null;
-    if (originOf(r)) { adoptCanvasPhoto(r, r.canvas.elements); return r.origin; }
+    if (originOf(r)) { adoptCanvasPhoto(r, r.canvas.elements); adoptHeaderBits(r, r.canvas.elements); return r.origin; }
     const og = sanitizeOrigin(inferOriginTemplate(r, r.canvas.elements, null));
     if (!og) return null;
     r.origin = og;
     applyOriginLayout(r, r.canvas.elements);
     adoptCanvasPhoto(r, r.canvas.elements);
+    adoptHeaderBits(r, r.canvas.elements);
     return og;
   }
 
@@ -3981,8 +4042,6 @@
         toast('已清空内容');
       });
       return;
-    } else {
-      return;
     }
     markEdited();
     changed(true);
@@ -4122,6 +4181,7 @@
       applyOriginLayout(r, cv.elements);
       adoptCanvasPhoto(r, cv.elements);
     }
+    adoptHeaderBits(r, cv.elements);
     doc.resumes.push(r);
     doc.activeId = r.id;
     ui.selected = '';
@@ -4373,7 +4433,22 @@
         },
         additionalProperties: false
       },
-      style: { $ref: '#/$defs/blockStyle' }
+      style: { $ref: '#/$defs/blockStyle' },
+      extras: {
+        type: 'array',
+        description: '（仅基本信息模块）头部附加信息，如「年龄：20」「基本信息：」；导入 PDF 时自动保留未映射到固定字段的头部文字',
+        maxItems: 8,
+        items: { type: 'object', properties: { label: { type: 'string', maxLength: 8 }, value: { type: 'string', maxLength: 60 } }, additionalProperties: false }
+      },
+      badge: {
+        type: 'object',
+        description: '（仅基本信息模块）页眉斜切小标签，如「个人简历」',
+        properties: {
+          text: { type: 'string', maxLength: 8 },
+          color: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }
+        },
+        additionalProperties: false
+      }
     };
     Object.keys(TYPES).forEach((type) => {
       const t = TYPES[type];
@@ -4520,6 +4595,7 @@
       '- 多条目模块可写成条目数组，也可写成 { "title", "zone": "header|main|side", "visible", "style", "free", "entries": [...] }。',
       '- 模块级样式 style: { "title": 模块标题样式, "tint": 0|1 浅色底, "gapTop": 上方间距, "span": 1 半宽 | 2 整宽（卡片网格用） }。',
       '- 自由拖拽坐标 free: { "x": 0, "y": 0, "w": 380 }（像素，x/y 相对纸张内容区左上角，w 为模块宽度；只在 layout=free 时生效，不填会自动排布）。',
+      '- 基本信息模块可带 extras: [{ "label": "年龄", "value": "20" }]（头部附加信息，如「基本信息：」「年龄：20」；导入 PDF 时自动保留未映射到固定字段的头部文字）与 badge: { "text": "个人简历", "color": "#1e3a5f" }（页眉斜切小标签）。',
       '- 字段都是字符串；要点字段 bullets 每行一条；时间写成 "2025.06"，结束时间可写 "至今"。',
       '- 缺失的模块会保留为空白模块，页面不会报错。完整 JSON Schema 见 /resume.schema.json。',
       '',
@@ -5312,6 +5388,19 @@
         current().style.photoSize = Number(el.value) || 90;
         const out = $('[data-photo-out]', paneContent);
         if (out) out.textContent = current().style.photoSize + 'px';
+      } else if (el.hasAttribute('data-profile-badge')) {
+        const badgeText = el.value.trim().slice(0, 8);
+        if (badgeText) b.badge = sanitizeBadge({ text: badgeText, color: b.badge ? b.badge.color : '' });
+        else delete b.badge;
+      } else if (el.hasAttribute('data-profile-extras')) {
+        const list = el.value.split(/\r?\n/).map((line) => {
+          const s = line.trim();
+          if (!s) return null;
+          const m = /^([^：:]{1,8})\s*[：:]\s*(.*)$/.exec(s);
+          return m ? { label: m[1].trim(), value: m[2].trim() } : { label: s.slice(0, 8), value: '' };
+        }).filter(Boolean);
+        const ex = sanitizeExtras(list);
+        if (ex.length) b.extras = ex; else delete b.extras;
       } else {
         return;
       }

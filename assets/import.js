@@ -928,6 +928,20 @@
       const cityHit = KNOWN_CITIES.find((c) => full.indexOf(c) >= 0);
       if (cityHit) profile.city = cityHit;
     }
+    // 头部其它「标签：值」信息（基本信息 / 年龄 / 性别 / 民族 …）不丢：收进 extras，由 app.js 放进基本信息模块
+    const EXTRA_LABELS = ['基本信息', '年龄', '性别', '民族', '籍贯', '身高', '体重', '婚姻状况', '身份证', '出生地', '现居住地', '期望薪资', '期望城市', '期望职位', '到岗时间', '工作年限', '工作经验', '毕业院校'];
+    const extras = [];
+    top.forEach((l) => {
+      const s = txt(l.text);
+      if (!s || s.length > 60) return;
+      const m = /^([\u4e00-\u9fff]{2,8})\s*[:：]\s*(.*)$/.exec(s);
+      if (!m) return;
+      const label = m[1];
+      if (EXTRA_LABELS.indexOf(label) < 0) return;
+      if (extras.some((x) => x.label === label)) return;
+      extras.push({ label: label, value: txt(m[2]).slice(0, 40) });
+    });
+    if (extras.length) profile.extras = extras;
     return profile;
   }
 
@@ -1406,7 +1420,7 @@
 
     const blocks = {};
     const profileOut = {};
-    ['name', 'headline', 'phone', 'email', 'city', 'birth', 'politics', 'degree', 'wechat', 'github', 'website'].forEach((k) => { if (profile[k]) profileOut[k] = profile[k]; });
+    ['name', 'headline', 'phone', 'email', 'city', 'birth', 'politics', 'degree', 'wechat', 'github', 'website', 'extras'].forEach((k) => { if (profile[k]) profileOut[k] = profile[k]; });
     blocks.profile = profileOut;
 
     function applyParsed(parsed, zoneSide) {

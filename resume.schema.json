@@ -115,6 +115,40 @@
         "style": {
           "$ref": "#/$defs/blockStyle"
         },
+        "extras": {
+          "type": "array",
+          "description": "（仅基本信息模块）头部附加信息，如「年龄：20」「基本信息：」；导入 PDF 时自动保留未映射到固定字段的头部文字",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 8
+              },
+              "value": {
+                "type": "string",
+                "maxLength": 60
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "badge": {
+          "type": "object",
+          "description": "（仅基本信息模块）页眉斜切小标签，如「个人简历」",
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 8
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "additionalProperties": false
+        },
         "name": {
           "type": "string",
           "title": "姓名",
@@ -270,6 +304,40 @@
             "style": {
               "$ref": "#/$defs/blockStyle"
             },
+            "extras": {
+              "type": "array",
+              "description": "（仅基本信息模块）头部附加信息，如「年龄：20」「基本信息：」；导入 PDF 时自动保留未映射到固定字段的头部文字",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "maxLength": 8
+                  },
+                  "value": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "badge": {
+              "type": "object",
+              "description": "（仅基本信息模块）页眉斜切小标签，如「个人简历」",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "additionalProperties": false
+            },
             "entries": {
               "type": "array",
               "items": {
@@ -420,6 +488,40 @@
             "style": {
               "$ref": "#/$defs/blockStyle"
             },
+            "extras": {
+              "type": "array",
+              "description": "（仅基本信息模块）头部附加信息，如「年龄：20」「基本信息：」；导入 PDF 时自动保留未映射到固定字段的头部文字",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "maxLength": 8
+                  },
+                  "value": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "badge": {
+              "type": "object",
+              "description": "（仅基本信息模块）页眉斜切小标签，如「个人简历」",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "additionalProperties": false
+            },
             "entries": {
               "type": "array",
               "items": {
@@ -564,6 +666,40 @@
             },
             "style": {
               "$ref": "#/$defs/blockStyle"
+            },
+            "extras": {
+              "type": "array",
+              "description": "（仅基本信息模块）头部附加信息，如「年龄：20」「基本信息：」；导入 PDF 时自动保留未映射到固定字段的头部文字",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "maxLength": 8
+                  },
+                  "value": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "badge": {
+              "type": "object",
+              "description": "（仅基本信息模块）页眉斜切小标签，如「个人简历」",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "additionalProperties": false
             },
             "entries": {
               "type": "array",
@@ -710,6 +846,40 @@
             "style": {
               "$ref": "#/$defs/blockStyle"
             },
+            "extras": {
+              "type": "array",
+              "description": "（仅基本信息模块）头部附加信息，如「年龄：20」「基本信息：」；导入 PDF 时自动保留未映射到固定字段的头部文字",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "maxLength": 8
+                  },
+                  "value": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "badge": {
+              "type": "object",
+              "description": "（仅基本信息模块）页眉斜切小标签，如「个人简历」",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "additionalProperties": false
+            },
             "entries": {
               "type": "array",
               "items": {
@@ -835,6 +1005,40 @@
             "style": {
               "$ref": "#/$defs/blockStyle"
             },
+            "extras": {
+              "type": "array",
+              "description": "（仅基本信息模块）头部附加信息，如「年龄：20」「基本信息：」；导入 PDF 时自动保留未映射到固定字段的头部文字",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "maxLength": 8
+                  },
+                  "value": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "badge": {
+              "type": "object",
+              "description": "（仅基本信息模块）页眉斜切小标签，如「个人简历」",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "additionalProperties": false
+            },
             "entries": {
               "type": "array",
               "items": {
@@ -945,6 +1149,40 @@
             "style": {
               "$ref": "#/$defs/blockStyle"
             },
+            "extras": {
+              "type": "array",
+              "description": "（仅基本信息模块）头部附加信息，如「年龄：20」「基本信息：」；导入 PDF 时自动保留未映射到固定字段的头部文字",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "maxLength": 8
+                  },
+                  "value": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "badge": {
+              "type": "object",
+              "description": "（仅基本信息模块）页眉斜切小标签，如「个人简历」",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "additionalProperties": false
+            },
             "entries": {
               "type": "array",
               "items": {
@@ -1033,6 +1271,40 @@
             },
             "style": {
               "$ref": "#/$defs/blockStyle"
+            },
+            "extras": {
+              "type": "array",
+              "description": "（仅基本信息模块）头部附加信息，如「年龄：20」「基本信息：」；导入 PDF 时自动保留未映射到固定字段的头部文字",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "maxLength": 8
+                  },
+                  "value": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "badge": {
+              "type": "object",
+              "description": "（仅基本信息模块）页眉斜切小标签，如「个人简历」",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "additionalProperties": false
             },
             "text": {
               "type": "string",
@@ -1135,6 +1407,40 @@
             },
             "style": {
               "$ref": "#/$defs/blockStyle"
+            },
+            "extras": {
+              "type": "array",
+              "description": "（仅基本信息模块）头部附加信息，如「年龄：20」「基本信息：」；导入 PDF 时自动保留未映射到固定字段的头部文字",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "maxLength": 8
+                  },
+                  "value": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "badge": {
+              "type": "object",
+              "description": "（仅基本信息模块）页眉斜切小标签，如「个人简历」",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "additionalProperties": false
             },
             "entries": {
               "type": "array",
