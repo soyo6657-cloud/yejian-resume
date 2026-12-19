@@ -1093,6 +1093,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sheet--mini { border-color: var(--ink); box-shadow: 10px 10px 0 rgba(11, 11, 11, .08); }
 .sheet--mini::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 30%; opacity: 0; pointer-events: none; background: var(--seal); mix-blend-mode: multiply; }
 
+/* ---------- 模板走马灯：悬停时右下方露出一块纯红错位色块 ---------- */
+
+.tpl { border-radius: 0; box-shadow: 6px 6px 0 rgba(11, 11, 11, .07); }
+.tpl:hover { border-color: var(--ink); box-shadow: 8px 8px 0 var(--seal); }
+
 /* ---------- 窄屏收拢 ---------- */
 
 @media (max-width: 1180px) {
