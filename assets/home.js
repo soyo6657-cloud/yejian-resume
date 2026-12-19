@@ -589,6 +589,7 @@
       setKnob(KNOB_FROM);
       tpls.forEach(function (t, i) { t.classList.toggle('is-on', i === 0); });
       sheet.classList.remove('is-tpl-b');
+      wb.classList.remove('is-swap');
       steps.forEach(function (li) { li.classList.remove('is-on'); });
       wb.removeAttribute('data-played');
       place(spot(wb.querySelector('.wb__ptitle'), 1.5, 1.6), 0);
@@ -604,6 +605,7 @@
       setKnob(KNOB_TO);
       tpls.forEach(function (t, i) { t.classList.toggle('is-on', i === 1); });
       sheet.classList.add('is-tpl-b');
+      wb.classList.remove('is-swap');
       setStep(steps.length - 1);
       wb.setAttribute('data-played', '1');
     };
@@ -643,6 +645,10 @@
         .then(guard(id, function () {
           tpls.forEach(function (t, i) { t.classList.toggle('is-on', i === 1); });
           sheet.classList.add('is-tpl-b');
+          /* 换版瞬间在画布上扫过一道红色印版线（.is-swap 只驱动 .wb__sweep 动画） */
+          wb.classList.remove('is-swap');
+          void wb.offsetWidth;
+          wb.classList.add('is-swap');
           return sleep(680);
         }))
         .then(guard(id, function () {
