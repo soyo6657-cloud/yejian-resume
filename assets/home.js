@@ -19,6 +19,9 @@
     if (h > 0) root.style.setProperty('--foot-h', h.toFixed(2) + 'px');
   }
   syncFootHeight();
+  panes.forEach(function (p) { p.classList.add('pane'); });
+  var enterHooks = [];
+  var activePane = -1;
 
   /* ---------- 滚动出现 ---------- */
 
@@ -31,9 +34,17 @@
     else targets.push(el);
   });
   function showAll() { reveals.forEach(function (el) { el.classList.add('is-in'); }); }
+  function resetReveals(pane) {
+    if (!pane) return;
+    toArray(pane.querySelectorAll('[data-reveal]')).forEach(function (el) { el.classList.remove('is-in'); });
+  }
+  function playReveals(pane) {
+    if (!pane) return;
+    toArray(pane.querySelectorAll('[data-reveal]')).forEach(function (el) { el.classList.add('is-in'); });
+  }
   if (reduce || !('IntersectionObserver' in window)) {
     showAll();
-  } else {
+  } else if (!isPaged()) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
@@ -47,34 +58,64 @@
 
   /* ---------- 数字滚动 ---------- */
 
-  toArray(document.querySelectorAll('[data-count]')).forEach(function (el) {
+  var countEls = toArray(document.querySelectorAll('[data-count]'));
+  function runCount(el) {
     var target = parseInt(el.getAttribute('data-count'), 10);
-    if (isNaN(target) || target <= 0) return;
-    var run = function () {
-      if (reduce) { el.textContent = String(target); return; }
-      var t0 = performance.now(), dur = 1300;
-      var step = function (now) {
-        var p = Math.min(1, (now - t0) / dur);
-        var eased = 1 - Math.pow(1 - p, 3);
-        el.textContent = String(Math.round(target * eased));
-        if (p < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
+    if (isNaN(target)) return;
+    if (el._countRaf) { cancelAnimationFrame(el._countRaf); el._countRaf = 0; }
+    if (target <= 0) { el.textContent = '0'; return; }
+    if (reduce) { el.textContent = String(target); return; }
+    el.textContent = '0';
+    var t0 = performance.now(), dur = 1400;
+    var step = function (now) {
+      var p = Math.min(1, (now - t0) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = String(Math.round(target * eased));
+      if (p < 1) el._countRaf = requestAnimationFrame(step);
+      else el._countRaf = 0;
     };
-    if (!('IntersectionObserver' in window)) { run(); return; }
-    var co = new IntersectionObserver(function (entries) {
-      if (!entries[0].isIntersecting) return;
-      co.disconnect();
-      run();
-    }, { threshold: 0.5 });
-    co.observe(el);
-  });
+    el._countRaf = requestAnimationFrame(step);
+  }
+  if (!isPaged()) {
+    countEls.forEach(function (el) {
+      var target = parseInt(el.getAttribute('data-count'), 10);
+      if (isNaN(target) || target <= 0) return;
+      if (reduce || !('IntersectionObserver' in window)) { runCount(el); return; }
+      var co = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) return;
+        co.disconnect();
+        runCount(el);
+      }, { threshold: 0.5 });
+      co.observe(el);
+    });
+  }
 
   /* ---------- 滚动驱动：进度条、视差、流程逐步出现 ---------- */
 
   var parallax = toArray(document.querySelectorAll('[data-parallax]'));
   var scrubs = toArray(document.querySelectorAll('[data-scrub]'));
+  var scrubRaf = 0;
   var ticking = false;
+
+  function playScrub(pane) {
+    if (!pane) return;
+    var els = toArray(pane.querySelectorAll('[data-scrub]'));
+    if (!els.length) return;
+    if (scrubRaf) { cancelAnimationFrame(scrubRaf); scrubRaf = 0; }
+    els.forEach(function (el) { el.style.setProperty('--p', '0'); });
+    if (reduce) { els.forEach(function (el) { el.style.setProperty('--p', '1'); }); return; }
+    var t0 = performance.now(), dur = 1150;
+    var tick = function (now) {
+      var p = Math.min(1, (now - t0) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      els.forEach(function (el) { el.style.setProperty('--p', eased.toFixed(3)); });
+      if (p < 1) scrubRaf = requestAnimationFrame(tick); else scrubRaf = 0;
+    };
+    scrubRaf = requestAnimationFrame(tick);
+  }
+  function stopScrub() {
+    if (scrubRaf) { cancelAnimationFrame(scrubRaf); scrubRaf = 0; }
+  }
 
   function frame() {
     ticking = false;
@@ -94,23 +135,36 @@
       var k = parseFloat(el.getAttribute('data-parallax')) || 0;
       el.style.setProperty('--py', ((r.top + r.height / 2 - vh / 2) * k).toFixed(1));
     });
-    scrubs.forEach(function (el) {
-      var r = el.getBoundingClientRect();
-      var p = (vh * 0.92 - r.top) / (vh * 0.72);
-      el.style.setProperty('--p', Math.max(0, Math.min(1, p)).toFixed(3));
-    });
+    if (!isPaged()) {
+      scrubs.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        var p = (vh * 0.92 - r.top) / (vh * 0.72);
+        el.style.setProperty('--p', Math.max(0, Math.min(1, p)).toFixed(3));
+      });
+    }
   }
   var lastVh = window.innerHeight || 1;
+  function scheduleEnter() {
+    if (!isPaged() || animating || !panes.length) return;
+    var y = window.pageYOffset || root.scrollTop || 0;
+    var idx = nearestPane();
+    if (Math.abs(paneTop(idx) - y) <= 2) enterPane(panes[idx]);
+  }
   window.addEventListener('scroll', function () {
     if (ticking) return;
     ticking = true;
     requestAnimationFrame(frame);
+    if (isPaged() && !animating) {
+      clearTimeout(scheduleEnter._t);
+      scheduleEnter._t = setTimeout(scheduleEnter, 130);
+    }
   }, { passive: true });
   window.addEventListener('resize', function () {
     var y = window.pageYOffset || root.scrollTop || 0;
     var idx = isPaged() ? Math.max(0, Math.min(panes.length - 1, Math.round(y / lastVh))) : 0;
     syncFootHeight();
     lastVh = window.innerHeight || 1;
+    if (!isPaged()) showAll();
     frame();
     if (isPaged() && panes.length) {
       var top = paneTop(idx);
@@ -149,9 +203,46 @@
     }
     return best;
   }
-  function revealPane(p) {
+  function paneOf(el) {
+    for (var i = 0; i < panes.length; i++) {
+      if (panes[i] === el || panes[i].contains(el)) return panes[i];
+    }
+    return null;
+  }
+  function registerHook(el, enter, leave) {
+    var p = paneOf(el);
+    if (p) enterHooks.push({ pane: p, enter: enter, leave: leave });
+  }
+  function leavePane(p) {
     if (!p) return;
-    toArray(p.querySelectorAll('[data-reveal]')).forEach(function (el) { el.classList.add('is-in'); });
+    p.classList.remove('is-entering');
+    stopScrub();
+    enterHooks.forEach(function (h) {
+      if (h.pane === p && h.leave) h.leave();
+    });
+  }
+  function enterPane(p, opts) {
+    opts = opts || {};
+    if (!p) return;
+    var idx = panes.indexOf(p);
+    if (idx < 0) return;
+    if (!opts.force && activePane === idx) return;
+    if (activePane !== -1 && panes[activePane] && panes[activePane] !== p) leavePane(panes[activePane]);
+    activePane = idx;
+    p.classList.remove('is-entering');
+    if (isPaged()) {
+      resetReveals(p);
+      void p.offsetWidth;
+      p.classList.add('is-entering');
+      playReveals(p);
+      playScrub(p);
+      toArray(p.querySelectorAll('[data-count]')).forEach(runCount);
+      enterHooks.forEach(function (h) {
+        if (h.pane === p && h.enter) h.enter(opts);
+      });
+    } else {
+      p.classList.add('is-entering');
+    }
   }
   function goToStep(index, opts) {
     opts = opts || {};
@@ -161,7 +252,8 @@
     var start = window.pageYOffset || root.scrollTop || 0;
     var dist = top - start;
     var token = ++animToken;
-    revealPane(panes[index]);
+    var targetPane = panes[index];
+    var entered = false;
     var commitHash = function () {
       if (!opts.hash) return;
       try { history.replaceState(null, '', opts.hash); } catch (err) { /* 忽略 */ }
@@ -170,6 +262,7 @@
       animating = false;
       root.classList.remove('is-stepping');
       window.scrollTo(0, top);
+      enterPane(targetPane, { force: true });
       commitHash();
       return;
     }
@@ -181,13 +274,31 @@
       if (token !== animToken) return;
       var p = Math.min(1, (now - t0) / dur);
       window.scrollTo(0, start + dist * easeInOut(p));
+      if (!entered && p >= 0.78) { entered = true; enterPane(targetPane, { force: true }); }
       if (p < 1) { requestAnimationFrame(tick); return; }
       window.scrollTo(0, top);
+      if (!entered) { entered = true; enterPane(targetPane, { force: true }); }
       animating = false;
       root.classList.remove('is-stepping');
       commitHash();
     };
     requestAnimationFrame(tick);
+  }
+
+  /* 首屏纸张跟随指针轻微倾斜 */
+  var heroPane = document.querySelector('.hero');
+  if (heroPane) {
+    heroPane.addEventListener('pointermove', function (e) {
+      var r = heroPane.getBoundingClientRect();
+      var nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1));
+      var ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / Math.max(1, r.height)) * 2 - 1));
+      heroPane.style.setProperty('--hx', nx.toFixed(3));
+      heroPane.style.setProperty('--hy', ny.toFixed(3));
+    });
+    heroPane.addEventListener('pointerleave', function () {
+      heroPane.style.setProperty('--hx', '0');
+      heroPane.style.setProperty('--hy', '0');
+    });
   }
 
   /* 滚轮：一次手势只切换一格；动画和触控板惯性期间不连续翻页 */
@@ -404,11 +515,16 @@
     var tpls = toArray(wb.querySelectorAll('.wb__tpl'));
     var steps = toArray(wb.querySelectorAll('.wb__steps li'));
     var FINAL_TEXT = '主导 3 场社区活动，新增用户 1200+';
+    var START_TEXT = fieldText.textContent;
     var KNOB_FROM = 62, KNOB_TO = 48, PHOTO_FROM = 17, PHOTO_TO = 14.4, PX_FROM = 90, PX_TO = 76;
-    var played = false;
+    var runId = 0;
+    var ABORT = {};
     var pos = { x: 40, y: 60 };
 
     var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    var guard = function (id, fn) {
+      return function (v) { if (id !== runId) throw ABORT; return fn ? fn(v) : v; };
+    };
     var spot = function (el, fx, fy) {
       var s = stage.getBoundingClientRect(), r = el.getBoundingClientRect();
       return { x: r.left - s.left + r.width * fx, y: r.top - s.top + r.height * fy };
@@ -426,7 +542,7 @@
       ripple.classList.remove('is-on');
       void ripple.offsetWidth;
       ripple.classList.add('is-on');
-      return sleep(170).then(function () { cursor.classList.remove('is-down'); });
+      return sleep(140).then(function () { cursor.classList.remove('is-down'); });
     };
     var setStep = function (n) {
       steps.forEach(function (li, i) { li.classList.toggle('is-on', i <= n); });
@@ -436,12 +552,13 @@
       valEl.textContent = Math.round(PX_FROM + (PX_TO - PX_FROM) * ((p - KNOB_FROM) / (KNOB_TO - KNOB_FROM))) + 'px';
       sheet.style.setProperty('--photo', (PHOTO_FROM + (PHOTO_TO - PHOTO_FROM) * ((p - KNOB_FROM) / (KNOB_TO - KNOB_FROM))).toFixed(2) + '%');
     };
-    var typeText = function (text, speed) {
+    var typeText = function (text, speed, id) {
       return new Promise(function (res) {
         var i = 0;
         fieldText.textContent = '';
         paperLine.textContent = '';
         var tick = function () {
+          if (id !== runId) { res(); return; }
           i++;
           fieldText.textContent = text.slice(0, i);
           paperLine.textContent = text.slice(0, i);
@@ -450,10 +567,11 @@
         tick();
       });
     };
-    var slideKnob = function (dur) {
+    var slideKnob = function (dur, id) {
       return new Promise(function (res) {
         var t0 = performance.now();
         var step = function (now) {
+          if (id !== runId) { res(); return; }
           var p = Math.min(1, (now - t0) / dur);
           setKnob(KNOB_FROM + (KNOB_TO - KNOB_FROM) * (1 - Math.pow(1 - p, 3)));
           if (p < 1) requestAnimationFrame(step); else res();
@@ -462,7 +580,25 @@
       });
     };
 
+    var resetState = function () {
+      cursor.classList.remove('is-on', 'is-down');
+      field.classList.remove('is-focus', 'is-sel', 'is-typing');
+      paperLine.classList.remove('is-live');
+      fieldText.textContent = START_TEXT;
+      paperLine.textContent = START_TEXT;
+      setKnob(KNOB_FROM);
+      tpls.forEach(function (t, i) { t.classList.toggle('is-on', i === 0); });
+      sheet.classList.remove('is-tpl-b');
+      steps.forEach(function (li) { li.classList.remove('is-on'); });
+      wb.removeAttribute('data-played');
+      place(spot(wb.querySelector('.wb__ptitle'), 1.5, 1.6), 0);
+    };
+
     var finish = function () {
+      runId++;
+      cursor.classList.remove('is-on', 'is-down');
+      field.classList.remove('is-focus', 'is-sel', 'is-typing');
+      paperLine.classList.remove('is-live');
       fieldText.textContent = FINAL_TEXT;
       paperLine.textContent = FINAL_TEXT;
       setKnob(KNOB_TO);
@@ -473,54 +609,65 @@
     };
 
     var play = function () {
+      if (reduce) { finish(); return; }
+      var id = ++runId;
+      resetState();
       cursor.classList.add('is-on');
       setStep(0);
-      sleep(450)
-        .then(function () { return moveTo(field, 0.56, 0.62, 900); })
-        .then(click)
-        .then(function () {
+      sleep(260)
+        .then(guard(id, function () { return moveTo(field, 0.56, 0.62, 620); }))
+        .then(guard(id, click))
+        .then(guard(id, function () {
           field.classList.add('is-focus', 'is-sel');
           paperLine.classList.add('is-live');
-          return sleep(460);
-        })
-        .then(function () {
+          return sleep(320);
+        }))
+        .then(guard(id, function () {
           field.classList.remove('is-sel');
           field.classList.add('is-typing');
-          return typeText(FINAL_TEXT, 60);
-        })
-        .then(function () {
+          return typeText(FINAL_TEXT, 42, id);
+        }))
+        .then(guard(id, function () {
           field.classList.remove('is-typing');
-          return sleep(520);
-        })
-        .then(function () { setStep(1); return moveTo(knob, 0.5, 0.5, 820); })
-        .then(click)
-        .then(function () { knob.classList.add('is-drag'); return slideKnob(720); })
-        .then(function () {
+          return sleep(340);
+        }))
+        .then(guard(id, function () { setStep(1); return moveTo(knob, 0.5, 0.5, 560); }))
+        .then(guard(id, click))
+        .then(guard(id, function () { knob.classList.add('is-drag'); return slideKnob(520, id); }))
+        .then(guard(id, function () {
           knob.classList.remove('is-drag');
-          return sleep(460);
-        })
-        .then(function () { setStep(2); return moveTo(tpls[1], 0.5, 0.55, 820); })
-        .then(click)
-        .then(function () {
+          return sleep(320);
+        }))
+        .then(guard(id, function () { setStep(2); return moveTo(tpls[1], 0.5, 0.55, 560); }))
+        .then(guard(id, click))
+        .then(guard(id, function () {
           tpls.forEach(function (t, i) { t.classList.toggle('is-on', i === 1); });
           sheet.classList.add('is-tpl-b');
-          return sleep(950);
-        })
-        .then(function () {
+          return sleep(680);
+        }))
+        .then(guard(id, function () {
           field.classList.remove('is-focus');
           paperLine.classList.remove('is-live');
           cursor.classList.remove('is-on');
           wb.setAttribute('data-played', '1');
-        });
+        }))
+        .catch(function (err) { if (err !== ABORT) throw err; });
     };
 
-    if (reduce || !('IntersectionObserver' in window)) {
+    resetState();
+    if (reduce) {
       finish();
     } else {
-      place(spot(wb.querySelector('.wb__ptitle'), 1.5, 1.6), 0);
+      registerHook(wb, function () { play(); }, function () {
+        runId++;
+        cursor.classList.remove('is-on', 'is-down');
+      });
+    }
+    if (!reduce && 'IntersectionObserver' in window) {
+      var ioPlayed = false;
       var wo = new IntersectionObserver(function (entries) {
-        if (!entries[0].isIntersecting || played) return;
-        played = true;
+        if (!entries[0].isIntersecting || ioPlayed || isPaged()) return;
+        ioPlayed = true;
         wo.disconnect();
         play();
       }, { threshold: 0.35 });
@@ -539,10 +686,15 @@
     var file = document.getElementById('importer-file');
     var cursor = document.getElementById('importer-cursor');
     var ripple = document.getElementById('importer-ripple');
-    var played = false;
+    var START_LABEL = label.textContent;
+    var runId = 0;
+    var ABORT = {};
     var pos = { x: 180, y: 90 };
 
     var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    var guard = function (id, fn) {
+      return function (v) { if (id !== runId) throw ABORT; return fn ? fn(v) : v; };
+    };
     var spot = function (el, fx, fy) {
       var s = box.getBoundingClientRect(), r = el.getBoundingClientRect();
       return { x: r.left - s.left + r.width * fx, y: r.top - s.top + r.height * fy };
@@ -561,44 +713,68 @@
       ripple.classList.remove('is-on');
       void ripple.offsetWidth;
       ripple.classList.add('is-on');
-      return sleep(180).then(function () {
+      return sleep(150).then(function () {
         cursor.classList.remove('is-down');
         btn.classList.remove('is-down');
       });
     };
+    var resetState = function () {
+      cursor.classList.remove('is-on', 'is-down');
+      btn.classList.remove('is-down', 'is-done');
+      label.textContent = START_LABEL;
+      file.classList.remove('is-in');
+      box.removeAttribute('data-played');
+      place(spot(btn, 1.9, 2.6), 0);
+    };
     var finish = function () {
+      runId++;
+      cursor.classList.remove('is-on', 'is-down');
       file.classList.add('is-in');
       btn.classList.add('is-done');
       label.textContent = '已导入 1 份';
       box.setAttribute('data-played', '1');
     };
 
-    if (reduce || !('IntersectionObserver' in window)) {
-      finish();
-      return;
-    }
-
-    place(spot(btn, 1.9, 2.6), 0);
-    var io = new IntersectionObserver(function (entries) {
-      if (!entries[0].isIntersecting || played) return;
-      played = true;
-      io.disconnect();
+    var play = function () {
+      if (reduce) { finish(); return; }
+      var id = ++runId;
+      resetState();
       cursor.classList.add('is-on');
-      sleep(320)
-        .then(function () { return moveTo(btn, 0.64, 0.62, 780); })
-        .then(click)
-        .then(function () {
+      sleep(240)
+        .then(guard(id, function () { return moveTo(btn, 0.64, 0.62, 620); }))
+        .then(guard(id, click))
+        .then(guard(id, function () {
           btn.classList.add('is-done');
           label.textContent = '已导入 1 份';
           file.classList.add('is-in');
-          return sleep(1300);
-        })
-        .then(function () {
+          return sleep(900);
+        }))
+        .then(guard(id, function () {
           cursor.classList.remove('is-on');
           box.setAttribute('data-played', '1');
-        });
-    }, { threshold: 0.4 });
-    io.observe(box);
+        }))
+        .catch(function (err) { if (err !== ABORT) throw err; });
+    };
+
+    resetState();
+    if (reduce) {
+      finish();
+      return;
+    }
+    registerHook(box, function () { play(); }, function () {
+      runId++;
+      cursor.classList.remove('is-on', 'is-down');
+    });
+    if ('IntersectionObserver' in window) {
+      var ioPlayed = false;
+      var io = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting || ioPlayed || isPaged()) return;
+        ioPlayed = true;
+        io.disconnect();
+        play();
+      }, { threshold: 0.4 });
+      io.observe(box);
+    }
   })();
 
   /* ---------- 复制 Skill 地址 ---------- */
@@ -631,4 +807,16 @@
       } else if (fallback(text)) ok();
     });
   }
+
+  /* 首屏（或直达锚点所在屏）入场动画：等本轮所有区块钩子注册完再触发 */
+  setTimeout(function () {
+    if (!panes.length) return;
+    var y = window.pageYOffset || root.scrollTop || 0;
+    var idx = y > 4 ? nearestPane() : 0;
+    if (isPaged() && y > 4) {
+      var top = paneTop(idx);
+      if (Math.abs(y - top) > 2) window.scrollTo(0, top);
+    }
+    enterPane(panes[idx], { force: true, initial: true });
+  }, 40);
 })();

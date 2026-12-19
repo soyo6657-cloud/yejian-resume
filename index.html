@@ -92,10 +92,18 @@
 
   <!-- 数据条 -->
   <section class="stats" aria-label="关键数字">
-    <div class="stats__item" data-reveal><b data-count="29">29</b><span>套模板，克制耐看</span></div>
-    <div class="stats__item" data-reveal style="--d:1"><b data-count="5">5</b><span>份本地自动存档</span></div>
-    <div class="stats__item" data-reveal style="--d:2"><b data-count="0">0</b><span>次上传，无需登录</span></div>
-    <div class="stats__item" data-reveal style="--d:3"><b data-count="1">1</b><span>页 A4，直接导出 PDF</span></div>
+    <header class="stats__head">
+      <p class="index" data-reveal>数字 / 页见</p>
+      <h2 class="stats__title"><span class="mask"><span data-reveal>少一点折腾，</span></span><span class="mask"><span data-reveal style="--d:1">多一点确定。</span></span></h2>
+      <p class="stats__lead" data-reveal style="--d:2">把排版、存档、导入这些琐事收好，留下四个能直接感受到的数字。</p>
+    </header>
+    <div class="stats__grid">
+      <div class="stats__item" data-reveal style="--d:1;--bar:.82"><b data-count="29">29</b><span>套模板，克制耐看</span><i class="stats__bar" aria-hidden="true"><em></em></i></div>
+      <div class="stats__item" data-reveal style="--d:2;--bar:.64"><b data-count="5">5</b><span>份本地自动存档</span><i class="stats__bar" aria-hidden="true"><em></em></i></div>
+      <div class="stats__item" data-reveal style="--d:3;--bar:.28"><b data-count="0">0</b><span>次上传，无需登录</span><i class="stats__bar" aria-hidden="true"><em></em></i></div>
+      <div class="stats__item" data-reveal style="--d:4;--bar:.94"><b data-count="1">1</b><span>页 A4，直接导出 PDF</span><i class="stats__bar" aria-hidden="true"><em></em></i></div>
+    </div>
+    <p class="stats__foot" data-reveal style="--d:5"><span>免注册</span><span>本地保存</span><span>打开即用</span><span>直接导出 PDF</span></p>
   </section>
 
   <!-- 01 功能 -->
@@ -306,6 +314,9 @@
           <button type="button" id="copy-skill">复制地址</button>
         </div>
         <p class="hint" data-reveal style="--d:4">也可以在工具的「接口」页下载 SKILL.md，或直接粘贴 JSON 让 AI 批量修改。</p>
+        <ul class="agenttags" data-reveal style="--d:5" aria-label="Agent 能做的事">
+          <li>批量改内容</li><li>一键换模板</li><li>自由拖拽布局</li><li>导入 PDF 解析</li>
+        </ul>
       </div>
       <div class="split__stage" data-reveal style="--d:2">
         <div class="code" aria-label="Agent 调用示例">
@@ -334,24 +345,46 @@
       <h2 class="section__title"><span class="mask"><span data-reveal>29 套模板，</span></span><span class="mask"><span data-reveal style="--d:1">没有一套是凑数的。</span></span></h2>
       <p class="section__lead" data-reveal style="--d:2">从校招标准到时间线、卡片网格、深色纸纹，每一套都按同一套原则打磨：层级清楚、留白克制、黑白灰加一点红。</p>
     </header>
-    <div class="marquee" aria-hidden="true">
-      <div class="marquee__track">
-        <div class="tpl tpl--one"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--two"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--time"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--grid"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--dark"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--sketch"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--banner"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--side"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--one"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--two"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--time"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--grid"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--dark"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--sketch"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--banner"><i></i><i></i><i></i><i></i></div>
-        <div class="tpl tpl--side"><i></i><i></i><i></i><i></i></div>
+    <div class="marquees" aria-hidden="true">
+      <div class="marquee">
+        <div class="marquee__track">
+          <div class="tpl tpl--one"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--two"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--time"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--grid"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--dark"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--sketch"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--banner"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--side"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--one"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--two"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--time"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--grid"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--dark"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--sketch"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--banner"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--side"><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <div class="marquee marquee--alt" aria-hidden="true">
+        <div class="marquee__track">
+          <div class="tpl tpl--side"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--banner"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--sketch"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--dark"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--grid"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--time"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--two"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--one"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--side"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--banner"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--sketch"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--dark"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--grid"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--time"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--two"><i></i><i></i><i></i><i></i></div>
+          <div class="tpl tpl--one"><i></i><i></i><i></i><i></i></div>
+        </div>
       </div>
     </div>
     <p class="center"><a class="btn btn--line" href="app.html" data-reveal>进入工具查看全部模板<span aria-hidden="true">→</span></a></p>
@@ -381,21 +414,35 @@
         <p class="index" data-reveal>08 / 本地</p>
         <h2 class="section__title"><span class="mask"><span data-reveal>你的简历，</span></span><span class="mask"><span data-reveal style="--d:1">只留在你的电脑里。</span></span></h2>
         <p class="section__lead" data-reveal style="--d:2">不用注册，不上传服务器。内容、照片和自动存档都写在当前浏览器的本地存储里；清空浏览器数据会一并删除，重要内容记得导出备份。</p>
+        <ul class="ticks ticks--plain" data-reveal style="--d:3">
+          <li>无需注册与登录，打开页面就能直接写</li>
+          <li>内容与自动存档只写入当前浏览器</li>
+          <li>重要简历导出备份，换电脑也能带走</li>
+        </ul>
       </div>
       <div class="split__stage">
-        <ul class="timeline" aria-label="自动存档时间线示意">
-          <li data-reveal><i></i><div><b>今天 22:18</b><span>修改 实习经历 · 基本信息</span></div><em>当前</em></li>
-          <li data-reveal style="--d:1"><i></i><div><b>今天 21:40</b><span>切换模板 · 纸纹衬线</span></div></li>
-          <li data-reveal style="--d:2"><i></i><div><b>昨天 23:05</b><span>导入 PDF · 识别为双栏版式</span></div></li>
-          <li data-reveal style="--d:3"><i></i><div><b>昨天 19:30</b><span>新增简历「产品运营岗」</span></div></li>
-          <li class="timeline__more" data-reveal style="--d:4">最多保留 5 份，更早的会被新存档覆盖</li>
-        </ul>
+        <div class="localcard" data-reveal style="--d:1">
+          <div class="localcard__bar">
+            <span class="localcard__dot" aria-hidden="true"></span>
+            <b>本机浏览器存储</b>
+            <em>不上传 · 不同步</em>
+          </div>
+          <ul class="timeline" aria-label="自动存档时间线示意">
+            <li data-reveal><i></i><div><b>今天 22:18</b><span>修改 实习经历 · 基本信息</span></div><em>当前</em></li>
+            <li data-reveal style="--d:1"><i></i><div><b>今天 21:40</b><span>切换模板 · 纸纹衬线</span></div></li>
+            <li data-reveal style="--d:2"><i></i><div><b>昨天 23:05</b><span>导入 PDF · 识别为双栏版式</span></div></li>
+            <li data-reveal style="--d:3"><i></i><div><b>昨天 19:30</b><span>新增简历「产品运营岗」</span></div></li>
+            <li data-reveal style="--d:4"><i></i><div><b>昨天 18:12</b><span>创建第一份简历</span></div></li>
+            <li class="timeline__more" data-reveal style="--d:5">最多保留 5 份，更早的会被新存档覆盖</li>
+          </ul>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- 结尾 -->
   <section class="outro">
+    <img class="outro__mark" src="assets/logo.svg" width="440" height="440" alt="" aria-hidden="true">
     <p class="index" data-reveal>开始</p>
     <h2 class="outro__title"><span class="mask"><span data-reveal>现在，</span></span><span class="mask"><span data-reveal style="--d:1">写一页见得了人的简历。</span></span></h2>
     <a class="btn btn--red btn--xl" href="app.html" data-reveal style="--d:2">开始制作简历<span aria-hidden="true">→</span></a>
