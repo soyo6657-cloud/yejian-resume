@@ -1221,8 +1221,13 @@
 
   function renderOutline() {
     const r = current();
-    const selected = selectedIds();
+    const cvMode = canvasOn();
+    const selected = cvMode ? [] : selectedIds();
     let html = '';
+    if (cvMode) {
+      const mods = moduleTitles(r);
+      html += '<div class="outline-note">当前是<b>原版还原</b>：逐元素可拖动、双击改字；已识别 <b>' + mods.length + ' 个模块</b>。点任意模块或拖动排序会切到<b>模块编辑</b>，也可点顶部「模块编辑」拖模块、换模板。</div>';
+    }
     ZONES.forEach((zone) => {
       const note = zone === 'side' && r.style.layout !== 'two' ? '<em>排在主栏之后</em>' : '';
       html += '<div class="zone"><div class="zone__label"><span>' + ZONE_LABEL[zone] + '</span>' + note + '</div><div class="zone__items" data-sort-zone="' + zone + '">';
@@ -1622,7 +1627,11 @@
       seg('skillTag', '技能展示', [[0, '常规'], [1, '标签']]) +
       '</div></div>';
 
-    paneStyle.innerHTML = subnav + (sp === 'layout'
+    const modsForStyle = moduleTitles(current());
+    const modeNote = canvasOn()
+      ? '<div class="style-mode-note">当前是<b>原版还原</b>（' + current().canvas.elements.length + ' 个元素）。改版式、模板或颜色会自动切到<b>模块编辑</b>，把识别出的 ' + modsForStyle.length + ' 个模块套用新样式，内容保持不变。<br><button type="button" class="btn btn--sm btn--primary" data-style-to-blocks="1">切到模块编辑</button></div>'
+      : '';
+    paneStyle.innerHTML = modeNote + subnav + (sp === 'layout'
       ? tplGroup + layoutGroup + typeGroup + texGroup + spaceGroup + cssGroup
       : decoGroup + headGroup + titleGroup + entryGroup);
     updateCatHint();
@@ -1865,6 +1874,18 @@
       fb.setAttribute('aria-pressed', on ? 'true' : 'false');
       fb.textContent = on ? '退出自由拖拽' : '自由拖拽';
     }
+    const rm = $('#resume-mode');
+    if (rm) {
+      const rNow = current();
+      const hasCv = !!(rNow.canvas && rNow.canvas.elements && rNow.canvas.elements.length);
+      rm.hidden = !hasCv;
+      const m = hasCv && rNow.canvas.on !== false ? 'canvas' : 'blocks';
+      $$('[data-mode]', rm).forEach((b) => {
+        const on = b.dataset.mode === m;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
   }
 
   /* 名字彩蛋：留白处用姓名里的字做低对比装饰 */
@@ -2044,6 +2065,160 @@
   function canvasOn() { const r = current(); return !!(r.canvas && r.canvas.on !== false && r.canvas.elements.length); }
   function canvasEl(id) { const r = current(); return (r.canvas && r.canvas.elements.find((e) => e.id === id)) || null; }
 
+  /* ---------- PDF 导入后的模块识别与双模式（原版还原 / 模块编辑） ---------- */
+
+  function blockHasContent(b) {
+    if (!b) return false;
+    if (b.type === 'profile') {
+      const p = (b.entries && b.entries[0]) || {};
+      return TYPES.profile.fields.some((f) => f.type !== 'photo' && txt(p[f.k]));
+    }
+    return (b.entries || []).some((e) => entryHasContent(b.type, e));
+  }
+
+  function meaningfulBlocks(r) {
+    return (((r || current()).blocks) || []).filter(blockHasContent);
+  }
+
+  function moduleTitles(r) {
+    return meaningfulBlocks(r).map((b) => b.title || TYPES[b.type].label);
+  }
+
+  /* 删掉与基本信息重复的「自定义模块」（很多 PDF 会把姓名 / 年龄 / 电话整段当成一节） */
+  function stripJunkCustomBlocks(r) {
+    if (!r || !Array.isArray(r.blocks)) return;
+    const prof = ((r.blocks.find((x) => x.type === 'profile') || { entries: [{}] }).entries[0]) || {};
+    const pname = txt(prof.name);
+    r.blocks = r.blocks.filter((b) => {
+      if (b.type !== 'custom') return true;
+      const all = b.entries.map((e) => Object.keys(e).map((k) => txt(e[k])).join(' ')).join(' ');
+      if (!txt(all)) return false;
+      const contact = /(电话|手机|邮箱|求职意向|年龄|微信)/.test(all);
+      if (contact && pname && (txt(b.title) === pname || all.indexOf(pname) >= 0)) return false;
+      return true;
+    });
+  }
+
+  /* 旧版「只有画布没有模块」的简历：用画布里的文字按行重排，临时重建语义模块 */
+  function blocksFromCanvasText(r) {
+    const texts = ((r.canvas && r.canvas.elements) || []).filter((e) => e.type === 'text' && txt(e.text));
+    if (!texts.length) return null;
+    texts.sort((a, b) => (a.y - b.y) || (a.x - b.x));
+    const lines = [];
+    let cur = [];
+    let curY = null;
+    let curH = 0;
+    texts.forEach((e) => {
+      const h = Math.max(e.size || 10, e.h || 0);
+      const breakLine = curY !== null && Math.abs(e.y - curY) > Math.max(3, Math.min(curH, h) * 0.42);
+      if (breakLine) {
+        if (cur.length) lines.push(cur.sort((a, b) => a.x - b.x).map((z) => txt(z.text)).join(' '));
+        cur = [];
+        curY = e.y;
+        curH = h;
+      } else if (curY === null) {
+        curY = e.y;
+        curH = h;
+      }
+      cur.push(e);
+    });
+    if (cur.length) lines.push(cur.sort((a, b) => a.x - b.x).map((z) => txt(z.text)).join(' '));
+    try {
+      const parsed = parseTextWithModule(lines.join('\n'), { source: 'pdf' });
+      const res = inputToResume(parsed.resume);
+      let blocks = res.resume.blocks.filter((b) => b.type === 'profile' || b.entries.some((e) => entryHasContent(b.type, e)));
+      if (!blocks.length) return null;
+      const tmp = { blocks: blocks };
+      stripJunkCustomBlocks(tmp);
+      blocks = tmp.blocks;
+      return blocks.length ? { blocks: blocks, parsed: parsed } : null;
+    } catch (e) { return null; }
+  }
+
+  /* 保证简历有一份可编辑的模块；成功返回 true（不会自动关掉画布，由调用方决定） */
+  function ensureBlocksForModular(r) {
+    r = r || current();
+    if (!r || !r.canvas || !r.canvas.elements.length) return false;
+    if (hasMeaningfulBlocks(r)) {
+      r.blocks.forEach((b) => { b.visible = true; });
+      return true;
+    }
+    const built = blocksFromCanvasText(r);
+    if (!built) return false;
+    const titles = (built.parsed && built.parsed.detection && built.parsed.detection.sectionTitles) || {};
+    Object.keys(titles).forEach((type) => {
+      const t = txt(titles[type]).replace(/\s*[:：]\s*$/, '');
+      if (!t || t.length > 16) return;
+      const b = built.blocks.find((x) => x.type === type);
+      if (b) b.title = t;
+    });
+    built.blocks.forEach((b) => { b.visible = true; if (ZONES.indexOf(b.zone) < 0) b.zone = TYPES[b.type].zone; });
+    r.blocks = built.blocks;
+    ui.selected = '';
+    ui.canvasSel = '';
+    selIds = [];
+    selAnchor = '';
+    ensureSelected();
+    return true;
+  }
+
+  function hasMeaningfulBlocks(r) {
+    return meaningfulBlocks(r).length > 0;
+  }
+
+  /* 退出原版还原，进入模块编辑（不重绘；返回 false 表示识别不出模块） */
+  function exitCanvasMode() {
+    const r = current();
+    if (!r.canvas || r.canvas.on === false) return true;
+    if (!ensureBlocksForModular(r)) return false;
+    r.canvas.on = false;
+    ui.canvasSel = '';
+    ensureSelected();
+    return true;
+  }
+
+  /* 切换模式并重绘；用于顶部切换按钮与 API */
+  function switchResumeMode(mode, opts) {
+    const r = current();
+    if (!r.canvas || !r.canvas.elements.length) return false;
+    if (mode === 'canvas') {
+      if (r.canvas.on === false) {
+        r.canvas.on = true;
+        ui.canvasSel = '';
+        markEdited();
+        if (!(opts && opts.silent)) changed(true);
+      }
+      return true;
+    }
+    if (!exitCanvasMode()) return false;
+    markEdited();
+    if (!(opts && opts.silent)) changed(true);
+    return true;
+  }
+
+  /* API 修改模块 / 样式前调用：如果在原版还原则自动切到模块编辑 */
+  function leaveCanvasForBlockEdit() {
+    const r = current();
+    if (!r.canvas || r.canvas.on === false) return true;
+    if (!exitCanvasMode()) return false;
+    markEdited();
+    return true;
+  }
+
+  /* 样式输入（滑块 / 颜色）触发时离开画布：不重绘样式面板，避免打断拖动 */
+  function leaveCanvasForStyleInput() {
+    if (!canvasOn()) return false;
+    if (!exitCanvasMode()) return false;
+    markEdited();
+    renderPreview();
+    renderOutline();
+    renderEditor();
+    paintSelection();
+    const note = $('.style-mode-note', paneStyle);
+    if (note) note.remove();
+    return true;
+  }
+
   function selectCanvas(id) {
     if (ui.canvasSel === id) return;
     ui.canvasSel = id || '';
@@ -2157,10 +2332,17 @@
     if (!canvasOn()) return;
     const ce = canvasEl(ui.canvasSel);
     if (!ce) {
+      const r0 = current();
+      const mods = moduleTitles(r0);
+      const modHtml = mods.length
+        ? '<br><br>已自动识别 <b>' + mods.length + ' 个模块</b>：<div class="cv-insp__mods">' + mods.map((n) => '<span>' + esc(n) + '</span>').join('') + '</div>' +
+          '点左侧任意模块、顶部「模块编辑」或下面按钮，即可像原生简历一样拖动排序，并到「样式」页一键换模板（内容保持不变）。<br><br>' +
+          '<button type="button" class="btn btn--sm btn--primary cv-insp__switch" data-mode-switch="blocks">切到模块编辑</button>'
+        : '<br><br>没能从这份 PDF 的文字里识别出模块，可继续逐元素编辑；也可以把文字复制出来用「导入 TXT」生成模块化简历。';
       host.innerHTML = '<div class="cv-insp"><div class="cv-insp__empty">' +
-        '这份简历按原 PDF 版式还原，共 ' + current().canvas.elements.length + ' 个可编辑元素。<br><br>' +
+        '这份简历按原 PDF 版式还原，共 ' + r0.canvas.elements.length + ' 个可编辑元素。<br><br>' +
         '<b>单击</b>选中元素，<b>拖动</b>改位置，<b>双击文字</b>直接改内容。<br><br>' +
-        '选中后在这里可以精调字号、颜色和坐标。</div></div>';
+        '选中后在这里可以精调字号、颜色和坐标。' + modHtml + '</div></div>';
       return;
     }
     const typeName = { text: '文字', rect: '色块', path: '图形', image: '图片' }[ce.type] || '元素';
@@ -2713,6 +2895,13 @@
     const z = zoneEl.dataset.sortZone;
     const ids = $$('[data-sort-id]', zoneEl).map((el) => el.dataset.sortId);
     const r = current();
+    if (z.indexOf('entries:') !== 0 && canvasOn()) {
+      // 原版还原模式下拖动左侧模块排序：先切到模块编辑，再完成这次排序
+      const ready = hasMeaningfulBlocks(r);
+      if (!exitCanvasMode()) return;
+      markEdited();
+      if (!ready) { changed(true); return; }
+    }
     if (z.indexOf('entries:') === 0) {
       const b = blockById(z.slice(8));
       if (!b) return;
@@ -3585,6 +3774,7 @@
       const b = r.blocks.find((x) => x.type === type);
       if (b) b.title = t;
     });
+    stripJunkCustomBlocks(r);
     const autoName = parsed.profile && txt(parsed.profile.name) ? txt(parsed.profile.name) + ' - 简历' : '导入的简历';
     r.name = txt(name) || autoName;
     r.sample = false;
@@ -3600,12 +3790,32 @@
     return r;
   }
 
-  /* 用 PDF 的画布元素创建一份 1:1 还原的简历 */
-  function addCanvasResume(canvas, name, fallbackName) {
-    const r = blankResume(txt(name) || txt(fallbackName) || '导入的简历');
+  /* PDF 导入：同时保留 1:1 画布层（逐元素可编辑）与自动识别的语义模块（可拖拽排序 / 换模板）
+   * 默认停在「原版还原」；切到「模块编辑」或在样式页换模板即可使用原生模块化编辑 */
+  function addPdfResume(canvas, parsed, name) {
+    let r = null;
+    if (parsed && parsed.resume) {
+      try { r = inputToResume(parsed.resume).resume; } catch (e) { r = null; }
+    }
+    if (!r) {
+      r = blankResume(txt(name) || '导入的简历');
+      r.blocks.forEach((b) => { b.visible = false; });
+    } else {
+      const kept = r.blocks.filter((b) => b.type === 'profile' || b.entries.some((e) => entryHasContent(b.type, e)));
+      if (kept.length) r.blocks = kept;
+      const titles = (parsed.detection && parsed.detection.sectionTitles) || {};
+      Object.keys(titles).forEach((type) => {
+        const t = txt(titles[type]).replace(/\s*[:：]\s*$/, '');
+        if (!t || t.length > 16) return;
+        const b = r.blocks.find((x) => x.type === type);
+        if (b) b.title = t;
+      });
+      stripJunkCustomBlocks(r);
+      r.blocks.forEach((b) => { b.visible = true; if (ZONES.indexOf(b.zone) < 0) b.zone = TYPES[b.type].zone; });
+      const autoName = parsed.profile && txt(parsed.profile.name) ? txt(parsed.profile.name) + ' - 简历' : '导入的简历';
+      r.name = txt(name) || autoName;
+    }
     r.sample = false;
-    // 画布模式不依赖语义模块，全部隐藏，纸张上只画元素
-    r.blocks.forEach((b) => { b.visible = false; });
     // 过一遍 sanitize：补齐元素 id（导入器只给坐标和样式，不给 id），并过滤非法值
     const cv = sanitizeCanvas({ on: true, elements: canvas.elements });
     if (!cv) throw new Error('没有可还原的版式元素');
@@ -3615,6 +3825,7 @@
     ui.selected = '';
     ui.canvasSel = '';
     selIds = [];
+    selAnchor = '';
     ui.tab = 'content';
     save();
     resetHistory();
@@ -3679,16 +3890,29 @@
           const cv = await Imp.extractCanvas(bytes);
           const first = cv.pages && cv.pages[0];
           if (first && first.elements && first.elements.length) {
-            const r = addCanvasResume({ elements: first.elements }, txt(name));
+            // 同一份 PDF 顺带跑一次语义识别：给「模块编辑」和换模板准备原生模块（失败不影响画布还原）
+            let parsed = null;
+            try {
+              const ext0 = await Imp.extractPdf(bytes);
+              if (ext0 && !ext0.encrypted) {
+                const tl = (ext0.text || '').replace(/\s+/g, '').length;
+                if (tl >= 8) parsed = parseTextWithModule(ext0, { source: 'pdf' });
+              }
+            } catch (e) { parsed = null; }
+            const r = addPdfResume({ elements: first.elements }, parsed, txt(name));
             setStatus('已自动保存到本机');
             const n = first.elements.length;
             const kinds = {};
             first.elements.forEach((e) => { kinds[e.type] = (kinds[e.type] || 0) + 1; });
+            const mods = moduleTitles(r);
+            const modNote = mods.length
+              ? '，并识别出 ' + mods.length + ' 个模块（' + mods.slice(0, 6).join('、') + (mods.length > 6 ? ' 等' : '') + '），可切到「模块编辑」拖动排序或直接换模板'
+              : '';
             return ok({
               id: r.id,
               name: r.name,
-              summary: '已按原版式还原 ' + n + ' 个可编辑元素（文字 ' + (kinds.text || 0) + ' · 图形 ' + ((kinds.rect || 0) + (kinds.path || 0)) + ' · 图片 ' + (kinds.image || 0) + '）',
-              detection: { layout: 'canvas', elements: n, kinds: kinds, pages: cv.pageCount },
+              summary: '已按原版式还原 ' + n + ' 个可编辑元素（文字 ' + (kinds.text || 0) + ' · 图形 ' + ((kinds.rect || 0) + (kinds.path || 0)) + ' · 图片 ' + (kinds.image || 0) + '）' + modNote,
+              detection: { layout: 'canvas', elements: n, kinds: kinds, pages: cv.pageCount, modules: mods, moduleCount: mods.length },
               resume: toFriendly(r),
               warnings: cv.pageCount > 1 ? ['PDF 有 ' + cv.pageCount + ' 页，已还原第 1 页'] : []
             });
@@ -4007,6 +4231,7 @@
       '3. postMessage：向页面发送 { "source": "qingjian-agent", "id": "1", "action": "setResume", "payload": json }，页面回复 { "source": "qingjian", "id": "1", "ok": true }。',
       '4. 手动粘贴：让用户打开页面「接口」页，把 JSON 粘贴进文本框并点「应用修改」。',
       '5. 导入现有简历：Qingjian.importText(纯文本, 名称?) 或 await Qingjian.importPdf(PDF 的 ArrayBuffer / Uint8Array / base64, 名称?)，自动识别版式与字段并新增一份简历。',
+      '   PDF 默认同时生成「原版还原」画布层（逐元素可编辑）与自动识别的语义模块：默认在 canvas 模式；调用 Qingjian.setMode("blocks")（或在页面上点「模块编辑」/点模板）即切到原生模块编辑，可拖模块排序；applyTemplate 会自动切到模块编辑且保持内容不变。传 { layout: "semantic" } 可跳过画布只做结构化识别。',
       '',
       '## 四、页面 JS API（window.Qingjian，版本 ' + api.version + '）',
       '',
@@ -4017,6 +4242,7 @@
       '模块：setBlock(typeOrId, {...})、addBlock(type, {...})、removeBlock(typeOrId)、moveBlock(typeOrId, zone, index?)',
       '条目：addEntry(typeOrId, entry, index?)、setEntry(typeOrId, index, {...})、removeEntry(typeOrId, index)、moveEntry(typeOrId, index, toTypeOrId, toIndex?)',
       '自由拖拽：convertToFree()、setFree(typeOrId, {x, y, w} | null)、autoArrange()、undo()、redo()',
+      '模式切换：setMode("canvas" | "blocks")（PDF 导入简历：canvas=原版还原逐元素编辑，blocks=模块编辑可拖模块/换模板）；getState() 会返回 mode、hasCanvas、canvasElements、modules。',
       '导入与批量：importText(text, name?)、importPdf(data, name?)（异步返回 Promise）、applyOps([{ op, args }, ...])、openTab(tab)',
       '版本存档：getHistory()（返回最近版本列表，max=5）、saveVersion(label?) 立即存一版、restoreVersion(id) 恢复旧版本、clearHistory() 清空记录；自动存档保存在 localStorage 的 qingjian.history.v1，最多同时保留 5 份，超出后覆盖最早的一版。',
       '事件：on("change", fn)、off("change", fn)',
@@ -4094,6 +4320,9 @@
     if (!p || typeof p !== 'object' || Array.isArray(p)) return fail('patch 需要对象');
     const r = current();
     const warnings = [];
+    if ((p.blocks != null || p.style || Array.isArray(p.order)) && r.canvas && r.canvas.on !== false) {
+      if (!leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块，无法修改模块 / 样式');
+    }
     if (p.name != null && txt(p.name)) r.name = txt(p.name);
     if (p.style && typeof p.style === 'object') r.style = Object.assign({}, r.style, sanitizeStyle(p.style));
     if (p.blocks != null) {
@@ -4132,22 +4361,29 @@
 
   function apiSetStyle(style) {
     if (!style || typeof style !== 'object' || Array.isArray(style)) return fail('style 需要对象');
-    current().style = Object.assign({}, current().style, sanitizeStyle(style));
-    current().sample = false;
+    const r = current();
+    const switched = !!(r.canvas && r.canvas.on !== false);
+    if (switched && !leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块，无法应用样式');
+    r.style = Object.assign({}, r.style, sanitizeStyle(style));
+    r.sample = false;
     changed(true);
-    return ok();
+    return switched ? ok({ mode: 'blocks', switched: true }) : ok();
   }
 
   function apiApplyTemplate(id) {
     const t = TEMPLATES.find((x) => x.id === id);
     if (!t) return fail('未知模板：' + id + '，可选：' + TEMPLATES.map((x) => x.id).join(', '));
-    current().style = templateStyle(t);
-    current().sample = false;
+    const r = current();
+    const switched = !!(r.canvas && r.canvas.on !== false);
+    if (switched && !leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块，无法套用模板');
+    r.style = templateStyle(t);
+    r.sample = false;
     changed(true);
-    return ok();
+    return switched ? ok({ mode: 'blocks', switched: true, template: t.id }) : ok({ template: t.id });
   }
 
   function apiSetBlock(target, partial) {
+    if (!leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块');
     const b = targetBlock(target);
     if (!b) return fail('找不到模块：' + target);
     applyBlockInput(b, partial, []);
@@ -4159,6 +4395,7 @@
   function apiAddBlock(type, partial) {
     if (!TYPES[type]) return fail('未知模块类型：' + type + '，可选：' + Object.keys(TYPES).join(', '));
     if (type === 'profile') return fail('基本信息模块已存在，请用 setBlock 修改');
+    if (!leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块');
     const b = makeBlock(type);
     applyBlockInput(b, partial, []);
     insertBlock(b);
@@ -4168,6 +4405,7 @@
   }
 
   function apiRemoveBlock(target) {
+    if (!leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块');
     const b = targetBlock(target);
     if (!b) return fail('找不到模块：' + target);
     if (b.type === 'profile') return fail('基本信息模块不能删除，可设置 visible:false 隐藏');
@@ -4179,6 +4417,7 @@
   }
 
   function apiMoveBlock(target, zone, index) {
+    if (!leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块');
     const b = targetBlock(target);
     if (!b) return fail('找不到模块：' + target);
     if (ZONES.indexOf(zone) < 0) return fail('zone 必须是 header / main / side');
@@ -4195,6 +4434,7 @@
   }
 
   function apiAddEntry(target, entry, index) {
+    if (!leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块');
     const b = targetBlock(target);
     if (!b) return fail('找不到模块：' + target);
     if (TYPES[b.type].single) return fail('该模块只有一个条目，请用 setBlock 传入字段');
@@ -4207,6 +4447,7 @@
   }
 
   function apiSetEntry(target, index, partial) {
+    if (!leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块');
     const b = targetBlock(target);
     if (!b) return fail('找不到模块：' + target);
     const e = b.entries[index];
@@ -4218,6 +4459,7 @@
   }
 
   function apiRemoveEntry(target, index) {
+    if (!leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块');
     const b = targetBlock(target);
     if (!b) return fail('找不到模块：' + target);
     if (!b.entries[index]) return fail('条目序号不存在：' + index);
@@ -4228,6 +4470,7 @@
   }
 
   function apiMoveEntry(target, index, toTarget, toIndex) {
+    if (!leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块');
     const src = targetBlock(target);
     const dst = targetBlock(toTarget);
     if (!src) return fail('找不到模块：' + target);
@@ -4279,11 +4522,16 @@
     const r = current();
     const s = r.style;
     const pageH = A4_H - 2 * s.marginY;
+    const hasCv = !!(r.canvas && r.canvas.elements && r.canvas.elements.length);
     return {
       id: r.id,
       name: r.name,
       template: s.template,
       layout: s.layout,
+      mode: hasCv ? (r.canvas.on !== false ? 'canvas' : 'blocks') : 'blocks',
+      hasCanvas: hasCv,
+      canvasElements: hasCv ? r.canvas.elements.length : 0,
+      modules: meaningfulBlocks(r).map((b) => ({ id: b.id, type: b.type, title: b.title || TYPES[b.type].label, zone: b.zone })),
       pages: Math.max(1, Math.ceil((paper.offsetHeight - 2 * s.marginY) / pageH - 0.001)),
       selected: ui.selected,
       selectedIds: selectedIds(),
@@ -4292,10 +4540,28 @@
     };
   }
 
+  /* 切换 PDF 导入简历的编辑模式：'canvas' 原版还原（逐元素） / 'blocks' 模块编辑（拖模块 + 换模板） */
+  function apiSetMode(mode) {
+    const r = current();
+    if (!(r.canvas && r.canvas.elements && r.canvas.elements.length)) return fail('当前简历没有原版还原层（仅 PDF 导入的简历支持切换模式）');
+    const m = mode === 'canvas' || mode === 'original' ? 'canvas' : (mode === 'blocks' || mode === 'modules' || mode === 'module' ? 'blocks' : '');
+    if (!m) return fail('mode 只能是 canvas（原版还原）或 blocks（模块编辑）');
+    if (m === 'canvas') {
+      if (r.canvas.on === false) { r.canvas.on = true; ui.canvasSel = ''; markEdited(); changed(true); }
+      return ok({ mode: 'canvas' });
+    }
+    if (!exitCanvasMode()) return fail('这份简历没有识别出可编辑模块，无法切到模块编辑');
+    markEdited();
+    changed(true);
+    return ok({ mode: 'blocks', modules: moduleTitles(r) });
+  }
+
   function apiUndo() { stepHistory(-1); return ok({ index: hIndex }); }
   function apiRedo() { stepHistory(1); return ok({ index: hIndex }); }
 
   function apiSetFree(target, pos) {
+    if (!leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块');
+    if (current().style.layout !== 'free') renderPreview();
     const b = targetBlock(target);
     if (!b) return fail('找不到模块：' + target);
     const s = current().style;
@@ -4312,8 +4578,10 @@
   }
 
   function apiConvertToFree() {
+    if (!leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块');
     const s = current().style;
     if (s.layout !== 'free') {
+      renderPreview();
       convertToFree();
       s.layout = 'free';
       current().sample = false;
@@ -4327,6 +4595,7 @@
 
   function apiAutoArrange() {
     if (current().style.layout !== 'free') return fail('当前不是自由拖拽版式，请先调用 convertToFree() 或 setStyle({ layout: "free" })');
+    if (!leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块');
     autoArrangeFree();
     return ok({
       blocks: current().blocks.map((b) => ({ id: b.id, type: b.type, free: b.free ? clone(b.free) : null }))
@@ -4335,7 +4604,7 @@
 
   function apiApplyOps(ops, opts) {
     if (!Array.isArray(ops)) return fail('applyOps 需要操作数组，每项形如 { op: "setStyle", args: {...} }');
-    const ALLOW = ['setStyle', 'applyTemplate', 'patch', 'setBlock', 'addBlock', 'removeBlock', 'moveBlock', 'addEntry', 'setEntry', 'removeEntry', 'moveEntry', 'setFree', 'convertToFree', 'autoArrange', 'importText', 'newResume', 'switchResume', 'deleteResume'];
+    const ALLOW = ['setStyle', 'applyTemplate', 'patch', 'setBlock', 'addBlock', 'removeBlock', 'moveBlock', 'addEntry', 'setEntry', 'removeEntry', 'moveEntry', 'setFree', 'convertToFree', 'autoArrange', 'setMode', 'importText', 'newResume', 'switchResume', 'deleteResume'];
     const results = [];
     for (let i = 0; i < ops.length; i++) {
       const op = ops[i] || {};
@@ -4384,7 +4653,7 @@
   function apiClearHistory() { return clearHistoryStore(); }
 
   const api = {
-    version: '3.1',
+    version: '3.2',
     ready: false,
     validate: apiValidate,
     getResume: apiGetResume,
@@ -4418,6 +4687,7 @@
     setFree: apiSetFree,
     convertToFree: apiConvertToFree,
     autoArrange: apiAutoArrange,
+    setMode: apiSetMode,
     applyOps: apiApplyOps,
     importText: apiImportText,
     importPdf: apiImportPdf,
@@ -4526,6 +4796,21 @@
     $('#btn-import').addEventListener('click', () => fileImport.click());
     $('#btn-export').addEventListener('click', exportJson);
     $('#btn-print').addEventListener('click', () => window.print());
+    const resumeMode = $('#resume-mode');
+    if (resumeMode) resumeMode.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-mode]');
+      if (!btn) return;
+      const mode = btn.dataset.mode === 'canvas' ? 'canvas' : 'blocks';
+      if (mode === 'canvas') {
+        if (canvasOn()) return;
+        if (switchResumeMode('canvas')) toast('已切到原版还原：拖动元素、双击文字即可修改');
+      } else {
+        if (!canvasOn()) return;
+        if (switchResumeMode('blocks')) toast('已切到模块编辑：可拖动模块排序，在「样式」页换模板');
+        else toast('这份简历没有识别出可编辑模块，可继续逐元素编辑');
+      }
+    });
+
     const btnFree = $('#btn-free');
     if (btnFree) btnFree.addEventListener('click', () => {
       const s = current().style;
@@ -4535,6 +4820,13 @@
         changed(true);
         toast('已退出自由拖拽，切回单栏');
       } else {
+        if (canvasOn()) {
+          // 自由拖拽作用在模块上：先离开原版还原，并确保纸上是模块 DOM 再量坐标
+          if (!exitCanvasMode()) { toast('这份简历没有识别出可编辑模块，无法进入自由拖拽'); return; }
+          markEdited();
+          ensureSelected();
+          renderPreview();
+        }
         convertToFree();
         s.layout = 'free';
         markEdited();
@@ -4582,9 +4874,42 @@
     outline.addEventListener('click', (e) => {
       const item = e.target.closest('[data-sort-id]');
       if (!item) return;
-      const b = blockById(item.dataset.sortId);
-      if (!b) return;
+      const oldId = item.dataset.sortId;
+      let b = blockById(oldId);
       const act = e.target.closest('[data-act]');
+      if (canvasOn()) {
+        // 原版还原模式下点左侧模块 / 按钮：先切到模块编辑，再执行原操作
+        const oldType = b ? b.type : '';
+        const ready = hasMeaningfulBlocks(current());
+        if (!exitCanvasMode()) { toast('这份简历没有识别出可编辑模块，可继续逐元素编辑'); return; }
+        markEdited();
+        b = blockById(oldId) || (current().blocks.find((x) => x.type === oldType));
+        renderPreview();
+        renderOutline();
+        renderEditor();
+        paintSelection();
+        if (!b) return;
+        if (!act || !ready) {
+          select(b.id, false, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey, mode: selMode });
+          return;
+        }
+        const a0 = act.dataset.act;
+        if (a0 === 'up') moveInZone(b, -1);
+        else if (a0 === 'down') moveInZone(b, 1);
+        else if (a0 === 'vis') { b.visible = !b.visible; markEdited(); changed(true); }
+        else if (a0 === 'del' && b.type !== 'profile') {
+          openModal({ title: '删除模块', message: '确定删除「' + (b.title || TYPES[b.type].label) + '」及其中的内容吗？', okText: '删除' }).then((v) => {
+            if (!v) return;
+            const cur = current();
+            cur.blocks = cur.blocks.filter((x) => x.id !== b.id);
+            if (ui.selected === b.id) ui.selected = '';
+            markEdited();
+            changed(true);
+          });
+        }
+        return;
+      }
+      if (!b) return;
       if (!act) {
         select(b.id, false, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey, mode: selMode });
         return;
@@ -4685,6 +5010,13 @@
     });
 
     paneContent.addEventListener('click', (e) => {
+      const ms = e.target.closest('[data-mode-switch]');
+      if (ms) {
+        const want = ms.dataset.modeSwitch === 'canvas' ? 'canvas' : 'blocks';
+        if (switchResumeMode(want)) toast(want === 'canvas' ? '已切到原版还原：拖动元素、双击文字即可修改' : '已切到模块编辑：可拖动模块排序，在「样式」页换模板');
+        else toast('这份简历没有识别出可编辑模块，可继续逐元素编辑');
+        return;
+      }
       const act = e.target.closest('[data-act]');
       if (act) { editorAct(act.dataset.act, act); return; }
       const top = e.target.closest('.ehead__top');
@@ -4702,6 +5034,7 @@
 
     paneStyle.addEventListener('input', (e) => {
       const el = e.target;
+      if (el.dataset.decoKey || el.dataset.style) leaveCanvasForStyleInput();
       if (el.dataset.decoKey) {
         const s0 = current().style;
         const d = (s0.decos || []).find((x) => x.id === el.dataset.deco);
@@ -4766,6 +5099,11 @@
       const openDeco = e.target.closest('[data-deco-open]');
       const freeAct = e.target.closest('[data-free-act]');
       const s = current().style;
+      if (e.target.closest('[data-style-to-blocks]')) {
+        if (switchResumeMode('blocks')) toast('已切到模块编辑：可拖动模块排序、套用模板');
+        else toast('这份简历没有识别出可编辑模块');
+        return;
+      }
       if (freeAct) {
         if (freeAct.dataset.freeAct === 'arrange') {
           autoArrangeFree();
@@ -4843,10 +5181,22 @@
         return;
       }
       if (!tpl && !set && !sw) return;
-      if (tpl) {
-        const t = TEMPLATES.find((x) => x.id === tpl.dataset.tpl);
-        if (!t) return;
-        Object.assign(s, templateStyle(t));
+      const tplObj = tpl ? TEMPLATES.find((x) => x.id === tpl.dataset.tpl) : null;
+      if (tpl && !tplObj) return;
+      // 原版还原下改样式 / 模板：自动切到模块编辑，内容来自自动识别的模块
+      let exited = false;
+      if (canvasOn()) {
+        if (!exitCanvasMode()) {
+          toast('这份简历识别不出可编辑模块，暂时无法套用样式 / 模板');
+          return;
+        }
+        exited = true;
+        markEdited();
+        ensureSelected();
+        renderPreview();
+      }
+      if (tplObj) {
+        Object.assign(s, templateStyle(tplObj));
       } else if (set) {
         const key = set.dataset.styleSet;
         if (key === 'layout' && set.dataset.value === 'free' && s.layout !== 'free') convertToFree();
@@ -4855,6 +5205,7 @@
         s[sw.dataset.colorKey] = sw.dataset.color;
       }
       changed(true);
+      if (exited) toast(tplObj ? '已套用模板「' + tplObj.name + '」：内容保持不变，已切到模块编辑' : '已切到模块编辑并应用样式');
     });
 
     paneCheck.addEventListener('click', (e) => {

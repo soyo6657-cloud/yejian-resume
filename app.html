@@ -205,6 +205,10 @@
   <section class="panel panel--preview" aria-label="实时预览">
     <div class="pbar">
       <button type="button" class="pbar__status" id="status" title="查看自动保存的修改时间线（最多保留最近 5 份）">已自动保存到本机</button>
+      <div class="modeswitch" id="resume-mode" role="group" aria-label="编辑模式" hidden>
+        <button type="button" class="modeswitch__btn is-on" data-mode="canvas" aria-pressed="true" title="原版还原：按 PDF 原版式逐元素拖动、双击改字">原版还原</button>
+        <button type="button" class="modeswitch__btn" data-mode="blocks" aria-pressed="false" title="模块编辑：把自动识别出的模块像原生简历一样拖拽排序、换模板">模块编辑</button>
+      </div>
       <button type="button" class="btn btn--sm" id="btn-free" aria-pressed="false" title="自由拖拽：像编辑 PDF 一样按住任意模块拖动位置">自由拖拽</button>
       <span id="page-info">约 1 页</span>
       <div class="zoom" role="group" aria-label="缩放">

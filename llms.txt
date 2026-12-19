@@ -114,8 +114,9 @@
 3. postMessage：向页面发送 { "source": "qingjian-agent", "id": "1", "action": "setResume", "payload": json }，页面回复 { "source": "qingjian", "id": "1", "ok": true }。
 4. 手动粘贴：让用户打开页面「接口」页，把 JSON 粘贴进文本框并点「应用修改」。
 5. 导入现有简历：Qingjian.importText(纯文本, 名称?) 或 await Qingjian.importPdf(PDF 的 ArrayBuffer / Uint8Array / base64, 名称?)，自动识别版式与字段并新增一份简历。
+   PDF 默认同时生成「原版还原」画布层（逐元素可编辑）与自动识别的语义模块：默认在 canvas 模式；调用 Qingjian.setMode("blocks")（或在页面上点「模块编辑」/点模板）即切到原生模块编辑，可拖模块排序；applyTemplate 会自动切到模块编辑且保持内容不变。传 { layout: "semantic" } 可跳过画布只做结构化识别。
 
-## 四、页面 JS API（window.Qingjian，版本 3.1）
+## 四、页面 JS API（window.Qingjian，版本 3.2）
 
 读取：getResume()、getFriendly()、exportJSON()、toFriendlyJSON()、listResumes()、getTemplates()、getSchema()、getSpec()、getState()、getSkillUrl()、shareLink(resume?)
 校验：validate(json) 只检查并规范化数据，不修改页面，返回 { ok, resume, friendly, warnings }
@@ -124,6 +125,7 @@
 模块：setBlock(typeOrId, {...})、addBlock(type, {...})、removeBlock(typeOrId)、moveBlock(typeOrId, zone, index?)
 条目：addEntry(typeOrId, entry, index?)、setEntry(typeOrId, index, {...})、removeEntry(typeOrId, index)、moveEntry(typeOrId, index, toTypeOrId, toIndex?)
 自由拖拽：convertToFree()、setFree(typeOrId, {x, y, w} | null)、autoArrange()、undo()、redo()
+模式切换：setMode("canvas" | "blocks")（PDF 导入简历：canvas=原版还原逐元素编辑，blocks=模块编辑可拖模块/换模板）；getState() 会返回 mode、hasCanvas、canvasElements、modules。
 导入与批量：importText(text, name?)、importPdf(data, name?)（异步返回 Promise）、applyOps([{ op, args }, ...])、openTab(tab)
 版本存档：getHistory()（返回最近版本列表，max=5）、saveVersion(label?) 立即存一版、restoreVersion(id) 恢复旧版本、clearHistory() 清空记录；自动存档保存在 localStorage 的 qingjian.history.v1，最多同时保留 5 份，超出后覆盖最早的一版。
 事件：on("change", fn)、off("change", fn)

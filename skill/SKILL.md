@@ -154,6 +154,9 @@ description: 用「页见」在线简历编排工坊制作、导入、修改、�
 
 - 页面用户操作：点顶栏「导入」（支持 `.pdf`、`.txt`、`.md`、`.json`），或把文件直接拖到预览区；会新增一份简历，不覆盖已有内容。
 - Agent 调用：`Qingjian.importText(text, 名称?)`（同步）、`await Qingjian.importPdf(data, 名称?)`（`data` 可为 `ArrayBuffer` / `Uint8Array` / base64 字符串）。
+- **导入 PDF 后同时拥有两种编辑模式**（`Qingjian.setMode("canvas" | "blocks")` 或页面顶部切换）：
+  - `canvas`「原版还原」：默认模式，按 PDF 原版式逐元素编辑（拖动、双击改字、精调坐标/颜色）。
+  - `blocks`「模块编辑」：导入时已从同一份 PDF 自动识别出语义模块（基本信息、教育背景、实习经历、项目经历、校园经历、技能证书、荣誉奖项、自我评价等）；切到该模式后可像原生简历一样拖动模块排序、编辑条目、切换 29 套模板。**调用 `applyTemplate(id)` / `setStyle({...})` / 修改模块或条目内容时，如果当前是原版还原，会自动切到模块编辑**（内容保持识别结果不变，仅模板变化）；`setMode("canvas")` 可随时切回原版还原。`getState()` 会返回 `mode`、`hasCanvas`、`canvasElements`、`modules`。
 - 自动识别内容：
   - 文本层：解析 PDF 内容流与 ToUnicode CMap（支持中文 Identity-H 字体），按坐标分行、分栏。
   - 版式：单栏 / 左右双栏（自动判断哪侧是窄侧栏）/ 时间线（日期在左）；姓名居中时自动设 `headerStyle: "center"`。
@@ -178,7 +181,7 @@ Qingjian.applyOps([
 ]);
 ```
 
-`applyOps` 中 `args` 也可以是数组；支持的操作：`setStyle`、`applyTemplate`、`patch`、`setBlock`、`addBlock`、`removeBlock`、`moveBlock`、`addEntry`、`setEntry`、`removeEntry`、`moveEntry`、`setFree`、`convertToFree`、`autoArrange`、`importText`、`newResume`、`switchResume`、`deleteResume`。
+`applyOps` 中 `args` 也可以是数组；支持的操作：`setStyle`、`applyTemplate`、`patch`、`setBlock`、`addBlock`、`removeBlock`、`moveBlock`、`addEntry`、`setEntry`、`removeEntry`、`moveEntry`、`setFree`、`convertToFree`、`autoArrange`、`setMode`、`importText`、`newResume`、`switchResume`、`deleteResume`。
 
 5. 需要自由排版时（在 `applyOps` 之后）：
 
@@ -191,7 +194,7 @@ Qingjian.setFree("internship", { x: 0, y: 190, w: 640 });
 
 6. 交付：让用户检查预览，按顶栏「下载 PDF」或 `Ctrl+P` →「另存为 PDF」。页面已设置 A4 与页边距；深色纸面/纸纹/色块需要打印设置里勾选「背景图形」。
 
-### API 速查（`window.Qingjian`，版本 3.1）
+### API 速查（`window.Qingjian`，版本 3.2）
 
 - 读取：`getResume()`、`getFriendly()`、`exportJSON()`、`toFriendlyJSON()`、`listResumes()`、`getTemplates()`、`getSchema()`、`getSpec()`、`getState()`、`getSkillUrl()`、`shareLink(resume?)`
 - 校验：`validate(json)` → `{ ok, resume, friendly, warnings }`（只校验，不改页面）
@@ -200,6 +203,7 @@ Qingjian.setFree("internship", { x: 0, y: 190, w: 640 });
 - 模块：`setBlock(typeOrId, block)`、`addBlock(type, block?)`、`removeBlock(typeOrId)`、`moveBlock(typeOrId, zone, index?)`
 - 条目：`addEntry(typeOrId, entry, index?)`、`setEntry(typeOrId, index, entry)`、`removeEntry(typeOrId, index)`、`moveEntry(typeOrId, index, toTypeOrId, toIndex?)`
 - 自由拖拽：`convertToFree()`、`setFree(typeOrId, {x, y, w} | null)`、`autoArrange()`、`undo()`、`redo()`
+- 模式切换：`setMode("canvas" | "blocks")`（PDF 导入简历：原版还原 ⇄ 模块编辑）
 - 导入与批量：`importText(text, name?)`、`importPdf(data, name?)`（Promise）、`applyOps(ops)`、`openTab("content" | "style" | "check" | "guide" | "agent")`
 - 版本存档：`getHistory()`（最近版本列表，最多 5 份）、`saveVersion(label?)` 立即存一版、`restoreVersion(id)` 恢复旧版本、`clearHistory()` 清空记录；点预览区顶部自动保存状态可打开修改时间线。存档在 `localStorage` 的 `qingjian.history.v1`，超出 5 份时覆盖最早一版。
 - 事件：`on("change", fn)`、`off("change", fn)`
