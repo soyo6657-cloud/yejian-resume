@@ -587,6 +587,223 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .wb__steps li:first-child { border-top: 0; }
 }
 
+/* ---------- 桌面端：一屏一格的分页滚动 ---------- */
+
+@media (min-width: 921px) and (min-height: 640px) {
+  html { scroll-snap-type: y mandatory; overscroll-behavior-y: none; }
+  html.is-stepping { scroll-snap-type: none; }
+  body { overflow-anchor: none; }
+
+  /* 每一格高度等于视口高度，滚动时按格吸附 */
+  .hero, main > .section, main > .stats, main > .outro {
+    position: relative;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: calc(var(--nav-h) + clamp(6px, 1.6vh, 20px)) clamp(28px, 3.4vw, 48px) clamp(12px, 2.2vh, 26px);
+  }
+
+  /* 首屏保持左右两栏网格 */
+  .hero {
+    display: grid;
+    align-items: center;
+    gap: clamp(28px, 4vw, 56px);
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    padding: calc(var(--nav-h) + clamp(8px, 2vh, 30px)) clamp(28px, 3.4vw, 48px) clamp(18px, 3vh, 40px);
+  }
+  .hero__title { margin: clamp(12px, 2.2vh, 28px) 0 clamp(14px, 2.4vh, 30px); font-size: clamp(44px, min(6.6vw, 10vh), 108px); line-height: 1.08; }
+  .hero__lead { font-size: clamp(14px, 1.75vh, 17px); line-height: 1.85; }
+  .hero__acts { margin: clamp(16px, 2.8vh, 36px) 0 clamp(18px, 3vh, 40px); }
+  .hero__stage { width: min(430px, 100%, 48vh); }
+  .scrollcue { bottom: clamp(10px, 2.2vh, 26px); }
+
+  /* 数据条单独占一屏，数字居中放大 */
+  main > .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-content: center;
+    padding: 0 clamp(28px, 3.4vw, 48px);
+    border-top: 0;
+    border-bottom: 0;
+  }
+  .stats__item { padding: clamp(32px, 5.4vh, 60px) clamp(24px, 3vw, 48px); border-left: 1px solid var(--line); }
+  .stats__item b { font-size: clamp(46px, min(4.6vw, 8.4vh), 76px); }
+  .stats__item span { margin-top: clamp(8px, 1.4vh, 14px); font-size: clamp(12px, 1.7vh, 13.5px); }
+
+  /* 标题与正文按视口高度收紧 */
+  .section__head { margin: 0 auto clamp(16px, 3vh, 40px); }
+  .section__title { margin: clamp(10px, 1.8vh, 22px) 0 clamp(8px, 1.6vh, 18px); font-size: clamp(30px, min(4.1vw, 6.2vh), 62px); line-height: 1.18; }
+  .section__title--xl { font-size: clamp(34px, min(5.4vw, 7.2vh), 84px); line-height: 1.12; }
+  .section__lead { font-size: clamp(13.5px, 1.8vh, 16px); line-height: 1.8; }
+  .split, .split--reverse { gap: clamp(28px, 4.4vw, 64px); }
+  .split__text .section__title { margin-top: clamp(8px, 1.6vh, 20px); }
+
+  /* 功能卡片 */
+  .grid { gap: clamp(12px, 2vh, 22px); }
+  .card { padding: clamp(14px, 2.4vh, 26px) clamp(18px, 1.8vw, 28px) clamp(16px, 2.6vh, 30px); }
+  .card__no { font-size: 11px; }
+  .card__art { height: clamp(96px, 10vh, 106px); margin-top: clamp(9px, 1.6vh, 18px); }
+  .card h3 { margin: clamp(8px, 1.4vh, 18px) 0 clamp(4px, .8vh, 8px); font-size: clamp(17px, 2.2vh, 21px); }
+  .card p { font-size: clamp(12px, 1.55vh, 14px); line-height: 1.68; }
+
+  /* 怎么用：工作台 */
+  .wb__bar { padding: 9px 16px; font-size: 12px; }
+  .wb__stage { min-height: 0; height: clamp(320px, 44vh, 480px); }
+  .wb__panel { padding: clamp(10px, 1.6vh, 18px) clamp(12px, 1.5vw, 20px) clamp(10px, 1.6vh, 18px); }
+  .wb__ptitle { margin-bottom: clamp(6px, 1vh, 12px); font-size: 14px; }
+  .wb__field { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; padding: clamp(3px, .7vh, 6px) 8px; margin: 0 -8px 2px; font-size: clamp(11.5px, 1.5vh, 12.5px); }
+  .wb__field > span, .wb__slider > span, .wb__tpls > span { padding-top: 4px; font-size: 11px; }
+  .wb__field b { min-height: 20px; padding: 2px 7px; line-height: 1.5; }
+  .wb__field--area b { min-height: clamp(30px, 4.4vh, 40px); }
+  .wb__slider { margin-top: clamp(8px, 1.3vh, 14px); }
+  .wb__tpls { margin-top: clamp(8px, 1.4vh, 16px); }
+  .wb__tpl { height: clamp(44px, 6.2vh, 56px); }
+  .wb__canvas { padding: clamp(10px, 1.8vh, 24px) clamp(12px, 1.8vw, 24px); }
+  .wb-sheet { width: min(380px, 100%); min-height: 0; padding: clamp(12px, 2vh, 24px) clamp(16px, 2vw, 28px); font-size: clamp(10px, 1.35vh, 11px); line-height: 1.6; }
+  .wb-name { font-size: clamp(19px, 2.5vh, 24px); }
+  .wb__steps li { padding: clamp(8px, 1.3vh, 13px) clamp(12px, 1.6vw, 18px); font-size: clamp(12px, 1.6vh, 13px); }
+
+  /* 自由拖拽演示 */
+  .ticks { margin: clamp(10px, 2vh, 26px) 0 clamp(12px, 2.2vh, 30px); }
+  .ticks li { padding: clamp(8px, 1.4vh, 14px) 0 clamp(8px, 1.4vh, 14px) 26px; font-size: clamp(12.5px, 1.65vh, 14px); }
+  .ticks li::before { top: clamp(15px, 2.3vh, 22px); }
+  .demo__bar { padding: 9px 15px; font-size: 12px; }
+  .demo__sheet { height: clamp(280px, 37vh, 390px); margin: clamp(10px, 1.8vh, 18px); }
+  .demo__block { padding: clamp(10px, 1.5vh, 14px) 14px; font-size: clamp(12px, 1.55vh, 13.5px); }
+  .demo__status { padding: 0 15px clamp(8px, 1.4vh, 14px); }
+
+  /* 导入识别 */
+  .flow { gap: clamp(24px, 3.6vw, 52px); }
+  .flow__steps li { gap: clamp(12px, 1.6vw, 20px); padding: clamp(9px, 1.8vh, 20px) 0; }
+  .flow__steps b { font-size: clamp(16px, 2.2vh, 19px); }
+  .flow__steps span { font-size: clamp(12px, 1.55vh, 13.5px); line-height: 1.6; }
+  .importer { width: min(240px, 100%); }
+  .importer__bar { margin-bottom: clamp(10px, 1.8vh, 16px); }
+  .filecard { width: min(220px, 100%); padding: clamp(14px, 2.2vh, 24px) clamp(14px, 1.8vw, 22px) clamp(12px, 1.8vh, 20px); }
+  .sheet--mini { max-width: min(256px, 100%); }
+
+  /* AI 接入 */
+  .skillurl { margin: clamp(12px, 2.2vh, 26px) 0 clamp(6px, 1vh, 12px); }
+  .skillurl code { padding: clamp(8px, 1.3vh, 13px) 14px; font-size: clamp(11.5px, 1.5vh, 13px); }
+  .hint { font-size: clamp(11.5px, 1.5vh, 13px); line-height: 1.6; }
+  .code__bar { padding: 9px 14px; }
+  .code pre { padding: clamp(10px, 1.6vh, 20px) clamp(12px, 1.7vw, 22px) clamp(12px, 1.8vh, 24px); }
+  .code code { font-size: clamp(10.5px, 1.4vh, 13px); line-height: 1.7; }
+
+  /* 模板走马灯 */
+  .marquee { padding: clamp(4px, 1vh, 8px) 0 clamp(16px, 2.8vh, 36px); }
+  .tpl { width: clamp(160px, 18vh, 190px); height: clamp(226px, 25vh, 268px); }
+
+  /* 美学原则 */
+  .principles { gap: clamp(22px, 3.2vw, 44px); }
+  .principles article { padding-top: clamp(12px, 2vh, 24px); }
+  .principles span { font-size: clamp(30px, 4.4vh, 44px); }
+  .principles h3 { margin: clamp(8px, 1.4vh, 16px) 0 clamp(5px, 1vh, 10px); font-size: clamp(19px, 2.6vh, 25px); }
+  .principles p { font-size: clamp(12px, 1.65vh, 14.5px); line-height: 1.8; }
+  .sealrow { gap: clamp(8px, 1.4vh, 16px); margin-top: clamp(18px, 4vh, 60px); }
+  .sealrow img { width: clamp(56px, 8.6vh, 88px); height: auto; }
+
+  /* 本地存档时间线 */
+  .timeline { padding-left: 28px; }
+  .timeline li { padding-bottom: clamp(9px, 1.8vh, 20px); }
+  .timeline li div { gap: 2px; padding: clamp(8px, 1.4vh, 14px) clamp(12px, 1.5vw, 18px); }
+  .timeline li b { font-size: clamp(12.5px, 1.6vh, 13.5px); }
+  .timeline li span { font-size: clamp(11.5px, 1.5vh, 13px); }
+  .timeline li em { right: 12px; top: clamp(8px, 1.4vh, 14px); }
+
+  /* 结尾与页脚共用最后一屏 */
+  main > .outro {
+    height: calc(100vh - var(--foot-h, 150px));
+    height: calc(100dvh - var(--foot-h, 150px));
+    gap: clamp(16px, 2.8vh, 30px);
+    padding: calc(var(--nav-h) + clamp(8px, 1.8vh, 22px)) clamp(28px, 3.4vw, 48px) clamp(14px, 2.4vh, 28px);
+  }
+  .outro__title { font-size: clamp(34px, min(5.2vw, 8vh), 82px); }
+}
+
+/* 较矮的桌面视口：进一步收紧标题与卡片，保证每格都放得下 */
+@media (min-width: 921px) and (min-height: 640px) and (max-height: 820px) {
+  .section__head { margin-bottom: 14px; }
+  .section__title { margin: 8px 0 6px; font-size: clamp(28px, min(4.1vw, 5.2vh), 52px); }
+  .section__title--xl { font-size: clamp(28px, min(5.4vw, 6.2vh), 66px); }
+  .split__text .section__title { margin-top: 8px; }
+  .card { padding-top: 12px; padding-bottom: 12px; }
+  .card h3 { margin-top: 7px; margin-bottom: 4px; }
+  .card p { line-height: 1.55; }
+  .wb__stage { min-height: 0; height: clamp(368px, 48vh, 460px); }
+}
+
+/* 更矮的桌面视口（如 1366×768 浏览器内可视区）：卡片插图与工作台再收紧 */
+@media (min-width: 921px) and (min-height: 640px) and (max-height: 720px) {
+  .section__head { margin-bottom: 10px; }
+  .section__title { margin: 4px 0; font-size: clamp(26px, min(4.1vw, 5vh), 44px); }
+  .section__title--xl { font-size: clamp(26px, min(5.4vw, 5.8vh), 54px); }
+  .section__lead { font-size: 12.5px; line-height: 1.65; }
+  .split__text .section__title { margin-top: 4px; }
+
+  .grid { gap: 10px; }
+  .card { padding: 8px 18px 8px; }
+  .card h3 { margin: 4px 0 3px; font-size: 16px; }
+  .card p { font-size: 11.5px; line-height: 1.42; }
+  .card__art { height: 72px; margin-top: 8px; }
+  .card__art--preview i { top: 8px; bottom: 8px; }
+  .card__art--preview b { height: 5px; }
+  .card__art--preview b:nth-of-type(1) { top: 16px; }
+  .card__art--preview b:nth-of-type(2) { top: 32px; }
+  .card__art--preview b:nth-of-type(3) { top: 48px; }
+  .card__art--tpl i { top: 10px; bottom: 10px; }
+  .card__art--free i { height: 20px; }
+  .card__art--free i:nth-child(1) { top: 12px; }
+  .card__art--free i:nth-child(2) { top: 42px; }
+  .card__art--free u { top: 56px; }
+  .card__art--import i { top: 8px; bottom: 8px; }
+  .card__art--import i::before { padding: 2px 4px; font-size: 8px; }
+  .card__art--import b { height: 5px; }
+  .card__art--import b:nth-of-type(1) { top: 16px; }
+  .card__art--import b:nth-of-type(2) { top: 34px; }
+  .card__art--import b:nth-of-type(3) { top: 52px; }
+  .card__art--check i:nth-child(1) { top: 18px; }
+  .card__art--check i:nth-child(2) { top: 38px; }
+  .card__art--check i:nth-child(3) { top: 58px; }
+  .card__art--check i::before { top: -8px; width: 14px; height: 14px; font-size: 9px; }
+  .card__art--check i::after { left: 24px; }
+  .card__art--time i:nth-child(1) { top: 12px; }
+  .card__art--time i:nth-child(2) { top: 36px; }
+  .card__art--time i:nth-child(3) { top: 60px; }
+  .card__art--time::before { top: 16px; bottom: 16px; }
+  .card__art--time::after { top: 15px; box-shadow: 0 21px 0 #e4e4e4, 0 42px 0 #e4e4e4; }
+
+  .wb__bar { padding: 7px 12px; font-size: 11px; }
+  .wb__stage { height: clamp(288px, 43vh, 340px); }
+  .wb__panel { padding: 8px 10px; }
+  .wb__ptitle { margin-bottom: 4px; font-size: 13px; }
+  .wb__field { grid-template-columns: 58px minmax(0, 1fr); gap: 6px; padding: 2px 6px; margin: 0 -6px 1px; font-size: 11px; }
+  .wb__field > span, .wb__slider > span, .wb__tpls > span { padding-top: 3px; font-size: 10px; }
+  .wb__field b { min-height: 18px; padding: 1px 6px; line-height: 1.45; }
+  .wb__field--area b { min-height: 28px; }
+  .wb__slider { margin-top: 6px; }
+  .wb__tpls { grid-template-columns: 58px repeat(3, minmax(0, 1fr)); margin-top: 6px; }
+  .wb__tpl { height: 38px; }
+  .wb__tpl i:nth-child(1) { top: 8px; }
+  .wb__tpl i:nth-child(2) { top: 18px; }
+  .wb__tpl i:nth-child(3) { top: 28px; }
+  .wb__canvas { padding: 8px 12px; }
+  .wb-sheet { width: min(360px, 100%); padding: 10px 14px; font-size: 9.5px; line-height: 1.45; }
+  .wb-name { font-size: 18px; }
+  .wb-role { font-size: 9.5px; }
+  .wb-head { padding-bottom: 8px; margin-bottom: 8px; }
+  .wb-contacts { margin-bottom: 9px; font-size: 9px; }
+  .wb-sec { margin-bottom: 8px; }
+  .wb-h { margin-bottom: 4px; padding-bottom: 4px; font-size: 11px; }
+  .wb__steps li { padding: 7px 12px; font-size: 11.5px; }
+}
+
 /* ---------- 尊重系统的减弱动画设置 ---------- */
 
 @media (prefers-reduced-motion: reduce) {

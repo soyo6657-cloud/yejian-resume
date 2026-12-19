@@ -9,6 +9,16 @@
   var navLinks = toArray(document.querySelectorAll('.nav__links a'));
   var navSections = toArray(document.querySelectorAll('main section[id]'));
   var progress = document.querySelector('.progress i');
+  var panes = toArray(document.querySelectorAll('main > .hero, main > .stats, main > .section, main > .outro'));
+  var footEl = document.querySelector('.foot');
+  var pagedMq = window.matchMedia ? window.matchMedia('(min-width: 921px) and (min-height: 640px)') : null;
+  function isPaged() { return !!(pagedMq && pagedMq.matches); }
+  function syncFootHeight() {
+    if (!footEl) return;
+    var h = footEl.getBoundingClientRect().height;
+    if (h > 0) root.style.setProperty('--foot-h', h.toFixed(2) + 'px');
+  }
+  syncFootHeight();
 
   /* ---------- 滚动出现 ---------- */
 
@@ -90,21 +100,148 @@
       el.style.setProperty('--p', Math.max(0, Math.min(1, p)).toFixed(3));
     });
   }
+  var lastVh = window.innerHeight || 1;
   window.addEventListener('scroll', function () {
     if (ticking) return;
     ticking = true;
     requestAnimationFrame(frame);
   }, { passive: true });
-  window.addEventListener('resize', frame);
+  window.addEventListener('resize', function () {
+    var y = window.pageYOffset || root.scrollTop || 0;
+    var idx = isPaged() ? Math.max(0, Math.min(panes.length - 1, Math.round(y / lastVh))) : 0;
+    syncFootHeight();
+    lastVh = window.innerHeight || 1;
+    frame();
+    if (isPaged() && panes.length) {
+      var top = paneTop(idx);
+      if (Math.abs((window.pageYOffset || root.scrollTop || 0) - top) > 2) window.scrollTo(0, top);
+    }
+  });
+  window.addEventListener('load', function () { syncFootHeight(); frame(); });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { syncFootHeight(); frame(); });
+  }
   frame();
 
-  /* ---------- 锚点平滑滚动 ---------- */
+  /* ---------- 一屏一格：分页滚动与锚点跳转 ---------- */
 
-  var scrollToken = 0;
+  var scrollToken = 0;          /* 非分页模式（窄屏/矮屏）的锚点动画令牌 */
+  var animToken = 0;
+  var animating = false;
+  var wheelGesture = false;
+  var wheelAcc = 0;
+  var wheelLastAt = 0;
   function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
-  function cancelScroll() { scrollToken++; }
-  window.addEventListener('wheel', cancelScroll, { passive: true });
-  window.addEventListener('touchstart', cancelScroll, { passive: true });
+
+  function paneTop(i) {
+    if (!panes[i]) return 0;
+    var y = window.pageYOffset || root.scrollTop || 0;
+    var top = Math.round(panes[i].getBoundingClientRect().top + y);
+    var max = Math.max(0, root.scrollHeight - (window.innerHeight || 1));
+    return Math.max(0, Math.min(max, top));
+  }
+  function nearestPane() {
+    var y = window.pageYOffset || root.scrollTop || 0;
+    var best = 0, bestD = Infinity;
+    for (var i = 0; i < panes.length; i++) {
+      var d = Math.abs(paneTop(i) - y);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+  function revealPane(p) {
+    if (!p) return;
+    toArray(p.querySelectorAll('[data-reveal]')).forEach(function (el) { el.classList.add('is-in'); });
+  }
+  function goToStep(index, opts) {
+    opts = opts || {};
+    if (!panes.length) return;
+    index = Math.max(0, Math.min(panes.length - 1, index));
+    var top = paneTop(index);
+    var start = window.pageYOffset || root.scrollTop || 0;
+    var dist = top - start;
+    var token = ++animToken;
+    revealPane(panes[index]);
+    var commitHash = function () {
+      if (!opts.hash) return;
+      try { history.replaceState(null, '', opts.hash); } catch (err) { /* 忽略 */ }
+    };
+    if (reduce || Math.abs(dist) < 1) {
+      animating = false;
+      root.classList.remove('is-stepping');
+      window.scrollTo(0, top);
+      commitHash();
+      return;
+    }
+    animating = true;
+    root.classList.add('is-stepping');
+    var dur = opts.duration || 720;
+    var t0 = performance.now();
+    var tick = function (now) {
+      if (token !== animToken) return;
+      var p = Math.min(1, (now - t0) / dur);
+      window.scrollTo(0, start + dist * easeInOut(p));
+      if (p < 1) { requestAnimationFrame(tick); return; }
+      window.scrollTo(0, top);
+      animating = false;
+      root.classList.remove('is-stepping');
+      commitHash();
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* 滚轮：一次手势只切换一格；动画和触控板惯性期间不连续翻页 */
+  window.addEventListener('wheel', function (e) {
+    if (!isPaged() || e.ctrlKey) return;
+    var t = e.target;
+    var sc = t && t.closest ? t.closest('pre, .wb__panel, .flow, .demo__sheet') : null;
+    if (sc && sc.scrollHeight > sc.clientHeight + 1) {
+      var dy = e.deltaY;
+      if ((dy > 0 && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1) || (dy < 0 && sc.scrollTop > 1)) return;
+    }
+    e.preventDefault();
+    var now = performance.now();
+    if (animating) { wheelLastAt = now; wheelGesture = true; return; }
+    if (wheelGesture) {
+      if (now - wheelLastAt <= 180) { wheelLastAt = now; return; }
+      wheelGesture = false;
+      wheelAcc = 0;
+    }
+    if (now - wheelLastAt > 180) wheelAcc = 0;
+    wheelLastAt = now;
+    wheelAcc += e.deltaY;
+    if (Math.abs(wheelAcc) < 18) return;
+    var dir = wheelAcc > 0 ? 1 : -1;
+    wheelAcc = 0;
+    wheelGesture = true;
+    var cur = nearestPane();
+    var next = cur + dir;
+    if (next < 0 || next >= panes.length) return;
+    goToStep(next);
+  }, { passive: false });
+
+  /* 键盘：方向键 / 翻页键 / 空格 / Home / End 同样按格切换 */
+  window.addEventListener('keydown', function (e) {
+    if (!isPaged() || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    var t = e.target;
+    if (t && t.closest && t.closest('input, textarea, select, button, a, [contenteditable="true"]')) return;
+    var key = e.key, dir = 0, abs = null;
+    if (key === 'ArrowDown' || key === 'PageDown' || (key === ' ' && !e.shiftKey)) dir = 1;
+    else if (key === 'ArrowUp' || key === 'PageUp' || (key === ' ' && e.shiftKey)) dir = -1;
+    else if (key === 'Home') abs = 0;
+    else if (key === 'End') abs = panes.length - 1;
+    else return;
+    e.preventDefault();
+    if (animating) return;
+    var cur = nearestPane();
+    var next = abs !== null ? abs : cur + dir;
+    if (next < 0 || next >= panes.length || next === cur) return;
+    goToStep(next);
+  });
+
+  window.addEventListener('touchstart', function () {
+    if (!isPaged()) scrollToken++;
+  }, { passive: true });
 
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
@@ -114,6 +251,17 @@
     var target = document.querySelector(id);
     if (!target) return;
     e.preventDefault();
+    if (isPaged()) {
+      var idx = 0;
+      for (var i = 0; i < panes.length; i++) {
+        if (panes[i] === target || panes[i].contains(target)) { idx = i; break; }
+      }
+      if (animating) return;
+      wheelGesture = true;
+      wheelLastAt = performance.now();
+      goToStep(idx, { hash: id });
+      return;
+    }
     var start = window.pageYOffset || root.scrollTop || 0;
     var offset = id === '#top' ? 0 : (nav ? nav.offsetHeight : 0) + 8;
     var top = Math.max(0, target.getBoundingClientRect().top + start - offset);
