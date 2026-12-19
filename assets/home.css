@@ -210,13 +210,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sheet--mini .sheet__name { font-size: 22px; }
 .sheet--mini .sheet__h { font-size: 11px; }
 
-.js .sheet--hero .sheet__block, .js .sheet--hero .sheet__contacts, .js .sheet--hero .sheet__head { opacity: 0; transform: translate3d(0, 18px, 0); }
-.js .hero.is-entering .sheet--hero .sheet__block, .js .hero.is-entering .sheet--hero .sheet__contacts, .js .hero.is-entering .sheet--hero .sheet__head { animation: rise .9s var(--ease-out) forwards; }
-.js .hero.is-entering .sheet--hero .sheet__head { animation-delay: .22s; }
-.js .hero.is-entering .sheet--hero .sheet__contacts { animation-delay: .38s; }
-.js .hero.is-entering .sheet--hero .sheet__block { animation-delay: calc(.46s + var(--i) * .11s); }
+.js .sheet--hero:not(.sheet--hero--b) .sheet__block, .js .sheet--hero:not(.sheet--hero--b) .sheet__contacts, .js .sheet--hero:not(.sheet--hero--b) .sheet__head { opacity: 0; transform: translate3d(0, 18px, 0); }
+.js .hero.is-entering .sheet--hero:not(.sheet--hero--b) .sheet__block, .js .hero.is-entering .sheet--hero:not(.sheet--hero--b) .sheet__contacts, .js .hero.is-entering .sheet--hero:not(.sheet--hero--b) .sheet__head { animation: rise .9s var(--ease-out) forwards; }
+.js .hero.is-entering .sheet--hero:not(.sheet--hero--b) .sheet__head { animation-delay: .22s; }
+.js .hero.is-entering .sheet--hero:not(.sheet--hero--b) .sheet__contacts { animation-delay: .38s; }
+.js .hero.is-entering .sheet--hero:not(.sheet--hero--b) .sheet__block { animation-delay: calc(.46s + var(--i) * .11s); }
 .js .sheet--hero .sheet__seal { opacity: 0; }
-.js .hero.is-entering .sheet--hero .sheet__seal { animation: stamp .7s var(--ease-out) 1.08s forwards; }
 @keyframes rise { to { opacity: 1; transform: none; } }
 @keyframes stamp { 0% { opacity: 0; transform: rotate(7deg) scale(1.9); } 60% { opacity: 1; } 100% { opacity: 1; transform: rotate(7deg) scale(1); } }
 
@@ -1232,6 +1231,71 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .tpl { border-radius: 0; box-shadow: 6px 6px 0 rgba(11, 11, 11, .07); }
 .tpl:hover { border-color: var(--ink); box-shadow: 8px 8px 0 var(--seal); }
+
+/* ---------- 首屏三步成稿：模块落位 → 拖动照片 → 换一套版式 → 盖红章（进入首屏时播一次） ---------- */
+
+.sheet--hero--b { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; opacity: 0; pointer-events: none; }
+.sheet--hero--b .sheet__head { background: var(--ink); border-bottom-color: var(--ink); }
+.sheet--hero--b .sheet__name { padding-left: 21%; color: #fff; }
+.sheet--hero--b .sheet__role { padding-left: 21%; color: #b9b9b9; }
+.sheet--hero--b .sheet__photo { right: auto; left: 0; border-color: #4a4a4a; background: radial-gradient(circle at 50% 36%, #5c5c5c 0 15%, transparent 16%), radial-gradient(ellipse 44% 30% at 50% 98%, #5c5c5c 0 98%, transparent 100%), #2e2e2e; }
+.sheet--hero--b .sheet__h::after { width: 100%; background: var(--ink); }
+.hero__stage::after { content: ""; position: absolute; z-index: 2; top: 0; bottom: 0; left: 0; width: 3px; background: var(--seal); opacity: 0; pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .js .hero.is-entering .sheet--hero:not(.sheet--hero--b) { animation: heroSheetA 5.4s linear both; }
+  .js .hero.is-entering .sheet--hero--b { animation: heroSheetB 5.4s linear both; }
+  .js .hero.is-entering .hero__stage::after { animation: heroSwap .7s var(--ease-out) 3.3s both; }
+  .js .hero.is-entering .sheet--hero:not(.sheet--hero--b) .sheet__photo { animation: heroPhoto 5.4s var(--ease) both; }
+  .js .hero.is-entering .sheet--hero:not(.sheet--hero--b) .sheet__name,
+  .js .hero.is-entering .sheet--hero:not(.sheet--hero--b) .sheet__role { animation: heroHeadShift 5.4s var(--ease) both; }
+  .js .hero.is-entering .sheet--hero--b .sheet__seal { animation: stamp .7s var(--ease-out) 4.3s forwards; }
+}
+@keyframes heroSheetA { 0%, 63% { opacity: 1; } 72%, 100% { opacity: 0; } }
+@keyframes heroSheetB { 0%, 65% { opacity: 0; } 74%, 100% { opacity: 1; } }
+@keyframes heroSwap { 0% { left: 0; opacity: 1; } 78% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+@keyframes heroPhoto {
+  0%, 34% { transform: none; box-shadow: none; border-color: var(--line); }
+  38% { transform: translateY(-4px) scale(1.06); box-shadow: 6px 6px 0 rgba(245, 34, 45, .3); border-color: var(--seal); }
+  52% { transform: translateX(-488%) translateY(-4px) scale(1.06); box-shadow: 6px 6px 0 rgba(245, 34, 45, .3); border-color: var(--seal); }
+  56%, 100% { transform: translateX(-488%); box-shadow: none; border-color: var(--line); }
+}
+@keyframes heroHeadShift { 0%, 36% { padding-left: 0; } 52%, 100% { padding-left: 21%; } }
+
+/* ---------- 切屏换版：红线扫过 + 章节编号翻牌（每次滑入播一次） ---------- */
+
+.index__label { display: inline-block; perspective: 420px; }
+.index__no { display: inline-block; transform-origin: 50% 60%; }
+.pane.is-entering .index__no { animation: idxFlip .55s var(--ease-out) .12s both; }
+@keyframes idxFlip { 0% { opacity: 0; transform: translateY(60%) rotateX(-85deg); } 100% { opacity: 1; transform: none; } }
+
+@media (min-width: 921px) and (min-height: 640px) {
+  .hero.is-entering::after, main > .section.is-entering::after, main > .stats.is-entering::after, main > .outro.is-entering::after {
+    content: ""; position: absolute; z-index: 40; top: 0; bottom: 0; left: 0; width: 2px; pointer-events: none;
+    background: var(--seal); opacity: 0; animation: turnSweep .55s var(--ease-out) both;
+  }
+}
+@keyframes turnSweep { 0% { left: 0; opacity: 1; } 76% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+
+/* ---------- 模板走马灯：悬停减速到停，并显示「模板名 · 适用场景」 ---------- */
+
+.tpl__cap { position: absolute; left: 18px; right: 18px; bottom: 16px; font: 700 10px/1.5 var(--mono); letter-spacing: .08em; color: var(--ink); opacity: 0; transform: translateY(6px); transition: opacity .3s var(--ease), transform .45s var(--ease-out); }
+.tpl__cap::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; vertical-align: middle; background: var(--seal); }
+.tpl:hover .tpl__cap { opacity: 1; transform: none; }
+html.has-waapi .marquee:hover .marquee__track { animation-play-state: running; }
+
+/* ---------- 结尾：推入一张空白 A4 并盖下红章（进入结尾屏时播一次） ---------- */
+
+.outro > .outro__proof { position: absolute; right: 6%; top: 50%; width: 96px; aspect-ratio: 210 / 297; margin-top: -68px; background: #fff; border: 1px solid #2a2a2a; transform: rotate(6deg); }
+.outro__proof i { position: absolute; left: 14%; right: 14%; height: 4px; background: #e4e4e4; }
+.outro__proof i:nth-child(1) { top: 16%; right: 46%; height: 6px; background: var(--ink); }
+.outro__proof i:nth-child(2) { top: 34%; }
+.outro__proof i:nth-child(3) { top: 44%; right: 34%; }
+.outro__proof b { position: absolute; right: 12%; bottom: 10%; display: grid; place-items: center; width: 26px; height: 26px; background: var(--seal); color: #fff; font: 700 7px/1 var(--serif); letter-spacing: .06em; transform: rotate(7deg); }
+.pane.is-entering .outro__proof { animation: proofIn 1s var(--ease-out) .3s both; }
+.pane.is-entering .outro__proof b { animation: stamp .6s var(--ease-out) 1.3s both; }
+@keyframes proofIn { 0% { opacity: 0; transform: translateY(64px) rotate(12deg); } 100% { opacity: 1; transform: rotate(6deg); } }
+@media (max-width: 920px) { .outro > .outro__proof { display: none; } }
 
 /* ---------- 窄屏收拢 ---------- */
 

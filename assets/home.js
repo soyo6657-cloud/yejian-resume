@@ -795,6 +795,31 @@
     }
   })();
 
+  /* ---------- 模板走马灯：悬停时平滑减速到停，移开后恢复原速 ---------- */
+
+  var marquees = toArray(document.querySelectorAll('.marquee'));
+  if (!reduce && marquees.length && typeof Element.prototype.getAnimations === 'function') {
+    root.classList.add('has-waapi');
+    marquees.forEach(function (m) {
+      var track = m.querySelector('.marquee__track');
+      if (!track) return;
+      var rate = 1, target = 1, raf = 0;
+      var apply = function () {
+        var anims = track.getAnimations ? track.getAnimations() : [];
+        for (var i = 0; i < anims.length; i++) anims[i].playbackRate = rate;
+      };
+      var tick = function () {
+        rate += (target - rate) * 0.16;
+        if (Math.abs(target - rate) < 0.01) { rate = target; apply(); raf = 0; return; }
+        apply();
+        raf = requestAnimationFrame(tick);
+      };
+      var go = function (t) { target = t; if (!raf) raf = requestAnimationFrame(tick); };
+      m.addEventListener('pointerenter', function () { go(0); });
+      m.addEventListener('pointerleave', function () { go(1); });
+    });
+  }
+
   /* ---------- 复制 Skill 地址 ---------- */
 
   var copyBtn = document.getElementById('copy-skill');
