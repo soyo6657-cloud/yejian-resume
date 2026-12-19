@@ -54,13 +54,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
   position: fixed; inset: 0 0 auto; z-index: 50;
   display: flex; align-items: center; gap: 40px;
   height: var(--nav-h); padding: 0 48px;
-  background: rgba(255, 255, 255, .78);
-  -webkit-backdrop-filter: saturate(180%) blur(16px);
-  backdrop-filter: saturate(180%) blur(16px);
+  background: rgba(255, 255, 255, .34);
+  -webkit-backdrop-filter: saturate(170%) blur(20px);
+  backdrop-filter: saturate(170%) blur(20px);
   border-bottom: 1px solid transparent;
   transition: border-color .4s var(--ease), background .4s var(--ease);
 }
-.nav.is-scrolled { border-bottom-color: var(--line); background: rgba(255, 255, 255, .9); }
+.nav.is-scrolled { border-bottom-color: var(--line); background: rgba(255, 255, 255, .42); }
 .nav__brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
 .nav__brand strong { font: 700 19px/1 var(--serif); letter-spacing: .12em; }
 .nav__brand small { color: var(--mute-2); font-size: 12px; letter-spacing: .08em; }
