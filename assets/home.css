@@ -404,7 +404,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- 模板走马灯 ---------- */
 
 .marquees { display: flex; flex-direction: column; gap: 14px; }
-.marquee { position: relative; overflow: hidden; padding: 8px 0 26px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.marquee { position: relative; overflow: hidden; padding: 14px 0 26px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
 .marquees .marquee:last-child { padding-bottom: 40px; }
 .marquee__track { display: flex; gap: 28px; width: max-content; animation: marquee 54s linear infinite; }
 .marquee--alt .marquee__track { animation-direction: reverse; animation-duration: 62s; }
@@ -786,9 +786,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .code code { font-size: clamp(10.5px, 1.4vh, 13px); line-height: 1.7; }
 
   /* 模板：双排反向走马灯，铺满整屏 */
-  .marquees { gap: clamp(6px, 1.2vh, 14px); }
-  .marquee { padding: clamp(2px, .6vh, 6px) 0 0; }
-  .marquees .marquee:last-child { padding-bottom: 0; }
+.marquees { gap: 0; }
+.marquee { padding: 8px 0 8px; }
+.marquees .marquee:last-child { padding-bottom: 8px; }
   .marquee__track { gap: clamp(18px, 2vw, 26px); }
   .tpl { width: 190px; height: 268px; zoom: .78; }
   #templates .center { margin-top: clamp(4px, 1.2vh, 14px); }
@@ -1244,6 +1244,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tpl__cap { position: absolute; left: 18px; right: 18px; bottom: 18px; font: 700 10px/1.5 var(--mono); letter-spacing: .08em; color: var(--ink); opacity: 0; transform: translateY(6px); transition: opacity .3s var(--ease), transform .45s var(--ease-out); }
 .tpl__cap::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; vertical-align: middle; background: var(--seal); }
 .tpl:hover .tpl__cap { opacity: 1; transform: none; }
+.marquee:hover { z-index: 3; }
+.tpl:hover { z-index: 2; }
 .marquee:hover .tpl { opacity: .3; }
 .marquee:hover .tpl:hover { opacity: 1; }
 html.has-waapi .marquee:hover .marquee__track { animation-play-state: running; }
