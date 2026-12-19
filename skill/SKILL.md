@@ -154,14 +154,14 @@ description: 用「页见」在线简历编排工坊制作、导入、修改、�
 
 - 页面用户操作：点顶栏「导入」（支持 `.pdf`、`.txt`、`.md`、`.json`），或把文件直接拖到预览区；会新增一份简历，不覆盖已有内容。
 - Agent 调用：`Qingjian.importText(text, 名称?)`（同步）、`await Qingjian.importPdf(data, 名称?)`（`data` 可为 `ArrayBuffer` / `Uint8Array` / base64 字符串）。
-- **导入 PDF 后同时拥有两种编辑模式**（`Qingjian.setMode("canvas" | "blocks")` 或页面顶部切换）：
+- **导入 PDF 后同时拥有两种编辑模式**（`Qingjian.setMode("canvas" | "blocks")` 或页面顶部切换），并自动为这份简历生成一份「原简历模板」（`style.template = "origin"`，随简历保存、刷新和撤销都不丢）：
   - `canvas`「原版还原」：默认模式，按 PDF 原版式逐元素编辑（拖动、双击改字、精调坐标/颜色）。
-  - `blocks`「模块编辑」：导入时已从同一份 PDF 自动识别出语义模块（基本信息、教育背景、实习经历、项目经历、校园经历、技能证书、荣誉奖项、自我评价等）；切到该模式后可像原生简历一样拖动模块排序、编辑条目、切换 29 套模板。**调用 `applyTemplate(id)` / `setStyle({...})` / 修改模块或条目内容时，如果当前是原版还原，会自动切到模块编辑**（内容保持识别结果不变，仅模板变化）；`setMode("canvas")` 可随时切回原版还原。`getState()` 会返回 `mode`、`hasCanvas`、`canvasElements`、`modules`。
+  - `blocks`「模块编辑」：导入时已从同一份 PDF 自动识别出语义模块（基本信息、教育背景、实习经历、项目经历、校园经历、技能证书、荣誉奖项、自我评价等），并按原版式把它们排成可套用的「原简历模板」——识别单栏 / 左右双栏（侧栏位置、宽度、侧栏底色）/ 时间线、页眉样式（分栏 / 居中 / 横幅）、标题样式（通栏色带 / 下划线 / 极简）、字体、主题色、正文色、字号、行距、左右与上下边距、证件照（自动带入基本信息模块）、各模块的分区（主栏 / 侧栏）与顺序。切到该模式后先按原模板呈现，可像原生简历一样拖动模块排序、编辑条目、切换 29 套模板；换模板后随时可以 `applyTemplate("origin")`（或在样式页点「原简历模板」/「切回原简历模板」）切回原版式。**调用 `applyTemplate(id)` / `setStyle({...})` / 修改模块或条目内容时，如果当前是原版还原，会自动切到模块编辑**（内容保持识别结果不变，仅模板或样式变化）；`setMode("canvas")` 可随时切回原版还原。`getState()` 返回 `mode`、`hasCanvas`、`canvasElements`、`modules`、`hasOrigin`、`originName`、`originDesc`；`getTemplates()` 在导入简历下会在首位多出 `{ id: "origin", origin: true }`。
 - 自动识别内容：
   - 文本层：解析 PDF 内容流与 ToUnicode CMap（支持中文 Identity-H 字体），按坐标分行、分栏。
   - 版式：单栏 / 左右双栏（自动判断哪侧是窄侧栏）/ 时间线（日期在左）；姓名居中时自动设 `headerStyle: "center"`。
   - 字段：姓名、求职意向、电话、邮箱、城市、微信、GitHub、网址、出生年月、政治面貌、学历；教育、实习/工作、项目、校园经历、技能、奖项、自我评价，以及未识别标题归属的自定义模块。
-  - 扫描件/图片 PDF 无文字层会返回错误提示；加密 PDF 会提示先解除保护。照片无法从 PDF 提取，需提醒用户手动上传。
+  - 扫描件/图片 PDF 无文字层会返回错误提示；加密 PDF 会提示先解除保护。PDF 里的证件照会自动带入模块化的基本信息模块；没有可提取照片时再提醒用户手动上传。
 
 ## 四、在浏览器里编辑（推荐工作流）
 
@@ -199,11 +199,11 @@ Qingjian.setFree("internship", { x: 0, y: 190, w: 640 });
 - 读取：`getResume()`、`getFriendly()`、`exportJSON()`、`toFriendlyJSON()`、`listResumes()`、`getTemplates()`、`getSchema()`、`getSpec()`、`getState()`、`getSkillUrl()`、`shareLink(resume?)`
 - 校验：`validate(json)` → `{ ok, resume, friendly, warnings }`（只校验，不改页面）
 - 整体：`setResume(json)`、`importJSON(text)`、`patch({ name?, style?, blocks?, order? })`、`newResume(name)`、`switchResume(id)`、`deleteResume(id)`
-- 样式：`setStyle({...})`、`applyTemplate(id)`
+- 样式：`setStyle({...})`、`applyTemplate(id)`（id 可为站内模板，或 `"origin"` 切回 PDF 导入时识别的原简历模板；`getTemplates()` 在导入简历下会多出 `{ id: "origin", origin: true }`）
 - 模块：`setBlock(typeOrId, block)`、`addBlock(type, block?)`、`removeBlock(typeOrId)`、`moveBlock(typeOrId, zone, index?)`
 - 条目：`addEntry(typeOrId, entry, index?)`、`setEntry(typeOrId, index, entry)`、`removeEntry(typeOrId, index)`、`moveEntry(typeOrId, index, toTypeOrId, toIndex?)`
 - 自由拖拽：`convertToFree()`、`setFree(typeOrId, {x, y, w} | null)`、`autoArrange()`、`undo()`、`redo()`
-- 模式切换：`setMode("canvas" | "blocks")`（PDF 导入简历：原版还原 ⇄ 模块编辑）
+- 模式切换：`setMode("canvas" | "blocks")`（PDF 导入简历：原版还原 ⇄ 模块编辑；模块编辑默认按原简历模板呈现）
 - 导入与批量：`importText(text, name?)`、`importPdf(data, name?)`（Promise）、`applyOps(ops)`、`openTab("content" | "style" | "check" | "guide" | "agent")`
 - 版本存档：`getHistory()`（最近版本列表，最多 5 份）、`saveVersion(label?)` 立即存一版、`restoreVersion(id)` 恢复旧版本、`clearHistory()` 清空记录；点预览区顶部自动保存状态可打开修改时间线。存档在 `localStorage` 的 `qingjian.history.v1`，超出 5 份时覆盖最早一版。
 - 事件：`on("change", fn)`、`off("change", fn)`

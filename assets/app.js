@@ -196,12 +196,12 @@
     measure: [0, 48, 1]
   };
   const STYLE_OPTIONS = {
-    template: ['classic', 'compact', 'twocol', 'serif', 'banner', 'minimal', 'editorial', 'fresh', 'business', 'academic', 'creative', 'timeline', 'cards', 'ivy', 'ats', 'tech', 'bank', 'pm', 'campus', 'gov', 'bold', 'dark', 'gutter', 'restrained', 'primary', 'grayblock', 'grain', 'sketch', 'keyword', ''],
+    template: ['classic', 'compact', 'twocol', 'serif', 'banner', 'minimal', 'editorial', 'fresh', 'business', 'academic', 'creative', 'timeline', 'cards', 'ivy', 'ats', 'tech', 'bank', 'pm', 'campus', 'gov', 'bold', 'dark', 'gutter', 'restrained', 'primary', 'grayblock', 'grain', 'sketch', 'keyword', 'origin', ''],
     layout: ['one', 'two', 'timeline', 'grid', 'free'],
     timelineSort: ['date', 'manual'],
     sidePos: ['left', 'right', 'top'],
     headerStyle: ['plain', 'split', 'center', 'banner', 'tint', 'rule', 'leftbar'],
-    titleStyle: ['line', 'bar', 'box', 'tint', 'center', 'number', 'plain', 'caps', 'shade', 'dot', 'gutter'],
+    titleStyle: ['line', 'bar', 'box', 'band', 'tint', 'center', 'number', 'plain', 'caps', 'shade', 'dot', 'gutter'],
     entryStyle: ['plain', 'row', 'card', 'timeline'],
     bullet: ['disc', 'dash', 'square', 'check', 'chevron', 'none'],
     font: ['sans', 'serif', 'kai'],
@@ -220,7 +220,7 @@
   const rangeText = (k, v, unit) => (RANGE_FMT[k] ? RANGE_FMT[k](v) : v + (unit || ''));
   const COLOR_KEYS = ['accent', 'ink', 'paperColor'];
   const MAX_CSS = 6000;
-  const TITLE_LABEL = { line: '下划线', bar: '色条', box: '色块', tint: '色带', center: '居中', number: '编号', plain: '极简', caps: '小标题', shade: '浅灰底', dot: '圆点', gutter: '左栏标题' };
+  const TITLE_LABEL = { line: '下划线', bar: '色条', box: '色块', band: '通栏色带', tint: '色带', center: '居中', number: '编号', plain: '极简', caps: '小标题', shade: '浅灰底', dot: '圆点', gutter: '左栏标题' };
   const HEADER_LABEL = { plain: '常规', split: '分栏', center: '居中', banner: '横幅', tint: '浅底', rule: '下划线', leftbar: '左侧色条' };
   const BLOCK_TITLE_STYLES = ['inherit'].concat(Object.keys(TITLE_LABEL));
   const LAYOUT_HINT = {
@@ -750,6 +750,8 @@
     r.blocks = blocksFromInternal(o.blocks, []);
     const cv = sanitizeCanvas(o.canvas);
     if (cv) r.canvas = cv;
+    const og = sanitizeOrigin(o.origin);
+    if (og) r.origin = og;
     return r;
   }
 
@@ -772,6 +774,7 @@
     });
     if (custom.length) out.blocks.custom = custom;
     if (r.canvas && r.canvas.elements && r.canvas.elements.length) out.canvas = { on: r.canvas.on !== false, elements: clone(r.canvas.elements) };
+    if (r.origin && r.origin.style) out.origin = { name: r.origin.name, desc: r.origin.desc, style: clone(r.origin.style) };
     return out;
   }
 
@@ -782,9 +785,14 @@
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('简历数据必须是对象');
     const warnings = [];
     const r = blankResume(txt(input.name) || 'AI 生成的简历');
+    if (input.origin && typeof input.origin === 'object') {
+      const og = sanitizeOrigin(input.origin);
+      if (og) r.origin = og;
+    }
     if (input.style && typeof input.style === 'object') {
       r.style = styleWithDefaults(sanitizeStyle(input.style));
-      if (txt(input.style.template) && !TEMPLATES.some((t) => t.id === input.style.template)) warnings.push('未知模板：' + input.style.template + '，已使用默认样式');
+      const tplId = txt(input.style.template);
+      if (tplId && !TEMPLATES.some((t) => t.id === tplId) && !(tplId === ORIGIN_ID && r.origin)) warnings.push('未知模板：' + tplId + '，已使用默认样式');
     }
     const blocksIn = input.blocks;
     if (Array.isArray(blocksIn)) {
@@ -1556,15 +1564,25 @@
     const subnav = '<div class="subnav" role="tablist" aria-label="样式分类">' +
       [['layout', '版型'], ['element', '元素排布']].map((o) => '<button type="button" class="subnav__btn' + (sp === o[0] ? ' is-on' : '') + '" role="tab" aria-selected="' + (sp === o[0] ? 'true' : 'false') + '" data-sp="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
 
+    const og = originOf(current());
+    const ogStyle = og ? styleWithDefaults(Object.assign({}, og.style, { template: ORIGIN_ID })) : null;
+    const tplCat = ui.tplCat || 'all';
+    const showOg = !!og && (tplCat === 'all' || structureOf(ogStyle).cat === tplCat);
+    const ogCard = showOg
+      ? '<button type="button" class="tpl tpl--origin' + (s.template === ORIGIN_ID ? ' is-on' : '') + '" data-tpl="origin" title="导入时识别出的原版式，随时可以切回来">' + thumbHtml(ogStyle) + '<strong>' + esc(og.name) + '</strong><small>' + esc(og.desc) + '</small></button>'
+      : '';
+    const ogNote = og && s.template !== ORIGIN_ID
+      ? '<p class="tpl-origin-note">已保留导入时的原版式（' + esc(og.desc) + '）。<button type="button" data-tpl="origin">切回原简历模板</button></p>'
+      : '';
     const tplGroup = '<div class="group"><h3>模板</h3>' +
       '<div class="tpl-cats" role="tablist" aria-label="按结构筛选模板">' + TPL_CATS.map((c) => {
-        const n = TEMPLATES.filter((t) => c[0] === 'all' || structureOf(templateStyle(t)).cat === c[0]).length;
-        const on = (ui.tplCat || 'all') === c[0];
+        const n = TEMPLATES.filter((t) => c[0] === 'all' || structureOf(templateStyle(t)).cat === c[0]).length + (og && (c[0] === 'all' || structureOf(ogStyle).cat === c[0]) ? 1 : 0);
+        const on = tplCat === c[0];
         return '<button type="button" class="tpl-cat' + (on ? ' is-on' : '') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-tpl-cat="' + c[0] + '">' + c[1] + '<i>' + n + '</i></button>';
-      }).join('') + '</div>' +
-      '<div class="tpl-grid">' +
-      TEMPLATES.filter((t) => (ui.tplCat || 'all') === 'all' || structureOf(templateStyle(t)).cat === ui.tplCat).map((t) => '<button type="button" class="tpl' + (s.template === t.id ? ' is-on' : '') + '" data-tpl="' + t.id + '">' + thumbHtml(templateStyle(t)) + '<strong>' + t.name + '</strong><small>' + t.desc + '</small></button>').join('') +
-      '</div></div>';
+      }).join('') + '</div>' + ogNote +
+      '<div class="tpl-grid">' + ogCard +
+      TEMPLATES.filter((t) => tplCat === 'all' || structureOf(templateStyle(t)).cat === tplCat).map((t) => '<button type="button" class="tpl' + (s.template === t.id ? ' is-on' : '') + '" data-tpl="' + t.id + '">' + thumbHtml(templateStyle(t)) + '<strong>' + t.name + '</strong><small>' + t.desc + '</small></button>').join('') +
+      '</div>' + '</div>';
 
     const layoutGroup = '<div class="group"><h3>版式</h3><div class="fields">' +
       seg('layout', '版式', [['one', '单栏'], ['two', '双栏'], ['timeline', '时间线'], ['grid', '卡片网格'], ['free', '自由拖拽']]) +
@@ -1628,8 +1646,11 @@
       '</div></div>';
 
     const modsForStyle = moduleTitles(current());
+    const ogForNote = originOf(current());
     const modeNote = canvasOn()
-      ? '<div class="style-mode-note">当前是<b>原版还原</b>（' + current().canvas.elements.length + ' 个元素）。改版式、模板或颜色会自动切到<b>模块编辑</b>，把识别出的 ' + modsForStyle.length + ' 个模块套用新样式，内容保持不变。<br><button type="button" class="btn btn--sm btn--primary" data-style-to-blocks="1">切到模块编辑</button></div>'
+      ? '<div class="style-mode-note">当前是<b>原版还原</b>（' + current().canvas.elements.length + ' 个元素）。' +
+        (ogForNote ? '已按导入版式识别出<b>「' + esc(ogForNote.name) + '」</b>（' + esc(ogForNote.desc) + '），切到模块编辑会先按它呈现，之后换任何模板都能随时切回。' : '改版式、模板或颜色会自动切到<b>模块编辑</b>，把识别出的 ' + modsForStyle.length + ' 个模块套用新样式，内容保持不变。') +
+        '<br><button type="button" class="btn btn--sm btn--primary" data-style-to-blocks="1">切到模块编辑</button></div>'
       : '';
     paneStyle.innerHTML = modeNote + subnav + (sp === 'layout'
       ? tplGroup + layoutGroup + typeGroup + texGroup + spaceGroup + cssGroup
@@ -2099,6 +2120,255 @@
     });
   }
 
+  /* ---------- 原简历模板（origin）：把 PDF 导入的版式识别成一套可套用的样式 ---------- */
+
+  const ORIGIN_ID = 'origin';
+  const ORIGIN_NAME = '原简历模板';
+
+  function sanitizeOrigin(o) {
+    if (!o || typeof o !== 'object') return null;
+    const st = sanitizeStyle(o.style || {});
+    return {
+      name: txt(o.name).slice(0, 16) || ORIGIN_NAME,
+      desc: txt(o.desc).slice(0, 48) || '按导入 PDF 识别的原版式',
+      style: styleWithDefaults(Object.assign({}, st, { template: ORIGIN_ID }))
+    };
+  }
+
+  function originOf(r) {
+    r = r || current();
+    return r && r.origin && r.origin.style ? r.origin : null;
+  }
+
+  /* 模板样式解析：站内模板 + 当前简历的「原简历模板」 */
+  function templateStyleFor(id, r) {
+    r = r || current();
+    if (id === ORIGIN_ID) {
+      const o = originOf(r);
+      return o ? styleWithDefaults(Object.assign({}, o.style, { template: ORIGIN_ID })) : null;
+    }
+    const t = TEMPLATES.find((x) => x.id === id);
+    return t ? templateStyle(t) : null;
+  }
+
+  /* 从画布元素与解析结果推断原简历的版式，转成站点样式字段：
+   * 版式（单栏 / 双栏 + 侧栏位置与宽度 / 时间线）、页眉、标题（通栏色带 / 下划线 / 极简）、字体、主题色、正文色、
+   * 字号、行距、姓名倍率、边距、照片尺寸、侧栏底色；识别不到的字段回退到默认值。 */
+  function inferOriginTemplate(r, elements, parsed) {
+    const els = (Array.isArray(elements) ? elements : []).filter(Boolean);
+    const texts = els.filter((e) => e.type === 'text' && txt(e.text));
+    const pageW = 794;
+    const pageH = 1123;
+    const st = (r && r.style) || {};
+    const det = (parsed && parsed.detection) || null;
+    const topKey = (o) => Object.keys(o).sort((a, b) => o[b] - o[a])[0];
+    const sat = (hex) => { const c = hexRgb(hex); return Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]); };
+    const weightOf = (t) => Math.min(24, Math.max(1, txt(t).length));
+
+    // 正文尺寸：按文字长度加权的众数（四舍五入到 1px，避免 14.3 这类小数抬高字号）
+    const sizeW = {};
+    texts.forEach((e) => {
+      const k = Math.round((Number(e.size) || 0));
+      if (k < 8) return;
+      sizeW[k] = (sizeW[k] || 0) + weightOf(e.text);
+    });
+    const bodySize = Number(topKey(sizeW)) || 14;
+    const fontSize = Math.round(Math.min(16, Math.max(12, bodySize)));
+    const isBody = (e) => Math.abs((Number(e.size) || 0) - bodySize) <= 1.6;
+
+    // 纸张底色：覆盖整页的大矩形
+    let paperColor = '#ffffff';
+    els.forEach((e) => {
+      if (e.type === 'rect' && e.fill && e.w >= pageW * 0.8 && e.h >= pageH * 0.55) paperColor = e.fill;
+    });
+    const darkPaper = isDarkHex(paperColor);
+
+    // 正文颜色：正文尺寸里出现最多的深色（深色纸取浅色）
+    const inkW = {};
+    texts.forEach((e) => {
+      if (!isBody(e) || !e.color) return;
+      if (darkPaper ? isDarkHex(e.color) : !isDarkHex(e.color)) return;
+      inkW[e.color] = (inkW[e.color] || 0) + weightOf(e.text);
+    });
+    const ink = topKey(inkW) || (darkPaper ? '#f3f4f6' : '#222222');
+
+    // 主题色：高饱和度的文字 / 色块，按文字长度与色块面积加权
+    const accW = {};
+    const addAcc = (hex, w) => {
+      if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return;
+      const c = hex.toLowerCase();
+      if (c === paperColor || sat(c) < 28) return;
+      accW[c] = (accW[c] || 0) + w;
+    };
+    texts.forEach((e) => { if (e.color && sat(e.color) >= 28) addAcc(e.color, weightOf(e.text) * 0.6); });
+    els.forEach((e) => {
+      if (e.type === 'rect') {
+        const area = Math.max(0, e.w) * Math.max(0, e.h);
+        if (area >= 900 && area < pageW * pageH * 0.55) addAcc(e.fill, Math.sqrt(area) / 22);
+      } else if (e.type === 'path') addAcc(e.fill, 0.2);
+    });
+    const accent = topKey(accW) || ink;
+
+    // 字体：正文里衬线占比过半即宋体
+    const bodyTexts = texts.filter(isBody);
+    const serifN = bodyTexts.filter((e) => e.serif).length;
+    const font = bodyTexts.length && serifN / bodyTexts.length > 0.5 ? 'serif' : 'sans';
+
+    // 边距：内容元素（忽略整页底色）的最小 x / y，落到 2px 栅格
+    const pageBg = (e) => e.type === 'rect' && e.w >= pageW * 0.88 && e.h >= pageH * 0.5;
+    const contentEls = els.filter((e) => !pageBg(e));
+    const grid2 = (v) => Math.round(v / 2) * 2;
+    const minX = contentEls.length ? Math.min.apply(null, contentEls.map((e) => Number(e.x) || 0)) : 44;
+    const minY = contentEls.length ? Math.min.apply(null, contentEls.map((e) => Number(e.y) || 0)) : 44;
+    const marginX = Math.min(64, Math.max(28, grid2(minX)));
+    const marginY = Math.min(64, Math.max(24, grid2(minY)));
+
+    // 姓名倍率
+    const bigSize = texts.reduce((m, e) => Math.max(m, Number(e.size) || 0), 0);
+    const nameScale = Math.min(2.4, Math.max(1.4, Math.round((Math.max(bigSize, bodySize * 1.4) / bodySize) * 10) / 10));
+
+    // 行距：同一左边、相邻两行的间距 / 字号，取中位数
+    const rows = bodyTexts.slice().sort((a, b) => ((Number(a.x) || 0) - (Number(b.x) || 0)) || ((Number(a.y) || 0) - (Number(b.y) || 0)));
+    const ratios = [];
+    for (let i = 1; i < rows.length; i++) {
+      const p = rows[i - 1], q = rows[i];
+      if (Math.abs((Number(p.x) || 0) - (Number(q.x) || 0)) > 6) continue;
+      const dy = (Number(q.y) || 0) - (Number(p.y) || 0);
+      const ratio = dy / Math.max(8, bodySize);
+      if (ratio >= 1.15 && ratio <= 2.3) ratios.push(ratio);
+    }
+    ratios.sort((a, b) => a - b);
+    const lhRaw = ratios.length ? ratios[Math.floor(ratios.length / 2)] : 1.6;
+    const lineHeight = Math.min(1.9, Math.max(1.35, Math.round(lhRaw * 20) / 20));
+
+    // 页眉样式：居中 → 居中；顶部有通栏深色带 → 横幅；右上有照片 → 分栏
+    let headerStyle = 'plain';
+    if (det && det.headerStyle === 'center') headerStyle = 'center';
+    else {
+      const topBand = els.some((e) => e.type === 'rect' && !pageBg(e) && e.fill && (Number(e.y) || 0) <= 60 && e.w >= pageW * 0.55 && e.h >= 18 && e.h <= 180);
+      const photo = els.some((e) => e.type === 'image' && (Number(e.y) || 0) <= pageH * 0.24 && ((Number(e.x) || 0) + (Number(e.w) || 0)) >= pageW * 0.6);
+      if (topBand) headerStyle = 'banner';
+      else if (photo) headerStyle = 'split';
+    }
+
+    // 标题样式：多处通栏色带 → 通栏色带；多处细下划线 → 下划线；否则极简
+    const bands = els.filter((e) => e.type === 'rect' && !pageBg(e) && e.fill && e.w >= pageW * 0.42 && e.h >= 16 && e.h <= 64);
+    const rules = els.filter((e) => e.type === 'rect' && e.fill && e.h > 0 && e.h <= 4 && e.w >= 24 && e.w <= pageW * 0.42);
+    const titleStyle = bands.length >= 2 ? 'band' : (rules.length >= 2 ? 'line' : 'plain');
+
+    // 版式：优先解析结果，其次沿用当前样式
+    let layout = 'one', sidePos = 'left', sideWidth = 32;
+    if (det && det.layout === 'two') {
+      layout = 'two';
+      sidePos = det.columns && det.columns.side === 'right' ? 'right' : 'left';
+      const pw = (det.pages && det.pages[0] && Number(det.pages[0].width)) || 595;
+      const split = (det.columns && Number(det.columns.split)) || pw * 0.32;
+      sideWidth = Math.min(42, Math.max(24, Math.round(split / pw * 100)));
+    } else if (st.layout === 'two') {
+      layout = 'two';
+      sidePos = st.sidePos === 'right' ? 'right' : 'left';
+      sideWidth = Math.min(42, Math.max(24, Math.round(Number(st.sideWidth) || 32)));
+    } else if ((det && det.layout === 'timeline') || st.layout === 'timeline') {
+      layout = 'timeline';
+    }
+
+    // 照片
+    const img = els.filter((e) => e.type === 'image' && (Number(e.y) || 0) <= pageH * 0.4).sort((a, b) => b.w - a.w)[0];
+    const photoSize = img ? Math.min(130, Math.max(70, Math.round((Number(img.w) || 85) / 5) * 5)) : 90;
+    const photoShape = !img ? 'none' : (Math.abs(img.w - img.h) <= Math.max(img.w, img.h) * 0.12 ? 'round' : 'square');
+
+    // 侧栏底色：双栏且侧栏一侧有一整块底色 → 侧栏色块
+    const decos = [];
+    if (layout === 'two' && sidePos !== 'top') {
+      const bg = els.filter((e) => e.type === 'rect' && e.fill && e.fill !== paperColor && e.h >= pageH * 0.35 && e.w >= pageW * 0.16 && e.w <= pageW * 0.45 && ((sidePos === 'left' && (Number(e.x) || 0) <= 40) || (sidePos === 'right' && ((Number(e.x) || 0) + e.w) >= pageW - 40)))[0];
+      if (bg) decos.push(sanitizeDeco({ kind: 'side', color: bg.fill, alpha: 100, radius: 0 }));
+    }
+
+    const style = styleWithDefaults(sanitizeStyle({
+      template: ORIGIN_ID,
+      layout: layout,
+      sidePos: sidePos,
+      sideWidth: sideWidth,
+      headerStyle: headerStyle,
+      titleStyle: titleStyle,
+      titleScale: 1,
+      font: font,
+      accent: accent,
+      ink: ink,
+      paperColor: paperColor,
+      fontSize: fontSize,
+      lineHeight: lineHeight,
+      nameScale: nameScale,
+      marginX: marginX,
+      marginY: marginY,
+      photoShape: photoShape,
+      photoSize: photoSize,
+      decos: decos
+    }));
+    const headText = { plain: '常规页眉', split: '分栏页眉', center: '居中页眉', banner: '横幅页眉', tint: '浅底页眉', rule: '下划线页眉', leftbar: '左条页眉' }[style.headerStyle] || '常规页眉';
+    const titleText = { band: '通栏色带标题', line: '下划线标题', bar: '色条标题', box: '色块标题', tint: '浅底色带', plain: '极简标题', caps: '小标题', shade: '浅灰底', center: '居中标题', number: '编号标题', dot: '圆点标题', gutter: '左栏标题' }[style.titleStyle] || '极简标题';
+    const bits = [structureOf(style).label + (style.layout === 'two' && style.sidePos !== 'top' ? (style.sidePos === 'right' ? '·右侧栏' : '·左侧栏') : ''), headText, titleText];
+    if (style.font === 'serif') bits.push('宋体');
+    bits.push(style.accent.toUpperCase());
+    return { name: ORIGIN_NAME, desc: bits.join(' · ').slice(0, 48), style: style };
+  }
+
+  /* 按画布文字的位置，把语义模块的分区（主栏 / 侧栏）与顺序对齐回原文 */
+  function applyOriginLayout(r, elements) {
+    if (!r || !Array.isArray(r.blocks)) return;
+    const els = (Array.isArray(elements) ? elements : []).filter((e) => e && e.type === 'text' && txt(e.text));
+    if (!els.length) return;
+    const norm = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
+    const pool = els.map((e) => ({ x: Number(e.x) || 0, y: Number(e.y) || 0, t: norm(e.text) })).filter((p) => p.t.length >= 3);
+    if (!pool.length) return;
+    const geo = {};
+    r.blocks.forEach((b) => {
+      if (b.type === 'profile') return;
+      const t = TYPES[b.type];
+      const sn = [];
+      (b.entries || []).forEach((en) => {
+        t.fields.forEach((f) => {
+          if (f.type === 'photo') return;
+          txt(en[f.k]).split(/\n+/).forEach((seg) => {
+            const s = norm(seg).replace(/^[•·\-–—*]+/, '');
+            if (s.length >= 3) sn.push(s);
+          });
+        });
+      });
+      if (!sn.length) return;
+      const hits = [];
+      pool.forEach((p) => {
+        if (sn.some((s) => p.t.indexOf(s) >= 0 || (s.length >= 6 && s.indexOf(p.t) >= 0 && p.t.length >= 4))) hits.push(p);
+      });
+      if (!hits.length) return;
+      const ys = hits.map((h) => h.y).sort((a, b) => a - b);
+      const xs = hits.map((h) => h.x).sort((a, b) => a - b);
+      geo[b.id] = { y: ys[0], x: xs[Math.floor(xs.length / 2)] };
+    });
+    const s = r.style || {};
+    if (s.layout === 'two') {
+      const splitPx = 794 * (Number(s.sideWidth) || 32) / 100;
+      const sideLeft = s.sidePos !== 'right';
+      r.blocks.forEach((b) => {
+        if (b.type === 'profile') { b.zone = 'header'; return; }
+        const g = geo[b.id];
+        if (!g) return;
+        b.zone = (sideLeft ? g.x < splitPx : g.x >= splitPx) ? 'side' : 'main';
+      });
+    } else if (s.layout === 'one' || s.layout === 'timeline') {
+      r.blocks.forEach((b) => { if (b.type !== 'profile') b.zone = 'main'; });
+    }
+    // 稳定重排：只对测到位置的模块按 y 排序，其余留在原位
+    const slots = r.blocks.map((b, i) => ({ b: b, i: i }));
+    const idxs = [];
+    slots.forEach((x, i) => { if (geo[x.b.id]) idxs.push(i); });
+    if (idxs.length < 2) return;
+    const matched = idxs.map((i) => slots[i]).sort((a, b) => (geo[a.b.id].y - geo[b.b.id].y) || (a.i - b.i));
+    const out = slots.slice();
+    idxs.forEach((slot, k) => { out[slot] = matched[k]; });
+    r.blocks = out.map((x) => x.b);
+  }
+
   /* 旧版「只有画布没有模块」的简历：用画布里的文字按行重排，临时重建语义模块 */
   function blocksFromCanvasText(r) {
     const texts = ((r.canvas && r.canvas.elements) || []).filter((e) => e.type === 'text' && txt(e.text));
@@ -2135,12 +2405,36 @@
     } catch (e) { return null; }
   }
 
+  /* 画布里有证件照、语义模块里没有时，把照片带进基本信息模块，模块化后仍保留照片 */
+  function adoptCanvasPhoto(r, elements) {
+    if (!r || !r.origin || !r.origin.style || r.origin.style.photoShape === 'none') return;
+    const pb = r.blocks.find((b) => b.type === 'profile');
+    if (!pb || !pb.entries[0] || txt(pb.entries[0].photo)) return;
+    const img = (elements || []).filter((e) => e && e.type === 'image' && /^data:image\//.test(e.src || '') && (Number(e.y) || 0) <= 1123 * 0.35 && e.w >= 40 && e.h >= 40).sort((a, b) => (b.w * b.h) - (a.w * a.h))[0];
+    if (!img) return;
+    pb.entries[0].photo = img.src;
+  }
+
+  /* 导入的简历还没有「原简历模板」时补一份（旧版导入的简历在第一次进入模块编辑时触发） */
+  function ensureOriginFor(r) {
+    r = r || current();
+    if (!r || !r.canvas || !r.canvas.elements || !r.canvas.elements.length) return null;
+    if (originOf(r)) { adoptCanvasPhoto(r, r.canvas.elements); return r.origin; }
+    const og = sanitizeOrigin(inferOriginTemplate(r, r.canvas.elements, null));
+    if (!og) return null;
+    r.origin = og;
+    applyOriginLayout(r, r.canvas.elements);
+    adoptCanvasPhoto(r, r.canvas.elements);
+    return og;
+  }
+
   /* 保证简历有一份可编辑的模块；成功返回 true（不会自动关掉画布，由调用方决定） */
   function ensureBlocksForModular(r) {
     r = r || current();
     if (!r || !r.canvas || !r.canvas.elements.length) return false;
     if (hasMeaningfulBlocks(r)) {
       r.blocks.forEach((b) => { b.visible = true; });
+      ensureOriginFor(r);
       return true;
     }
     const built = blocksFromCanvasText(r);
@@ -2159,6 +2453,7 @@
     selIds = [];
     selAnchor = '';
     ensureSelected();
+    ensureOriginFor(r);
     return true;
   }
 
@@ -3820,6 +4115,13 @@
     const cv = sanitizeCanvas({ on: true, elements: canvas.elements });
     if (!cv) throw new Error('没有可还原的版式元素');
     r.canvas = cv;
+    // 适配：按 PDF 原版式生成「原简历模板」，并让模块的分区与顺序贴近原文；之后可随时切回这套原模板
+    r.origin = sanitizeOrigin(inferOriginTemplate(r, cv.elements, parsed));
+    if (r.origin) {
+      r.style = styleWithDefaults(Object.assign({}, r.origin.style, { template: ORIGIN_ID }));
+      applyOriginLayout(r, cv.elements);
+      adoptCanvasPhoto(r, cv.elements);
+    }
     doc.resumes.push(r);
     doc.activeId = r.id;
     ui.selected = '';
@@ -3905,14 +4207,15 @@
             const kinds = {};
             first.elements.forEach((e) => { kinds[e.type] = (kinds[e.type] || 0) + 1; });
             const mods = moduleTitles(r);
+            const og = originOf(r);
             const modNote = mods.length
-              ? '，并识别出 ' + mods.length + ' 个模块（' + mods.slice(0, 6).join('、') + (mods.length > 6 ? ' 等' : '') + '），可切到「模块编辑」拖动排序或直接换模板'
+              ? '，并识别出 ' + mods.length + ' 个模块（' + mods.slice(0, 6).join('、') + (mods.length > 6 ? ' 等' : '') + '）' + (og ? '，已按原版式生成「' + og.name + '」（' + og.desc + '）' : '') + '；切到「模块编辑」即按原模板呈现，可拖动排序、随意换模板，也能随时切回原模板'
               : '';
             return ok({
               id: r.id,
               name: r.name,
               summary: '已按原版式还原 ' + n + ' 个可编辑元素（文字 ' + (kinds.text || 0) + ' · 图形 ' + ((kinds.rect || 0) + (kinds.path || 0)) + ' · 图片 ' + (kinds.image || 0) + '）' + modNote,
-              detection: { layout: 'canvas', elements: n, kinds: kinds, pages: cv.pageCount, modules: mods, moduleCount: mods.length },
+              detection: { layout: 'canvas', elements: n, kinds: kinds, pages: cv.pageCount, modules: mods, moduleCount: mods.length, origin: og ? { name: og.name, desc: og.desc, template: ORIGIN_ID } : null },
               resume: toFriendly(r),
               warnings: cv.pageCount > 1 ? ['PDF 有 ' + cv.pageCount + ' 页，已还原第 1 页'] : []
             });
@@ -4153,6 +4456,16 @@
       properties: {
         name: { type: 'string', description: '简历名称' },
         style: { $ref: '#/$defs/style' },
+        origin: {
+          type: 'object',
+          description: '原简历模板：PDF 导入时按原版式自动识别（style.template="origin" 时套用）；普通简历不需要填',
+          properties: {
+            name: { type: 'string', maxLength: 16 },
+            desc: { type: 'string', maxLength: 48 },
+            style: { $ref: '#/$defs/style' }
+          },
+          additionalProperties: false
+        },
         blocks: { type: 'object', properties: blockProps, additionalProperties: false }
       },
       required: ['blocks'],
@@ -4216,6 +4529,7 @@
       '',
       '模板（style.template）：',
       tplLines,
+      '- origin：原简历模板（仅 PDF 导入的简历自动生成；按导入版式推断版式、页眉、标题、主色、字号、边距与照片，可随时用 applyTemplate("origin") 切回）',
       '',
       '版式（style.layout）：',
       '- one 单栏：模块自上而下排列。',
@@ -4231,18 +4545,19 @@
       '3. postMessage：向页面发送 { "source": "qingjian-agent", "id": "1", "action": "setResume", "payload": json }，页面回复 { "source": "qingjian", "id": "1", "ok": true }。',
       '4. 手动粘贴：让用户打开页面「接口」页，把 JSON 粘贴进文本框并点「应用修改」。',
       '5. 导入现有简历：Qingjian.importText(纯文本, 名称?) 或 await Qingjian.importPdf(PDF 的 ArrayBuffer / Uint8Array / base64, 名称?)，自动识别版式与字段并新增一份简历。',
-      '   PDF 默认同时生成「原版还原」画布层（逐元素可编辑）与自动识别的语义模块：默认在 canvas 模式；调用 Qingjian.setMode("blocks")（或在页面上点「模块编辑」/点模板）即切到原生模块编辑，可拖模块排序；applyTemplate 会自动切到模块编辑且保持内容不变。传 { layout: "semantic" } 可跳过画布只做结构化识别。',
+      '   PDF 默认同时生成「原版还原」画布层（逐元素可编辑）、自动识别的语义模块，以及按原版式推断的「原简历模板」（style.template = "origin"：识别单栏/双栏/时间线、侧栏位置与宽度、页眉样式、标题样式（通栏色带 / 下划线 / 极简）、字体、主色、正文色、字号、行距、边距、照片尺寸，并按原文位置排好模块分区与顺序）。导入后默认在 canvas 模式；调用 Qingjian.setMode("blocks")（或在页面上点「模块编辑」/点模板）即切到原生模块编辑，此时默认按「原简历模板」呈现，可拖模块排序、随意换模板；applyTemplate("origin") 可随时切回原模板；applyTemplate 会自动切到模块编辑且保持内容不变。传 { layout: "semantic" } 可跳过画布只做结构化识别。',
       '',
       '## 四、页面 JS API（window.Qingjian，版本 ' + api.version + '）',
       '',
       '读取：getResume()、getFriendly()、exportJSON()、toFriendlyJSON()、listResumes()、getTemplates()、getSchema()、getSpec()、getState()、getSkillUrl()、shareLink(resume?)',
       '校验：validate(json) 只检查并规范化数据，不修改页面，返回 { ok, resume, friendly, warnings }',
       '整体：setResume(json)、importJSON(text)、patch({name?, style?, blocks?, order?})、newResume(name)、switchResume(id)、deleteResume(id)',
-      '样式：setStyle({...})、applyTemplate(id)',
+      '样式：setStyle({...})、applyTemplate(id)（id 可为站内模板，或 "origin" 切回 PDF 导入时识别的原简历模板）',
+      '模板列表：getTemplates() 返回站内 29 套；PDF 导入的简历会在最前面多出 { id: "origin", origin: true }（原简历模板，随简历保存，切换其他模板后不会丢失）。',
       '模块：setBlock(typeOrId, {...})、addBlock(type, {...})、removeBlock(typeOrId)、moveBlock(typeOrId, zone, index?)',
       '条目：addEntry(typeOrId, entry, index?)、setEntry(typeOrId, index, {...})、removeEntry(typeOrId, index)、moveEntry(typeOrId, index, toTypeOrId, toIndex?)',
       '自由拖拽：convertToFree()、setFree(typeOrId, {x, y, w} | null)、autoArrange()、undo()、redo()',
-      '模式切换：setMode("canvas" | "blocks")（PDF 导入简历：canvas=原版还原逐元素编辑，blocks=模块编辑可拖模块/换模板）；getState() 会返回 mode、hasCanvas、canvasElements、modules。',
+      '模式切换：setMode("canvas" | "blocks")（PDF 导入简历：canvas=原版还原逐元素编辑，blocks=模块编辑可拖模块/换模板，默认按原简历模板呈现）；getState() 会返回 mode、hasCanvas、canvasElements、modules、template、hasOrigin、originName、originDesc。',
       '导入与批量：importText(text, name?)、importPdf(data, name?)（异步返回 Promise）、applyOps([{ op, args }, ...])、openTab(tab)',
       '版本存档：getHistory()（返回最近版本列表，max=5）、saveVersion(label?) 立即存一版、restoreVersion(id) 恢复旧版本、clearHistory() 清空记录；自动存档保存在 localStorage 的 qingjian.history.v1，最多同时保留 5 份，超出后覆盖最早的一版。',
       '事件：on("change", fn)、off("change", fn)',
@@ -4273,7 +4588,12 @@
   function apiExportJSON(pretty) { return JSON.stringify(current(), null, pretty === false ? 0 : 2); }
   function apiToFriendlyJSON(pretty) { return JSON.stringify(toFriendly(current()), null, pretty === false ? 0 : 2); }
   function apiListResumes() { return doc.resumes.map((r) => ({ id: r.id, name: r.name, updatedAt: r.updatedAt, active: r.id === doc.activeId })); }
-  function apiGetTemplates() { return TEMPLATES.map((t) => ({ id: t.id, name: t.name, desc: t.desc, style: templateStyle(t) })); }
+  function apiGetTemplates() {
+    const list = TEMPLATES.map((t) => ({ id: t.id, name: t.name, desc: t.desc, style: templateStyle(t) }));
+    const og = originOf(current());
+    if (og) list.unshift({ id: ORIGIN_ID, name: og.name, desc: og.desc, style: styleWithDefaults(Object.assign({}, og.style, { template: ORIGIN_ID })), origin: true });
+    return list;
+  }
   function apiGetSchema() { return buildSchema(); }
   function apiGetSpec() { return buildSpec(); }
 
@@ -4371,15 +4691,18 @@
   }
 
   function apiApplyTemplate(id) {
-    const t = TEMPLATES.find((x) => x.id === id);
-    if (!t) return fail('未知模板：' + id + '，可选：' + TEMPLATES.map((x) => x.id).join(', '));
+    const style = templateStyleFor(id);
+    if (!style) {
+      if (id === ORIGIN_ID) return fail('当前简历没有原简历模板（只有 PDF 导入的简历才有）');
+      return fail('未知模板：' + id + '，可选：' + TEMPLATES.map((x) => x.id).join(', ') + '，或 origin（PDF 导入简历的原模板）');
+    }
     const r = current();
     const switched = !!(r.canvas && r.canvas.on !== false);
     if (switched && !leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块，无法套用模板');
-    r.style = templateStyle(t);
+    r.style = styleWithDefaults(style);
     r.sample = false;
     changed(true);
-    return switched ? ok({ mode: 'blocks', switched: true, template: t.id }) : ok({ template: t.id });
+    return switched ? ok({ mode: 'blocks', switched: true, template: id }) : ok({ template: id });
   }
 
   function apiSetBlock(target, partial) {
@@ -4531,6 +4854,9 @@
       mode: hasCv ? (r.canvas.on !== false ? 'canvas' : 'blocks') : 'blocks',
       hasCanvas: hasCv,
       canvasElements: hasCv ? r.canvas.elements.length : 0,
+      hasOrigin: !!originOf(r),
+      originName: originOf(r) ? r.origin.name : '',
+      originDesc: originOf(r) ? r.origin.desc : '',
       modules: meaningfulBlocks(r).map((b) => ({ id: b.id, type: b.type, title: b.title || TYPES[b.type].label, zone: b.zone })),
       pages: Math.max(1, Math.ceil((paper.offsetHeight - 2 * s.marginY) / pageH - 0.001)),
       selected: ui.selected,
@@ -5181,8 +5507,8 @@
         return;
       }
       if (!tpl && !set && !sw) return;
-      const tplObj = tpl ? TEMPLATES.find((x) => x.id === tpl.dataset.tpl) : null;
-      if (tpl && !tplObj) return;
+      const tplStyle = tpl ? templateStyleFor(tpl.dataset.tpl) : null;
+      if (tpl && !tplStyle) return;
       // 原版还原下改样式 / 模板：自动切到模块编辑，内容来自自动识别的模块
       let exited = false;
       if (canvasOn()) {
@@ -5195,8 +5521,8 @@
         ensureSelected();
         renderPreview();
       }
-      if (tplObj) {
-        Object.assign(s, templateStyle(tplObj));
+      if (tplStyle) {
+        Object.assign(s, tplStyle);
       } else if (set) {
         const key = set.dataset.styleSet;
         if (key === 'layout' && set.dataset.value === 'free' && s.layout !== 'free') convertToFree();
@@ -5205,7 +5531,8 @@
         s[sw.dataset.colorKey] = sw.dataset.color;
       }
       changed(true);
-      if (exited) toast(tplObj ? '已套用模板「' + tplObj.name + '」：内容保持不变，已切到模块编辑' : '已切到模块编辑并应用样式');
+      if (exited) toast(tplStyle ? '已套用模板「' + (tpl.dataset.tpl === ORIGIN_ID ? ORIGIN_NAME : ((TEMPLATES.find((x) => x.id === tpl.dataset.tpl) || {}).name || '')) + '」：内容保持不变，已切到模块编辑' : '已切到模块编辑并应用样式');
+      else if (tpl && tpl.dataset.tpl === ORIGIN_ID) toast('已切回「' + ORIGIN_NAME + '」：' + originOf(current()).desc);
     });
 
     paneCheck.addEventListener('click', (e) => {

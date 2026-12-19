@@ -11,6 +11,24 @@
     "style": {
       "$ref": "#/$defs/style"
     },
+    "origin": {
+      "type": "object",
+      "description": "原简历模板：PDF 导入时按原版式自动识别（style.template=\"origin\" 时套用）；普通简历不需要填",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "desc": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        }
+      },
+      "additionalProperties": false
+    },
     "blocks": {
       "type": "object",
       "properties": {
@@ -1206,6 +1224,7 @@
             "grain",
             "sketch",
             "keyword",
+            "origin",
             ""
           ],
           "default": "classic"
@@ -1352,6 +1371,7 @@
             "line",
             "bar",
             "box",
+            "band",
             "tint",
             "center",
             "number",
@@ -1530,6 +1550,7 @@
             "line",
             "bar",
             "box",
+            "band",
             "tint",
             "center",
             "number",

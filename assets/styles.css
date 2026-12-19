@@ -540,6 +540,10 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: n
 .tpl.is-on { border-color: var(--seal); box-shadow: 0 0 0 2px rgba(245, 34, 45, .16); }
 .tpl strong { display: block; font-size: 13px; }
 .tpl small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+.tpl--origin { border-color: #e4dacb; background: #fffdf8; }
+.tpl--origin strong::after { content: "导入原版"; display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 3px; background: var(--seal); color: #fff; font: 400 10px/1.5 var(--font-mono); vertical-align: 1px; }
+.tpl-origin-note { margin: 0 2px 10px; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
+.tpl-origin-note button { padding: 0; border: 0; background: none; color: var(--seal); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 
 .tpl__badge {
   position: absolute; top: 3px; right: 3px; z-index: 1;
@@ -878,6 +882,7 @@ textarea[data-style="customCss"] { font: 12px/1.6 var(--font-mono); white-space:
 .paper[data-title="line"] .r-title, .r-block[data-title="line"] .r-title { color: var(--accent); border-bottom: 1.5px solid var(--accent); padding-bottom: 4px; }
 .paper[data-title="bar"] .r-title, .r-block[data-title="bar"] .r-title { color: var(--accent); border-left: 4px solid var(--accent); padding-left: 8px; }
 .paper[data-title="box"] .r-title, .r-block[data-title="box"] .r-title { display: inline-block; padding: 2px 10px; background: var(--accent); color: #fff; border-radius: 2px; }
+.paper[data-title="band"] .r-title, .r-block[data-title="band"] .r-title { padding: 3px 10px; background: var(--accent); color: #fff; }
 .paper[data-title="tint"] .r-title, .r-block[data-title="tint"] .r-title { padding: 3px 10px; background: var(--accent-soft); color: var(--accent); border-left: 4px solid var(--accent); }
 .paper[data-title="plain"] .r-title, .r-block[data-title="plain"] .r-title { color: var(--ink); }
 

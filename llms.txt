@@ -36,7 +36,7 @@
 
 ## 二、样式字段（style，可选）
 
-  template: classic | compact | twocol | serif | banner | minimal | editorial | fresh | business | academic | creative | timeline | cards | ivy | ats | tech | bank | pm | campus | gov | bold | dark | gutter | restrained | primary | grayblock | grain | sketch | keyword（默认 classic）
+  template: classic | compact | twocol | serif | banner | minimal | editorial | fresh | business | academic | creative | timeline | cards | ivy | ats | tech | bank | pm | campus | gov | bold | dark | gutter | restrained | primary | grayblock | grain | sketch | keyword | origin（默认 classic）
   layout: one | two | timeline | grid | free（默认 one）
   timelineSort: date | manual（默认 date）
   skillTag: 0 | 1（技能展示：0 常规 / 1 标签）
@@ -44,7 +44,7 @@
   sideWidth: 数值 24–42（默认 32）
   decos: 装饰与色块数组，每项 {kind, color #rrggbb, alpha 20-100, radius 0-20, on, ink}；kind 可为 side 侧栏色块 / header 页眉色块 / band 横向色带（at top|bottom, height px）/ bar 页面竖条（at left|right, width px）/ block 自由色块（x,y,w,h 百分比）；ink 为色块上的文字颜色，留空自动反色，light 浅色，dark 深色，或 #rrggbb
   headerStyle: plain | split | center | banner | tint | rule | leftbar（默认 plain）
-  titleStyle: line | bar | box | tint | center | number | plain | caps | shade | dot | gutter（默认 line）
+  titleStyle: line | bar | box | band | tint | center | number | plain | caps | shade | dot | gutter（默认 line）
   titleScale: 数值 1–1.35（默认 1.1）
   entryStyle: plain | row | card | timeline（默认 plain）
   bullet: disc | dash | square | check | chevron | none（默认 disc）
@@ -99,6 +99,7 @@
 - grain：深色纸纹（深色纸面 + 一点暖金强调，印象深刻）
 - sketch：手绘线框（虚线框与手写感标题，适合设计类）
 - keyword：名字彩蛋（留白处用姓名首字做低对比装饰）
+- origin：原简历模板（仅 PDF 导入的简历自动生成；按导入版式推断版式、页眉、标题、主色、字号、边距与照片，可随时用 applyTemplate("origin") 切回）
 
 版式（style.layout）：
 - one 单栏：模块自上而下排列。
@@ -114,18 +115,19 @@
 3. postMessage：向页面发送 { "source": "qingjian-agent", "id": "1", "action": "setResume", "payload": json }，页面回复 { "source": "qingjian", "id": "1", "ok": true }。
 4. 手动粘贴：让用户打开页面「接口」页，把 JSON 粘贴进文本框并点「应用修改」。
 5. 导入现有简历：Qingjian.importText(纯文本, 名称?) 或 await Qingjian.importPdf(PDF 的 ArrayBuffer / Uint8Array / base64, 名称?)，自动识别版式与字段并新增一份简历。
-   PDF 默认同时生成「原版还原」画布层（逐元素可编辑）与自动识别的语义模块：默认在 canvas 模式；调用 Qingjian.setMode("blocks")（或在页面上点「模块编辑」/点模板）即切到原生模块编辑，可拖模块排序；applyTemplate 会自动切到模块编辑且保持内容不变。传 { layout: "semantic" } 可跳过画布只做结构化识别。
+   PDF 默认同时生成「原版还原」画布层（逐元素可编辑）、自动识别的语义模块，以及按原版式推断的「原简历模板」（style.template = "origin"：识别单栏/双栏/时间线、侧栏位置与宽度、页眉样式、标题样式（通栏色带 / 下划线 / 极简）、字体、主色、正文色、字号、行距、边距、照片尺寸，并按原文位置排好模块分区与顺序）。导入后默认在 canvas 模式；调用 Qingjian.setMode("blocks")（或在页面上点「模块编辑」/点模板）即切到原生模块编辑，此时默认按「原简历模板」呈现，可拖模块排序、随意换模板；applyTemplate("origin") 可随时切回原模板；applyTemplate 会自动切到模块编辑且保持内容不变。传 { layout: "semantic" } 可跳过画布只做结构化识别。
 
 ## 四、页面 JS API（window.Qingjian，版本 3.2）
 
 读取：getResume()、getFriendly()、exportJSON()、toFriendlyJSON()、listResumes()、getTemplates()、getSchema()、getSpec()、getState()、getSkillUrl()、shareLink(resume?)
 校验：validate(json) 只检查并规范化数据，不修改页面，返回 { ok, resume, friendly, warnings }
 整体：setResume(json)、importJSON(text)、patch({name?, style?, blocks?, order?})、newResume(name)、switchResume(id)、deleteResume(id)
-样式：setStyle({...})、applyTemplate(id)
+样式：setStyle({...})、applyTemplate(id)（id 可为站内模板，或 "origin" 切回 PDF 导入时识别的原简历模板）
+模板列表：getTemplates() 返回站内 29 套；PDF 导入的简历会在最前面多出 { id: "origin", origin: true }（原简历模板，随简历保存，切换其他模板后不会丢失）。
 模块：setBlock(typeOrId, {...})、addBlock(type, {...})、removeBlock(typeOrId)、moveBlock(typeOrId, zone, index?)
 条目：addEntry(typeOrId, entry, index?)、setEntry(typeOrId, index, {...})、removeEntry(typeOrId, index)、moveEntry(typeOrId, index, toTypeOrId, toIndex?)
 自由拖拽：convertToFree()、setFree(typeOrId, {x, y, w} | null)、autoArrange()、undo()、redo()
-模式切换：setMode("canvas" | "blocks")（PDF 导入简历：canvas=原版还原逐元素编辑，blocks=模块编辑可拖模块/换模板）；getState() 会返回 mode、hasCanvas、canvasElements、modules。
+模式切换：setMode("canvas" | "blocks")（PDF 导入简历：canvas=原版还原逐元素编辑，blocks=模块编辑可拖模块/换模板，默认按原简历模板呈现）；getState() 会返回 mode、hasCanvas、canvasElements、modules、template、hasOrigin、originName、originDesc。
 导入与批量：importText(text, name?)、importPdf(data, name?)（异步返回 Promise）、applyOps([{ op, args }, ...])、openTab(tab)
 版本存档：getHistory()（返回最近版本列表，max=5）、saveVersion(label?) 立即存一版、restoreVersion(id) 恢复旧版本、clearHistory() 清空记录；自动存档保存在 localStorage 的 qingjian.history.v1，最多同时保留 5 份，超出后覆盖最早的一版。
 事件：on("change", fn)、off("change", fn)
