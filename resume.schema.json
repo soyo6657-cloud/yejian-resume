@@ -149,6 +149,11 @@
           },
           "additionalProperties": false
         },
+        "headlineLabel": {
+          "type": "string",
+          "maxLength": 6,
+          "description": "（仅基本信息模块）求职意向前面的标签，如「求职意向」；留空不显示"
+        },
         "name": {
           "type": "string",
           "title": "姓名",
@@ -338,6 +343,11 @@
               },
               "additionalProperties": false
             },
+            "headlineLabel": {
+              "type": "string",
+              "maxLength": 6,
+              "description": "（仅基本信息模块）求职意向前面的标签，如「求职意向」；留空不显示"
+            },
             "entries": {
               "type": "array",
               "items": {
@@ -522,6 +532,11 @@
               },
               "additionalProperties": false
             },
+            "headlineLabel": {
+              "type": "string",
+              "maxLength": 6,
+              "description": "（仅基本信息模块）求职意向前面的标签，如「求职意向」；留空不显示"
+            },
             "entries": {
               "type": "array",
               "items": {
@@ -700,6 +715,11 @@
                 }
               },
               "additionalProperties": false
+            },
+            "headlineLabel": {
+              "type": "string",
+              "maxLength": 6,
+              "description": "（仅基本信息模块）求职意向前面的标签，如「求职意向」；留空不显示"
             },
             "entries": {
               "type": "array",
@@ -880,6 +900,11 @@
               },
               "additionalProperties": false
             },
+            "headlineLabel": {
+              "type": "string",
+              "maxLength": 6,
+              "description": "（仅基本信息模块）求职意向前面的标签，如「求职意向」；留空不显示"
+            },
             "entries": {
               "type": "array",
               "items": {
@@ -1039,6 +1064,11 @@
               },
               "additionalProperties": false
             },
+            "headlineLabel": {
+              "type": "string",
+              "maxLength": 6,
+              "description": "（仅基本信息模块）求职意向前面的标签，如「求职意向」；留空不显示"
+            },
             "entries": {
               "type": "array",
               "items": {
@@ -1183,6 +1213,11 @@
               },
               "additionalProperties": false
             },
+            "headlineLabel": {
+              "type": "string",
+              "maxLength": 6,
+              "description": "（仅基本信息模块）求职意向前面的标签，如「求职意向」；留空不显示"
+            },
             "entries": {
               "type": "array",
               "items": {
@@ -1305,6 +1340,11 @@
                 }
               },
               "additionalProperties": false
+            },
+            "headlineLabel": {
+              "type": "string",
+              "maxLength": 6,
+              "description": "（仅基本信息模块）求职意向前面的标签，如「求职意向」；留空不显示"
             },
             "text": {
               "type": "string",
@@ -1441,6 +1481,11 @@
                 }
               },
               "additionalProperties": false
+            },
+            "headlineLabel": {
+              "type": "string",
+              "maxLength": 6,
+              "description": "（仅基本信息模块）求职意向前面的标签，如「求职意向」；留空不显示"
             },
             "entries": {
               "type": "array",

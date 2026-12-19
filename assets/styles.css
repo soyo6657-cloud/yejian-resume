@@ -930,6 +930,7 @@ textarea[data-style="customCss"] { font: 12px/1.6 var(--font-mono); white-space:
 .paper[data-dark="1"] .r-badge { color: #111; }
 .r-profile--banner .r-badge { background: rgba(255, 255, 255, .18); }
 .r-headline { margin-top: 4px; font-weight: 600; color: var(--accent); }
+.r-headline__k { font-style: normal; font-weight: 600; }
 .r-contacts { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; font-size: calc(var(--fs) * .93); color: var(--ink-muted); }
 .r-contacts span { min-width: 0; }
 .r-contacts span:not(:last-child)::after { content: "·"; margin-left: 14px; color: var(--ink-faint); }

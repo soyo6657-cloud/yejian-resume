@@ -668,6 +668,8 @@
       if (ex.length) b.extras = ex; else delete b.extras;
       const bd = sanitizeBadge(val.badge);
       if (bd) b.badge = bd; else delete b.badge;
+      const hl = txt(val.headlineLabel).slice(0, 6);
+      if (hl) b.headlineLabel = hl; else delete b.headlineLabel;
     }
     if (t.single) {
       b.entries = [pickFields(t, val)];
@@ -703,6 +705,7 @@
         if (ex.length) nb.extras = ex;
         const bd = sanitizeBadge(b.badge);
         if (bd) nb.badge = bd;
+        if (txt(b.headlineLabel)) nb.headlineLabel = txt(b.headlineLabel).slice(0, 6);
       }
       const fr = sanitizeFree(b.free);
       if (fr) nb.free = fr;
@@ -795,6 +798,7 @@
       if (b.type === 'profile' && b.labels && Object.keys(b.labels).length) meta.labels = clone(b.labels);
       if (b.type === 'profile' && Array.isArray(b.extras) && b.extras.length) meta.extras = clone(b.extras);
       if (b.type === 'profile' && b.badge && b.badge.text) meta.badge = clone(b.badge);
+      if (b.type === 'profile' && txt(b.headlineLabel)) meta.headlineLabel = b.headlineLabel;
       if (b.free) meta.free = clone(b.free);
       const bs = b.style || defaultBlockStyle();
       if (bs.title !== 'inherit' || bs.tint || bs.gapTop || bs.span === 2) meta.style = clone(bs);
@@ -1404,6 +1408,7 @@
         const exLines = sanitizeExtras(b.extras).map((x) => x.label + (x.value ? '：' + x.value : (x.label ? '：' : ''))).join('\n');
         html += '<div class="group"><h3>页眉标签与附加信息</h3><div class="fields">' +
           '<label class="field field--wide"><span class="field__label">页眉标签（如「个人简历」，留空不显示）</span><span class="field__ctl"><input type="text" maxlength="8" data-profile-badge value="' + esc(b.badge ? b.badge.text : '') + '" placeholder="如：个人简历"></span></label>' +
+          '<label class="field field--wide"><span class="field__label">求职意向标签（如「求职意向」，留空不显示）</span><span class="field__ctl"><input type="text" maxlength="6" data-profile-headline-label value="' + esc(b.headlineLabel || '') + '" placeholder="如：求职意向"></span></label>' +
           '<label class="field field--wide"><span class="field__label">附加信息（每行一条，如「年龄：20」）</span><textarea rows="3" data-profile-extras placeholder="如：\n基本信息：\n年龄：20">' + esc(exLines) + '</textarea></label>' +
           '</div><p class="hint">导入 PDF 时，年龄、性别等没进固定字段的头部信息会保留在这里；删掉对应行即可移除。</p></div>';
       }
@@ -1855,8 +1860,9 @@
     const contactHtml = rows.length ? '<div class="r-contacts">' + rows.join('') + '</div>' : '';
     const bd = sanitizeBadge(b.badge);
     const badge = bd ? '<span class="r-badge" style="background:' + esc(bd.color || s.accent) + '">' + esc(bd.text) + '</span>' : '';
+    const hlLabel = txt(b.headlineLabel);
     const text = badge + (txt(e.name) ? '<h1 class="r-name">' + esc(e.name) + '</h1>' : '') +
-      (txt(e.headline) ? '<div class="r-headline">' + esc(e.headline) + '</div>' : '');
+      (txt(e.headline) ? '<div class="r-headline">' + (hlLabel ? '<em class="r-headline__k">' + esc(hlLabel) + '：</em>' : '') + esc(e.headline) + '</div>' : '');
     if (s.headerStyle === 'split') {
       return '<div class="r-profile r-profile--split"><div class="r-profile__text">' + text + '</div>' + contactHtml + photo + '</div>';
     }
@@ -2297,6 +2303,44 @@
     const rules = els.filter((e) => e.type === 'rect' && e.fill && e.h > 0 && e.h <= 4 && e.w >= 24 && e.w <= pageW * 0.42);
     const titleStyle = bands.length >= 2 ? 'band' : (rules.length >= 2 ? 'line' : 'plain');
 
+    // 逐角色字号 / 颜色：尽量贴近原 PDF；写进原模板的 customCss（切到别的模板时自动让位）
+    const nameText = texts.slice().sort((a, b) => Number(b.size) - Number(a.size))[0];
+    const nameSize = nameText ? Math.round(Number(nameText.size) * 10) / 10 : Math.round(bodySize * 2.2);
+    const pb0 = (r.blocks || []).find((b) => b.type === 'profile');
+    const headline = txt(((pb0 && pb0.entries && pb0.entries[0]) || {}).headline);
+    const headlineText = headline ? texts.find((e) => txt(e.text).indexOf(headline) >= 0) : null;
+    const headlineSize = headlineText ? Math.round(Number(headlineText.size) * 10) / 10 : 0;
+    const titleSizes = [];
+    bands.forEach((band) => {
+      texts.forEach((t) => {
+        const cx = Number(t.x) + Number(t.w || 0) / 2;
+        const cy = Number(t.y) + Number(t.h || 0) / 2;
+        if (cx >= Number(band.x) && cx <= Number(band.x) + Number(band.w) && cy >= Number(band.y) && cy <= Number(band.y) + Number(band.h)) titleSizes.push(Number(t.size));
+      });
+    });
+    titleSizes.sort((a, b) => a - b);
+    const titleSize = titleSizes.length ? Math.round(titleSizes[Math.floor(titleSizes.length / 2)] * 10) / 10 : 0;
+    const colorW = {};
+    texts.forEach((e) => { if (e.color) colorW[e.color] = (colorW[e.color] || 0) + weightOf(e.text); });
+    const muted = Object.keys(colorW).filter((c) => c.toLowerCase() !== ink.toLowerCase() && c.toLowerCase() !== accent.toLowerCase() && isDarkHex(c) && sat(c) < 40).sort((a, b) => colorW[b] - colorW[a])[0] || '';
+    const mutedSizes = texts.filter((e) => muted && e.color === muted).map((e) => Number(e.size)).sort((a, b) => a - b);
+    const metaSize = mutedSizes.length ? Math.round(mutedSizes[Math.floor(mutedSizes.length / 2)] * 10) / 10 : 0;
+    let cap = null;
+    bands.forEach((band) => {
+      if (cap) return;
+      cap = els.find((e) => e.type === 'rect' && e !== band && e.fill && e.fill !== band.fill && Math.abs(Number(e.h) - Number(band.h)) <= 8 && Number(e.w) >= 12 && Number(e.w) <= 60 && Math.abs((Number(e.x) + Number(e.w)) - (Number(band.x) + Number(band.w))) <= 10 && Math.abs(Number(e.y) - Number(band.y)) <= 6) || null;
+    });
+    const bodyVals = texts.filter((e) => Math.round(Number(e.size)) === Math.round(bodySize)).map((e) => Number(e.size)).sort((a, b) => a - b);
+    const bodyPx = bodyVals.length ? Math.round(bodyVals[Math.floor(bodyVals.length / 2)] * 10) / 10 : Math.round(bodySize * 10) / 10;
+    const css = [];
+    css.push('.r-name{font-size:' + nameSize + 'px;letter-spacing:0}');
+    if (headlineSize) css.push('.r-headline{font-size:' + headlineSize + 'px}');
+    css.push('.r-block__body{font-size:' + bodyPx + 'px;line-height:' + Math.min(1.9, Math.max(1.15, ratios.length ? lhRaw : 1.26)) + '}');
+    if (titleSize) css.push(':scope[data-title="band"] .r-title{font-size:' + titleSize + 'px;padding:6px 10px;position:relative' + (cap ? ';padding-right:' + (Math.round(Number(cap.w)) + 14) + 'px' : '') + '}');
+    if (cap && titleSize) css.push(':scope[data-title="band"] .r-title::after{content:"";position:absolute;top:0;right:0;bottom:0;width:' + Math.round(Number(cap.w)) + 'px;background:' + cap.fill + '}');
+    if (metaSize) css.push('.r-entry__date,.r-entry__sub,.r-entry__title span,.r-meta{font-size:' + metaSize + 'px}');
+    if (muted) css.push('.r-entry__date,.r-entry__sub,.r-entry__title span,.r-meta,.r-contacts{color:' + muted + '}');
+
     // 版式：优先解析结果，其次沿用当前样式
     let layout = 'one', sidePos = 'left', sideWidth = 32;
     if (det && det.layout === 'two') {
@@ -2344,7 +2388,8 @@
       marginY: marginY,
       photoShape: photoShape,
       photoSize: photoSize,
-      decos: decos
+      decos: decos,
+      customCss: css.join('\n')
     }));
     const headText = { plain: '常规页眉', split: '分栏页眉', center: '居中页眉', banner: '横幅页眉', tint: '浅底页眉', rule: '下划线页眉', leftbar: '左条页眉' }[style.headerStyle] || '常规页眉';
     const titleText = { band: '通栏色带标题', line: '下划线标题', bar: '色条标题', box: '色块标题', tint: '浅底色带', plain: '极简标题', caps: '小标题', shade: '浅灰底', center: '居中标题', number: '编号标题', dot: '圆点标题', gutter: '左栏标题' }[style.titleStyle] || '极简标题';
@@ -2460,19 +2505,28 @@
   function adoptHeaderBits(r, elements) {
     if (!r) return;
     const pb = r.blocks.find((b) => b.type === 'profile');
-    if (!pb || (pb.badge && pb.badge.text)) return;
+    if (!pb) return;
     const els = Array.isArray(elements) ? elements : [];
     const texts = els.filter((e) => e.type === 'text' && txt(e.text));
     if (texts.length < 2) return;
     const nameE = texts.reduce((m, e) => (Number(e.size) > Number(m.size) ? e : m), texts[0]);
     if (!nameE) return;
-    const shapes = els.filter((e) => (e.type === 'rect' || e.type === 'path') && e.fill);
-    const cand = texts.filter((e) => e !== nameE && txt(e.text).length >= 2 && txt(e.text).length <= 8 && (Number(e.y) + Number(e.h || 0)) <= (Number(nameE.y) + 4)).sort((a, b) => Number(a.y) - Number(b.y))[0];
-    if (!cand) return;
-    const bx = Number(cand.x), by = Number(cand.y), bw = Number(cand.w || 0), bh = Number(cand.h || 0);
-    const shape = shapes.find((s) => bx >= Number(s.x) - 4 && bx + bw <= Number(s.x) + Number(s.w) + 8 && by >= Number(s.y) - 4 && by + bh <= Number(s.y) + Number(s.h) + 8);
-    if (!shape) return;
-    pb.badge = sanitizeBadge({ text: txt(cand.text), color: shape.fill });
+    if (!(pb.badge && pb.badge.text)) {
+      const shapes = els.filter((e) => (e.type === 'rect' || e.type === 'path') && e.fill);
+      const cand = texts.filter((e) => e !== nameE && txt(e.text).length >= 2 && txt(e.text).length <= 8 && (Number(e.y) + Number(e.h || 0)) <= (Number(nameE.y) + 4)).sort((a, b) => Number(a.y) - Number(b.y))[0];
+      if (cand) {
+        const bx = Number(cand.x), by = Number(cand.y), bw = Number(cand.w || 0), bh = Number(cand.h || 0);
+        const shape = shapes.find((s) => bx >= Number(s.x) - 4 && bx + bw <= Number(s.x) + Number(s.w) + 8 && by >= Number(s.y) - 4 && by + bh <= Number(s.y) + Number(s.h) + 8);
+        if (shape) pb.badge = sanitizeBadge({ text: txt(cand.text), color: shape.fill });
+      }
+    }
+    /* 求职意向标签：原 PDF 常写成「求职意向：ui设计师」，把前缀保留为标签 */
+    const head = txt((pb.entries[0] || {}).headline);
+    if (head && !txt(pb.headlineLabel)) {
+      const line = texts.find((e) => txt(e.text).indexOf(head) >= 0 && /^[^：:]{2,6}[：:]/.test(txt(e.text)));
+      const m = line ? /^([^：:]{2,6})[：:]/.exec(txt(line.text)) : null;
+      if (m) pb.headlineLabel = m[1];
+    }
   }
 
   /* 导入的简历还没有「原简历模板」时补一份（旧版导入的简历在第一次进入模块编辑时触发） */
@@ -4448,7 +4502,8 @@
           color: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }
         },
         additionalProperties: false
-      }
+      },
+      headlineLabel: { type: 'string', maxLength: 6, description: '（仅基本信息模块）求职意向前面的标签，如「求职意向」；留空不显示' }
     };
     Object.keys(TYPES).forEach((type) => {
       const t = TYPES[type];
@@ -4595,7 +4650,7 @@
       '- 多条目模块可写成条目数组，也可写成 { "title", "zone": "header|main|side", "visible", "style", "free", "entries": [...] }。',
       '- 模块级样式 style: { "title": 模块标题样式, "tint": 0|1 浅色底, "gapTop": 上方间距, "span": 1 半宽 | 2 整宽（卡片网格用） }。',
       '- 自由拖拽坐标 free: { "x": 0, "y": 0, "w": 380 }（像素，x/y 相对纸张内容区左上角，w 为模块宽度；只在 layout=free 时生效，不填会自动排布）。',
-      '- 基本信息模块可带 extras: [{ "label": "年龄", "value": "20" }]（头部附加信息，如「基本信息：」「年龄：20」；导入 PDF 时自动保留未映射到固定字段的头部文字）与 badge: { "text": "个人简历", "color": "#1e3a5f" }（页眉斜切小标签）。',
+      '- 基本信息模块可带 extras: [{ "label": "年龄", "value": "20" }]（头部附加信息，如「基本信息：」「年龄：20」；导入 PDF 时自动保留未映射到固定字段的头部文字）、badge: { "text": "个人简历", "color": "#1e3a5f" }（页眉斜切小标签）与 headlineLabel: "求职意向"（求职意向前面的标签，留空不显示）。',
       '- 字段都是字符串；要点字段 bullets 每行一条；时间写成 "2025.06"，结束时间可写 "至今"。',
       '- 缺失的模块会保留为空白模块，页面不会报错。完整 JSON Schema 见 /resume.schema.json。',
       '',
@@ -5401,6 +5456,9 @@
         }).filter(Boolean);
         const ex = sanitizeExtras(list);
         if (ex.length) b.extras = ex; else delete b.extras;
+      } else if (el.hasAttribute('data-profile-headline-label')) {
+        const hl = el.value.trim().slice(0, 6);
+        if (hl) b.headlineLabel = hl; else delete b.headlineLabel;
       } else {
         return;
       }
