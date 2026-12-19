@@ -1291,6 +1291,9 @@ body { background: #f6f6f6; font-size: 13px; color: #111111; }
 .brand { gap: 9px; }
 
 .brand__logo { flex: none; width: 30px; height: 30px; display: block; }
+.brand__home { flex: none; display: flex; align-items: center; text-decoration: none; border-radius: 4px; transition: opacity .2s ease; }
+.brand__home:hover { opacity: .78; }
+.brand__home:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 .brand__name { font: 700 17px/1 var(--font-serif); letter-spacing: .18em; color: #111111; white-space: nowrap; }
 
