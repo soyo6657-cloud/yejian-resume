@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 页见 · 一键发布到 GitHub Pages（只依赖本机安装的 GitHub CLI `gh`，不依赖 Trae、不需要 git 配置代理）
+/* 页见 · 一键发布到 GitHub Pages（只依赖本机安装的 GitHub CLI `gh`，不需要 git 配置代理）
  * 用法：node scripts/deploy.js [--repo <owner>/<name>] [--branch main] [--message "..."]
  * 默认发布到 <当前 gh 登录账号>/yejian-resume 的 main 分支，返回 https://<owner>.github.io/<name>/
  * 通过 GitHub REST API 提交文件，因此本机 git 配了失效代理也能发布；
