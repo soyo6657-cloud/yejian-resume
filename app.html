@@ -166,27 +166,41 @@
     </div>
 
     <div class="tab-body" id="pane-agent" data-pane="agent" hidden>
-      <div class="group">
-        <h3>Agent Skill：让任何 AI 按页见的方法接管编辑</h3>
-        <p class="hint">把下面的 Skill 地址发给支持「导入网址 / Skill」的 Agent（或把 SKILL.md 放进它的技能目录），它就会按页见的排版原则、模板库、自由拖拽坐标与导入解析方法来编辑简历。站点地址换成你自己的部署地址也能用。</p>
+      <div class="group agentx" id="agent-connect">
+        <h3>一键接入 Agent：复制下面这段，粘贴给你的 AI</h3>
+        <p class="hint">点「复制接入指令」后，把复制到的整段内容粘贴给你的 Agent（能操作浏览器的直接实时接管这份简历；只能聊天的也能靠里面的离线快照工作）。它会自己打开本站并调用 <code>Qingjian.connect()</code>，预览栏出现「Agent 已接入」后，你直接对 Agent 说怎么改简历即可。</p>
         <div class="row">
-          <button type="button" class="btn btn--sm btn--primary" data-agent="copy-skill-url">复制 Skill 地址</button>
+          <button type="button" class="btn btn--sm btn--primary" data-agent="copy-connect">复制接入指令</button>
+          <button type="button" class="btn btn--sm" data-agent="copy-import-adapt" id="agent-import-btn" title="让 Agent 辅助检查、适配刚导入的旧简历：校对识别出的模块、改写要点、选模板、压到一页">复制旧简历适配指令</button>
+          <button type="button" class="btn btn--sm" data-agent="copy-skill-url">复制 Skill 地址</button>
+        </div>
+        <div class="agentstate" id="agent-state">
+          <span class="agentstate__dot"></span>
+          <span id="agent-state-text">等待 Agent 接入…</span>
+        </div>
+        <div class="agentlog" id="agent-log" hidden></div>
+      </div>
+      <div class="group">
+        <h3>当前简历 · 识别与适配摘要</h3>
+        <div class="agentsum" id="agent-sum"></div>
+      </div>
+      <div class="group">
+        <h3>三种接入方式</h3>
+        <ol class="agentways">
+          <li><b>能操作浏览器的 Agent（推荐）</b>：粘贴「接入指令」。它会打开本站、调用 <code>Qingjian.connect()</code>，然后就能实时调用本站全部接口修改当前简历，你在预览栏能看到「Agent 已接入」，改动会立即显示在编辑界面里。</li>
+          <li><b>只能聊天的 Agent（没有浏览器）</b>：同样粘贴「接入指令」，它用指令第五节的离线快照工作，把修改结果写成 JSON / <code>applyOps</code> 操作数组；你把结果粘贴到下面「当前简历数据」点「应用修改」即可（照片与原简历模板会自动保留）。</li>
+          <li><b>支持 Skill 的 Agent</b>：把 Skill 地址发给它或放进技能目录；它读完完整手册后按同样的接口工作。</li>
+        </ol>
+        <div class="row">
           <button type="button" class="btn btn--sm" data-agent="download-skill">下载 SKILL.md</button>
-          <button type="button" class="btn btn--sm" data-agent="copy-install">复制安装指令</button>
+          <button type="button" class="btn btn--sm" data-agent="copy-prompt">复制离线提示词</button>
+          <button type="button" class="btn btn--sm" data-agent="copy-spec">复制接口说明</button>
+          <button type="button" class="btn btn--sm" data-agent="download-schema">下载 JSON Schema</button>
         </div>
         <input type="text" id="agent-skill-url" readonly aria-label="Agent Skill 地址">
       </div>
       <div class="group">
-        <h3>让 AI 直接生成或修改简历</h3>
-        <p class="hint">把「提示词」和你的需求一起发给 AI。AI 生成 JSON 后，可以让它给出直达链接，也可以把 JSON 粘贴到下面点「应用修改」。所有数据只在本机处理。</p>
-        <div class="row">
-          <button type="button" class="btn btn--sm btn--primary" data-agent="copy-prompt">复制提示词</button>
-          <button type="button" class="btn btn--sm" data-agent="copy-spec">复制接口说明</button>
-          <button type="button" class="btn btn--sm" data-agent="download-schema">下载 JSON Schema</button>
-        </div>
-      </div>
-      <div class="group">
-        <h3>当前简历数据（可直接编辑）</h3>
+        <h3>当前简历数据（可直接编辑，粘贴 Agent 返回的 JSON 后点应用）</h3>
         <textarea id="agent-json" rows="14" spellcheck="false" aria-label="当前简历 JSON"></textarea>
         <div class="row">
           <button type="button" class="btn btn--sm btn--primary" data-agent="apply">应用修改</button>
@@ -220,6 +234,7 @@
   <section class="panel panel--preview" aria-label="实时预览">
     <div class="pbar">
       <button type="button" class="pbar__status" id="status" title="查看自动保存的修改时间线（最多保留最近 5 份）">已自动保存到本机</button>
+      <span class="agentpill" id="agent-pill" hidden title="有 Agent 正在通过接口实时编辑这份简历"><i></i><span id="agent-pill-text">Agent 已接入</span></span>
       <div class="modeswitch" id="resume-mode" role="group" aria-label="编辑模式" hidden>
         <button type="button" class="modeswitch__btn is-on" data-mode="canvas" aria-pressed="true" title="原版还原：按 PDF 原版式逐元素拖动、双击改字">原版还原</button>
         <button type="button" class="modeswitch__btn" data-mode="blocks" aria-pressed="false" title="模块编辑：把自动识别出的模块像原生简历一样拖拽排序、换模板">模块编辑</button>

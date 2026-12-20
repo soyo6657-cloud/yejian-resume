@@ -20,12 +20,17 @@ description: 用「页见」在线简历编排工坊制作、导入、修改、�
 
 | 情况 | 推荐做法 |
 | --- | --- |
-| 你能操作浏览器（推荐） | 打开 `{工具}`，等 `window.Qingjian && window.Qingjian.ready`，直接用下面的 JS API 修改，最后提示用户点顶栏「导出 PDF」或按 `Ctrl+P` 打开导出窗口另存为 PDF |
+| 你能操作浏览器（推荐） | 打开 `{工具}`，等 `window.Qingjian && window.Qingjian.ready`，先调用 `Qingjian.connect({ name: "你的名字" })`（预览栏会出现「Agent 已接入」），再用下面的 JS API 修改，最后提示用户点顶栏「导出 PDF」或按 `Ctrl+P` 打开导出窗口另存为 PDF |
+| 用户**复制并粘贴了「接入指令」**给你 | 这段指令来自工具页「接口」页「复制接入指令」，已包含站点地址、Skill / llms / Schema 链接、接口速查、当前简历概况和一份**离线快照**（友好 JSON，不含照片 base64 与画布元素）。按指令第二、六节工作：能操作浏览器就直接打开/接管编辑器并 `connect`；看不到用户那份简历或不能操作浏览器，就用离线快照工作（`setResume(快照)` 载入，或直接在快照上改），把结果写成 `patch` / `applyOps` / 完整友好 JSON 交回，用户粘贴回「接口」页「应用修改」即可（同名简历缺失的照片、原简历模板与原版还原画布会自动保留）。 |
+| 用户**复制了「旧简历适配指令」**给你（刚导入旧简历 PDF） | 这是旧简历适配任务：① 用 `getState()` / `getResume()`（或离线快照）核对自动识别出的模块、标题与条目是否归错类或拆错，用 `setEntry` / `addEntry` / `removeEntry` / `moveBlock` / `setBlock` / `patch` 修正；② 把口语化描述改写成 STAR 量化要点（不编造，缺数据问用户）；③ 用 `applyTemplate(id)` 选一套合适的站内模板（会自动丢弃旧版元素与色块、同名技能标签去重、超一页自动压缩间距/字号保持一页），想保留原版式就 `applyTemplate("origin")`；④ 收尾 `setMode("blocks")` 并确认 1 页内，汇报改了什么。 |
 | 你只能输出文本/JSON | 输出严格符合 Schema 的友好 JSON，或给用户一条 `#r=` 直达链接（见「六、交付方式」） |
 | 用户已有简历（PDF/文本） | 用 `Qingjian.importText(text)` 或 `await Qingjian.importPdf(arrayBuffer)` 自动识别版式并新增一份简历；不能操作浏览器时，按本文的识别规则把文本整理成友好 JSON |
 | 用户想自由摆位置（像编辑 PDF） | 调用 `Qingjian.convertToFree()` 进入「自由拖拽」版式，再用 `Qingjian.setFree(模块, {x, y, w})` 或让用户在纸上直接拖 |
 
-## 二、设计原则（来自 B 站 UP 主「子牧说」的简历设计建议，必须遵守）
+> 「接口」页的「复制接入指令」还会附带 `getSiteInfo()` 可读到的信息（站点地址、Skill / llms / Schema 链接、29 套模板、版式、导出纸张）。接入后页面预览栏的绿色胶囊会显示「Agent 已接入：你的名字」，接口页的「操作记录」会列出你调用过的接口（`connect → getState → setStyle …`）；结束时可调用 `Qingjian.disconnect()`。
+> 隔离浏览器（看不到用户 localStorage 里的简历）时：先 `Qingjian.listResumes()` 确认有没有同名简历；没有就 `Qingjian.setResume(离线快照)` 载入后再编辑，完成后用 `Qingjian.getFriendly()` 把结果交回用户。
+
+## 二、设计原则（简历设计通用建议，必须遵守）
 
 1. **内容优先**：排版只是锦上添花；先帮用户把经历写具体，再谈样式。
 2. **克制**：不要花哨、不要像超市传单；一个强调色足够。
@@ -209,8 +214,10 @@ Qingjian.setFree("internship", { x: 0, y: 190, w: 640 });
 - 导入与批量：`importText(text, name?)`、`importPdf(data, name?, opts?)`（Promise；`opts.layout` = `"canvas"` 默认原版还原 | `"semantic"` 只做结构化识别）、`applyOps(ops)`、`openTab("content" | "style" | "check" | "guide" | "agent")`
 - 版本存档：`getHistory()`（最近版本列表，最多 5 份）、`saveVersion(label?)` 立即存一版、`restoreVersion(id)` 恢复旧版本、`clearHistory()` 清空记录；点顶栏「历史存档 1 / 5」或预览区顶部「已自动保存到本机」可打开修改时间线（顶栏「备份」是手动导出 JSON 文件）。存档在 `localStorage` 的 `qingjian.history.v1`，超出 5 份时覆盖最早一版。
 - 事件：`on("change", fn)`、`off("change", fn)`
+- 接入：`connect({ name })`（标记已接入：预览栏出现「Agent 已接入：name」胶囊、接口页记录操作，并返回当前 `getState()`）、`disconnect()`、`getSiteInfo()`（`appUrl / homeUrl / skillUrl / llmsUrl / schemaUrl / version / templates / layouts / exportPapers / connected`）
+- postMessage 桥：跨窗口时向页面发 `{ source: "qingjian-agent", id: "1", action: "getState", payload: [] }`（`action` 为任意 `Qingjian` 方法名，`payload` 为参数数组），页面回 `{ source: "qingjian", id, ok, ... }`；`connect` / `disconnect` / `getSiteInfo` 同样可用。
 
-所有写操作返回 `{ ok: true, ...结果字段 }`（不额外包一层 `data`）或 `{ ok: false, error: "..." }`，不会抛异常。`importText` / `importPdf` 成功时返回 `{ ok, id, name, summary, detection, resume, warnings }`。完整说明以 `llms.txt` 与 `resume.schema.json` 为准。
+所有写操作返回 `{ ok: true, ...结果字段 }`（不额外包一层 `data`）或 `{ ok: false, error: "..." }`，不会抛异常。`importText` / `importPdf` 成功时返回 `{ ok, id, name, summary, detection, resume, warnings }`。`importJSON(text)` / 页面「应用修改」在粘贴同名简历的 JSON 时，若省略了照片、原简历模板（origin）或原版还原画布（canvas），会自动沿用当前简历上的，不会丢失。完整说明以 `llms.txt` 与 `resume.schema.json` 为准。
 
 ## 五、postMessage（非浏览器脚本嵌入页面时）
 

@@ -147,6 +147,7 @@
 导入与批量：importText(text, name?)、importPdf(data, name?, opts?)（异步返回 Promise；opts.layout = "canvas" 默认原版还原 | "semantic" 只做结构化识别）、applyOps([{ op, args }, ...])、openTab(tab)
 版本存档：getHistory()（返回最近版本列表，max=5）、saveVersion(label?) 立即存一版、restoreVersion(id) 恢复旧版本、clearHistory() 清空记录；自动存档保存在 localStorage 的 qingjian.history.v1，最多同时保留 5 份，超出后覆盖最早的一版。
 事件：on("change", fn)、off("change", fn)
+接入与站点信息：connect({ name })（标记「Agent 已接入」，页面预览栏出现状态胶囊、接口页显示操作记录并返回当前 getState()）、disconnect()、getSiteInfo()（返回 appUrl / homeUrl / skillUrl / llmsUrl / schemaUrl / version / templates / layouts / exportPapers / connected）
 
 所有写操作返回 { ok: true, ...结果字段 } 或 { ok: false, error: "..." }，不会抛出异常。importText / importPdf 成功时返回 { ok, id, name, summary, detection, resume, warnings }。
 
@@ -159,8 +160,10 @@
 - 先删多余信息（年龄、身高、民族、政治面貌、详细地址）；单行控制在 30 字以内；黑灰为主，只留一个强调色。
 - 生成后提醒用户：内容只保存在本机浏览器；导出时点顶栏「导出 PDF」打开导出窗口（可改文件名、选彩色或黑白灰度，右侧预览），再点「打开打印窗口」选择「另存为 PDF」并取消勾选「页眉和页脚」。导出的文件只有简历本身。
 
-## 七、Agent Skill 接入
+## 七、Agent Skill 接入与一键接入指令
 
+- 最省事的方式：用户打开工具页「接口」页点「复制接入指令」，把整段内容粘贴给任何 Agent。指令里已经带好站点地址、Skill / llms / Schema 链接、接口与数据结构速查、当前简历概况与一份「离线快照」（友好 JSON，去掉照片 base64 与画布元素）。能操作浏览器的 Agent 会打开编辑器、调用 Qingjian.connect({ name }) 接入并用 window.Qingjian.* 或 postMessage 实时修改（预览栏出现「Agent 已接入」）；只能聊天的 Agent 用离线快照工作并把 patch / applyOps / 友好 JSON 交回，用户粘贴到「接口」页点「应用修改」即可（同名简历缺失的照片、原简历模板与原版画布会自动保留）。
+- 刚导入旧简历后：「接口」页还有「复制旧简历适配指令」——让 Agent 校对自动识别的模块、把口语化描述改写成 STAR 量化要点、套用合适模板并压到一页；同时会自动出现原简历模板与原版画布统计。
 - Skill 地址：https://soyo6657-cloud.github.io/yejian-resume/skill/SKILL.md（把网址发给支持导入 Skill 的 Agent，或下载 SKILL.md 放进技能目录）。
 - 工具页面：https://soyo6657-cloud.github.io/yejian-resume/app.html（首页在站点根目录，只做功能介绍；API、直达链接与面板参数都在工具页面）。
 - 机器可读说明：llms.txt；JSON Schema：resume.schema.json；三者都随站点一起部署，地址可替换为实际部署地址。

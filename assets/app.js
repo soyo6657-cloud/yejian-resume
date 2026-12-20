@@ -3363,6 +3363,223 @@
     updateHistoryButtons();
   }
 
+  /* ---------- Agent 接入：一键接入指令、实时状态、旧简历适配指令 ---------- */
+
+  const AGENT_LOG_MAX = 10;
+  let agentSession = null;   // { name, at }：当前已接入的 Agent（只在内存里，刷新即失效）
+  const agentLog = [];       // 接入后通过 window.Qingjian.* / postMessage 调过的接口名
+
+  function agentNote(name, okFlag) {
+    if (!agentSession) return;
+    agentLog.push({ name: name, ok: okFlag !== false, at: Date.now() });
+    if (agentLog.length > AGENT_LOG_MAX) agentLog.shift();
+    renderAgentStatus();
+  }
+
+  function apiConnect(info) {
+    const name = (txt(info && info.name) || 'Agent').slice(0, 24);
+    agentSession = { name: name, at: Date.now() };
+    agentLog.length = 0;
+    agentLog.push({ name: 'connect', ok: true, at: Date.now() });
+    renderAgentStatus();
+    toast('Agent 已接入：' + name);
+    return ok({ connected: true, name: name, state: apiGetState() });
+  }
+
+  function apiDisconnect() {
+    if (!agentSession) return ok({ connected: false });
+    const nm = agentSession.name;
+    agentSession = null;
+    renderAgentStatus();
+    toast('Agent 已断开：' + nm);
+    return ok({ connected: false });
+  }
+
+  function apiGetSiteInfo() {
+    const urls = agentUrlInfo();
+    return ok({
+      version: api.version,
+      appUrl: urls.app, homeUrl: urls.home, skillUrl: urls.skill, llmsUrl: urls.llms, schemaUrl: urls.schema,
+      templates: TEMPLATES.map((t) => ({ id: t.id, name: t.name })),
+      layouts: ['one', 'two', 'timeline', 'grid', 'free'],
+      exportPapers: EXPORT_PAPERS.map((p) => p.label),
+      connected: agentSession ? agentSession.name : ''
+    });
+  }
+
+  function agentUrlInfo() {
+    const base = pageBaseUrl();
+    return { base: base, home: base, app: base + 'app.html', skill: apiGetSkillUrl(), llms: base + 'llms.txt', schema: base + 'resume.schema.json' };
+  }
+
+  /* 离线快照：友好 JSON，但去掉照片 base64（太大）与原版画布元素（太大），只留画布统计与原简历模板摘要 */
+  function agentSnapshot() {
+    const r = current();
+    const fr = toFriendly(r);
+    const snap = {
+      name: fr.name,
+      style: fr.style,
+      blocks: JSON.parse(JSON.stringify(fr.blocks, (k, v) => (k === 'photo' ? undefined : v)))
+    };
+    if (snap.style) delete snap.style.customCss;
+    if (fr.canvas && fr.canvas.elements && fr.canvas.elements.length) {
+      const kinds = {};
+      fr.canvas.elements.forEach((e) => { kinds[e.type] = (kinds[e.type] || 0) + 1; });
+      snap.canvasInfo = { elements: fr.canvas.elements.length, kinds: kinds, on: fr.canvas.on !== false };
+    }
+    if (fr.origin) snap.origin = { name: fr.origin.name, desc: fr.origin.desc };
+    return snap;
+  }
+
+  function agentOriginLine() {
+    const st = apiGetState();
+    return st.hasOrigin ? '\n- 旧简历信息：这份简历由 PDF 导入，带「原简历模板」（' + st.originName + '：' + st.originDesc + '）。套用站内模板后原模板仍保留，可用 applyTemplate("origin") 切回。' : '';
+  }
+
+  /* 一键接入指令：复制后粘贴给任何 Agent，它就知道站点、接口、当前简历与离线快照，并能实时接管编辑器 */
+  function buildAgentPrompt() {
+    const urls = agentUrlInfo();
+    const st = apiGetState();
+    const snap = agentSnapshot();
+    const mods = (st.modules || []).map((m) => m.title).join('、') || '（暂无）';
+    const tplNames = TEMPLATES.map((t) => t.id + ' ' + t.name).join('、');
+    const L = [];
+    L.push('你是我的「页见简历」编排助手，已经接入我的在线简历编辑器。请读完本指令直接开始工作，不需要再问我要网址、接口或简历内容。');
+    L.push('');
+    L.push('一、站点与文档');
+    L.push('- 编辑器：' + urls.app);
+    L.push('- 首页：' + urls.home);
+    L.push('- Skill 完整手册：' + urls.skill);
+    L.push('- 接口说明（llms.txt）：' + urls.llms);
+    L.push('- JSON Schema：' + urls.schema);
+    L.push('');
+    L.push('二、第一步：接入（能操作浏览器的 Agent 必做）');
+    L.push('1. 在我的浏览器里打开编辑器（如果我已打开本页，直接在当前标签页操作），等 `window.Qingjian && window.Qingjian.ready === true`。');
+    L.push('2. 调用 `Qingjian.connect({ name: "你的名字" })`；页面预览栏会出现「Agent 已接入」。');
+    L.push('3. 调用 `Qingjian.getState()` 和 `Qingjian.getResume()` 读取我当前的简历（名字应为「' + st.name + '」）；之后每次修改都直接调用接口，页面和我的编辑界面会实时刷新。');
+    L.push('   - 也可用 postMessage：`{ source: "qingjian-agent", id: "1", action: "getState", payload: [] }`，页面回复 `{ source: "qingjian", id, ok, ... }`。');
+    L.push('   - 如果你打开的是隔离的浏览器、看不到名为「' + st.name + '」的简历：用第五节离线快照 `Qingjian.setResume(快照)` 载入后再编辑，完成后按第六节把结果交回给我。');
+    L.push('4. 如果你不能操作浏览器：走「离线模式」——用第五节的离线快照工作，把修改结果写成 `Qingjian.patch({...})` 或 `Qingjian.applyOps([...])` 形式的 JSON 代码块（或完整友好 JSON）交给我，我会粘贴回本站「接口」页点「应用修改」。');
+    L.push('');
+    L.push('三、站点能力与数据结构（必须遵守）');
+    L.push('- 一份简历 = { name, style, blocks, canvas?, origin? }；友好 JSON 里 blocks 是对象（按模块类型作键）：profile（基本信息：姓名 name、求职意向 headline、电话 phone、邮箱 email、照片 photo、附加信息 extras、页眉标签 badge、求职意向标签 headlineLabel…）、education、internship、project、campus、skills、awards、summary、custom（自定义模块数组）。多条目模块用 entries: [{...}]；要点写在 bullets，每行一条；日期写「2025.06」「至今」。');
+    L.push('- style 常用字段：template（模板 id）、layout（one | two | timeline | grid | free）、headerStyle、titleStyle、accent（主色 #rrggbb）、ink（正文色）、font（sans | serif | kai | mono）、fontSize（12–16）、lineHeight（1.35–1.9）、marginX（28–64）、marginY（24–64）、blockGap（8–28）、entryGap（4–18）、bullet、entryStyle、skillTag、watermark、deco 等；未知字段会被忽略并给出 warnings。');
+    L.push('- 模板（applyTemplate 的 id，共 ' + TEMPLATES.length + ' 套）：' + tplNames + '。PDF 导入的旧简历另有 "origin"（原简历模板）。');
+    L.push('- 常用接口：getState、getResume、getFriendly、setResume、patch、setStyle、applyTemplate(id)、setBlock、addBlock、removeBlock、moveBlock、addEntry、setEntry、removeEntry、moveEntry、applyOps([...])、undo、redo、setMode("canvas"|"blocks")、importText、importPdf、shareLink、saveVersion、getHistory、getSiteInfo、connect、disconnect。完整说明见 llms.txt 或 `Qingjian.getSpec()`。');
+    L.push('- 旧简历适配规则（PDF 导入的简历）：默认先进「原版还原」画布（resume.canvas 逐元素，可逐元素改字、拖动），`setMode("blocks")` 切到模块编辑；套用任意站内模板时只保留旧简历的文字与模块，旧版元素与色块（「个人简历」标签、无值分组前缀、原 customCss、原标题色带）全部丢弃并按新模板重排，同名重复技能标签去重，超过一页会自动压缩间距 / 字号保持一页；切回 applyTemplate("origin") 才恢复原版式。');
+    L.push('- 导出：我点顶栏「导出 PDF」在导出窗口里选纸张（A4 / Letter / 16开 / B5 / A3）与彩色 / 灰度后另存 PDF；你改完后提醒我导出即可。');
+    L.push('- 写作与排版原则：一页 A4 优先；要点动词开头、带数字结果（STAR）；不要编造经历，缺信息先问我；默认模块顺序 基本信息 → 教育背景 → 项目 / 实习 → 技能 → 校园 / 荣誉 → 自我评价。');
+    L.push('');
+    L.push('四、当前简历概况（实时以 getState() / getResume() 为准）');
+    L.push('- 简历名：' + st.name + '；模板：' + st.template + '；版式：' + st.layout + '；模式：' + st.mode + '；页数：' + st.pages + '；共 ' + st.resumes + ' 份简历');
+    L.push('- 模块（' + (st.modules || []).length + ' 个）：' + mods + agentOriginLine());
+    L.push('');
+    L.push('五、离线快照（不含照片 base64 与原版画布元素；供离线模式 / 隔离浏览器载入用）');
+    L.push('```json');
+    L.push(JSON.stringify(snap, null, 1));
+    L.push('```');
+    L.push('（快照里的照片已省略；把修改结果交回时缺照片没关系，本站应用时会自动保留我原来的照片、原简历模板与原版还原画布。）');
+    L.push('');
+    L.push('六、工作方式与交回方式');
+    L.push('- 先读取并告诉我你看到了什么（简历名、模板、模块），然后等我的第一句要求；每次改完用一句话说明改了什么。');
+    L.push('- 大改前先 `Qingjian.saveVersion("改前备份")`；只改当前简历，不删我的其他简历；数据只在本机浏览器，不要上传外传。');
+    L.push('- 交回给我的 JSON 可以是完整友好 JSON，也可以是 patch / applyOps；我会粘贴到「接口」页应用。');
+    L.push('- 接入成功后请先告诉我「已接入页见简历编辑器」，并报出当前简历名与模板名。');
+    return L.join('\n');
+  }
+
+  /* 旧简历适配指令：实时导入旧简历后复制，让 Agent 校对模块、改写要点、选模板并压到一页 */
+  function buildImportAdaptPrompt() {
+    const urls = agentUrlInfo();
+    const st = apiGetState();
+    const r = current();
+    const snap = agentSnapshot();
+    const mods = (st.modules || []).map((m) => m.title).join('、') || '（未识别出模块）';
+    const els = (r.canvas && r.canvas.elements) || [];
+    const kinds = { text: 0, rect: 0, path: 0, image: 0 };
+    els.forEach((e) => { if (e.type in kinds) kinds[e.type]++; });
+    const tplNames = TEMPLATES.map((t) => t.id + ' ' + t.name).join('、');
+    const L = [];
+    L.push('你是我的「页见简历」旧简历适配助手。我刚把旧简历 PDF 导入页见，请帮我把自动识别结果校对、改写并适配成一份更好的简历。');
+    L.push('');
+    L.push('一、接入方式');
+    L.push('- 编辑器：' + urls.app + '；Skill：' + urls.skill + '；接口说明：' + urls.llms + '；Schema：' + urls.schema);
+    L.push('- 能操作浏览器：打开编辑器 → 等 `window.Qingjian && window.Qingjian.ready` → 调用 `Qingjian.connect({ name: "你的名字" })` → `Qingjian.getState()` / `Qingjian.getResume()` 读取我的当前简历（名字应为「' + st.name + '」；看不到时用第四节离线快照 `Qingjian.setResume(快照)` 载入）。之后直接用接口修改，页面实时刷新。');
+    L.push('- 只能聊天（不能操作浏览器）：按第四节离线快照工作，把结果写成 `Qingjian.patch({...})` / `Qingjian.applyOps([...])` 或完整友好 JSON 代码块交给我，我粘贴回「接口」页应用（缺失的照片、原简历模板与原版画布会自动保留）。');
+    L.push('');
+    L.push('二、这次导入的现状');
+    L.push('- 简历名：' + st.name + '；当前模板：' + st.template + '；模式：' + st.mode + '；页数：' + st.pages);
+    L.push('- 原简历模板：' + (st.hasOrigin ? st.originName + '（' + st.originDesc + '）' : '无'));
+    L.push('- 自动识别出的模块（' + (st.modules || []).length + ' 个）：' + mods);
+    if (els.length) L.push('- 原版还原画布：' + els.length + ' 个元素（文字 ' + kinds.text + ' · 色块 ' + kinds.rect + ' · 图形 ' + kinds.path + ' · 图片 ' + kinds.image + '）；原始文字按 y、x 排序可从 `Qingjian.getResume().canvas.elements`（type=text）里读到。');
+    L.push('');
+    L.push('三、请你依次完成');
+    L.push('1. 校对模块：检查自动识别的模块、标题、条目有没有归错类或拆错（例如把项目写进实习、技能写进自我评价、要点混进标题）；用 setEntry / addEntry / removeEntry / moveBlock / setBlock / patch 修正结构，缺的字段先留空或问我，不要编造。');
+    L.push('2. 改写文字：把口语化、堆砌的描述改成 STAR 量化要点（动词开头、带数字或结果）；没有数据的地方保留原意并标出来让我补。');
+    L.push('3. 选模板：从以下站内模板挑一套适合这份简历、能放进一页的（applyTemplate(id)：套用时会只保留文字与模块、丢弃旧版元素与色块并按新模板重排，内容过长会自动压缩间距 / 字号保持一页；想保留原版式就用 applyTemplate("origin") 切回）：' + tplNames + '。');
+    L.push('4. 收尾：切到模块编辑 setMode("blocks")（或保留原版式 canvas），确认页数不超过 1 页，然后用一句话总结你改了哪些模块、选了哪套模板、当前几页。');
+    L.push('- 规则：数据只在本机浏览器；不删我的其它简历；大改前先 `Qingjian.saveVersion("改前备份")`；每次修改我都会在页面上实时看到。');
+    L.push('');
+    L.push('四、离线快照（不含照片 base64 与原版画布元素）');
+    L.push('```json');
+    L.push(JSON.stringify(snap, null, 1));
+    L.push('```');
+    return L.join('\n');
+  }
+
+  function renderAgentSummary() {
+    const host = $('#agent-sum');
+    if (!host) return;
+    const r = current();
+    const st = apiGetState();
+    const t = TEMPLATES.find((x) => x.id === st.template);
+    const tplName = st.template === ORIGIN_ID ? (ORIGIN_NAME + (st.originName && st.originName !== ORIGIN_NAME ? '（' + st.originName + '）' : '')) : (t ? t.name : st.template) + ' · ' + st.template;
+    const els = (r.canvas && r.canvas.elements) || [];
+    const kinds = { text: 0, rect: 0, path: 0, image: 0, other: 0 };
+    els.forEach((e) => { kinds[e.type in kinds ? e.type : 'other']++; });
+    const mods = (st.modules || []).map((m) => '<span>' + esc(m.title) + '</span>').join('') || '<span>暂无模块</span>';
+    let rows = '';
+    rows += '<div class="agentsum__row"><span>简历</span><span><b>' + esc(st.name) + '</b>（共 ' + st.resumes + ' 份 · ' + (st.mode === 'canvas' ? '原版还原' : '模块编辑') + '）</span></div>';
+    rows += '<div class="agentsum__row"><span>模板</span><span><b>' + esc(tplName) + '</b> · 版式 ' + esc(st.layout) + ' · 约 ' + st.pages + ' 页</span></div>';
+    rows += '<div class="agentsum__row"><span>模块</span><span class="agentsum__mods">' + mods + '</span></div>';
+    if (st.hasOrigin) {
+      rows += '<div class="agentsum__row"><span>旧简历</span><span>原简历模板「<b>' + esc(st.originName) + '</b>」：' + esc(st.originDesc) + '</span></div>';
+      if (els.length) rows += '<div class="agentsum__row"><span>原版画布</span><span>' + els.length + ' 个元素（文字 ' + kinds.text + ' · 色块 ' + kinds.rect + ' · 图形 ' + kinds.path + ' · 图片 ' + kinds.image + '）' + (st.mode === 'canvas' ? '，当前处于原版还原' : '，已保留可随时切回') + '</span></div>';
+    } else {
+      rows += '<div class="agentsum__row"><span>旧简历</span><span>—（普通简历，不是 PDF 导入的旧简历）</span></div>';
+    }
+    host.innerHTML = rows;
+  }
+
+  function renderAgentStatus() {
+    const pill = $('#agent-pill'), ptext = $('#agent-pill-text');
+    if (pill) {
+      pill.hidden = !agentSession;
+      if (agentSession && ptext) ptext.textContent = 'Agent 已接入：' + agentSession.name;
+    }
+    const box = $('#agent-state'), stEl = $('#agent-state-text'), logEl = $('#agent-log');
+    if (box) box.classList.toggle('is-on', !!agentSession);
+    if (stEl) {
+      if (agentSession) {
+        const last = agentLog[agentLog.length - 1];
+        stEl.textContent = '已接入：' + agentSession.name + '（' + new Date(agentSession.at).toTimeString().slice(0, 8) + ' 接入，已操作 ' + Math.max(0, agentLog.length - 1) + ' 步' + (last && last.name !== 'connect' ? '，最近 ' + last.name : '') + '）';
+      } else {
+        stEl.textContent = '等待 Agent 接入…' + (agentLog.length ? '（上次会话共 ' + Math.max(0, agentLog.length - 1) + ' 步）' : '');
+      }
+    }
+    if (logEl) {
+      const names = agentLog.slice(-8).map((x) => x.name + (x.ok ? '' : '✗'));
+      if (agentSession && names.length) {
+        logEl.hidden = false;
+        logEl.innerHTML = '<b>操作记录</b>：' + esc(names.join(' → '));
+      } else {
+        logEl.hidden = true;
+        logEl.innerHTML = '';
+      }
+    }
+    renderAgentSummary();
+  }
+
   /* ---------- 渲染：Agent 接口页 ---------- */
 
   function renderAgent() {
@@ -3370,6 +3587,7 @@
     agentSpec.textContent = buildSpec();
     agentMsg.textContent = '';
     if (agentSkillUrl) agentSkillUrl.value = apiGetSkillUrl();
+    renderAgentStatus();
   }
 
   /* ---------- 交互：通用 ---------- */
@@ -5186,6 +5404,7 @@
       '导入与批量：importText(text, name?)、importPdf(data, name?, opts?)（异步返回 Promise；opts.layout = "canvas" 默认原版还原 | "semantic" 只做结构化识别）、applyOps([{ op, args }, ...])、openTab(tab)',
       '版本存档：getHistory()（返回最近版本列表，max=5）、saveVersion(label?) 立即存一版、restoreVersion(id) 恢复旧版本、clearHistory() 清空记录；自动存档保存在 localStorage 的 qingjian.history.v1，最多同时保留 5 份，超出后覆盖最早的一版。',
       '事件：on("change", fn)、off("change", fn)',
+      '接入与站点信息：connect({ name })（标记「Agent 已接入」，页面预览栏出现状态胶囊、接口页显示操作记录并返回当前 getState()）、disconnect()、getSiteInfo()（返回 appUrl / homeUrl / skillUrl / llmsUrl / schemaUrl / version / templates / layouts / exportPapers / connected）',
       '',
       '所有写操作返回 { ok: true, ...结果字段 } 或 { ok: false, error: "..." }，不会抛出异常。importText / importPdf 成功时返回 { ok, id, name, summary, detection, resume, warnings }。',
       '',
@@ -5198,8 +5417,10 @@
       '- 先删多余信息（年龄、身高、民族、政治面貌、详细地址）；单行控制在 30 字以内；黑灰为主，只留一个强调色。',
       '- 生成后提醒用户：内容只保存在本机浏览器；导出时点顶栏「导出 PDF」打开导出窗口（可改文件名、选彩色或黑白灰度，右侧预览），再点「打开打印窗口」选择「另存为 PDF」并取消勾选「页眉和页脚」。导出的文件只有简历本身。',
       '',
-      '## 七、Agent Skill 接入',
+      '## 七、Agent Skill 接入与一键接入指令',
       '',
+      '- 最省事的方式：用户打开工具页「接口」页点「复制接入指令」，把整段内容粘贴给任何 Agent。指令里已经带好站点地址、Skill / llms / Schema 链接、接口与数据结构速查、当前简历概况与一份「离线快照」（友好 JSON，去掉照片 base64 与画布元素）。能操作浏览器的 Agent 会打开编辑器、调用 Qingjian.connect({ name }) 接入并用 window.Qingjian.* 或 postMessage 实时修改（预览栏出现「Agent 已接入」）；只能聊天的 Agent 用离线快照工作并把 patch / applyOps / 友好 JSON 交回，用户粘贴到「接口」页点「应用修改」即可（同名简历缺失的照片、原简历模板与原版画布会自动保留）。',
+      '- 刚导入旧简历后：「接口」页还有「复制旧简历适配指令」——让 Agent 校对自动识别的模块、把口语化描述改写成 STAR 量化要点、套用合适模板并压到一页；同时会自动出现原简历模板与原版画布统计。',
       '- Skill 地址：' + apiGetSkillUrl() + '（把网址发给支持导入 Skill 的 Agent，或下载 SKILL.md 放进技能目录）。',
       '- 工具页面：' + pageBaseUrl() + 'app.html（首页在站点根目录，只做功能介绍；API、直达链接与面板参数都在工具页面）。',
       '- 机器可读说明：llms.txt；JSON Schema：resume.schema.json；三者都随站点一起部署，地址可替换为实际部署地址。'
@@ -5257,8 +5478,40 @@
     try { return replaceCurrent(inputToResume(input)); } catch (e) { return fail(e.message); }
   }
 
+  /* 粘贴 Agent 返回的 JSON（来自离线快照，本来就不含照片、原版画布与原简历模板）时：
+   * 同名简历如果省略了照片 / 原简历模板 / 原版还原画布，自动沿用当前简历上的，避免粘贴一次就弄丢；
+   * 缺失的照片、origin 在进 inputToResume 校验之前补齐，所以不会出现「未知模板 origin」之类的警告 */
+  function carryOverInput(input, prev) {
+    if (!input || typeof input !== 'object' || Array.isArray(input) || !prev) return input;
+    const pp = prev.blocks.find((b) => b.type === 'profile');
+    const pe = pp && pp.entries && pp.entries[0];
+    if (!pe) return input;
+    const out = clone(input);
+    let ie = null;
+    if (out.blocks && typeof out.blocks === 'object' && !Array.isArray(out.blocks)) {
+      const p = out.blocks.profile;
+      ie = Array.isArray(p) ? p[0] : (p && typeof p === 'object' ? p : null);
+    } else if (Array.isArray(out.blocks)) {
+      const p = out.blocks.find((b) => b && b.type === 'profile');
+      ie = p && Array.isArray(p.entries) ? p.entries[0] : p;
+    }
+    if (ie && txt(ie.name) && txt(ie.name) === txt(pe.name)) {
+      if (!txt(ie.photo) && txt(pe.photo)) ie.photo = pe.photo;
+      if (!out.origin && prev.origin) out.origin = clone(prev.origin);
+      if (!out.canvas && prev.canvas && prev.canvas.elements && prev.canvas.elements.length) out.canvas = Object.assign(clone(prev.canvas), { on: false });
+    }
+    return out;
+  }
+
   function apiImportJSON(text) {
-    try { return replaceCurrent(inputToResume(text)); } catch (e) { return fail(e.message); }
+    try {
+      let input = text;
+      if (typeof input === 'string') {
+        try { input = JSON.parse(input); } catch (e1) { return fail('JSON 解析失败：' + e1.message); }
+      }
+      input = carryOverInput(input, current());
+      return replaceCurrent(inputToResume(input));
+    } catch (e) { return fail(e.message); }
   }
 
   function apiPatch(p) {
@@ -5702,9 +5955,23 @@
     saveVersion: apiSaveVersion,
     restoreVersion: apiRestoreVersion,
     clearHistory: apiClearHistory,
+    connect: apiConnect,
+    disconnect: apiDisconnect,
+    getSiteInfo: apiGetSiteInfo,
     on: apiOn,
     off: apiOff
   };
+
+  /* Agent 通过 window.Qingjian.* 或 postMessage 调用的每个接口，在已接入的会话里记一步操作（「接口」页实时显示） */
+  Object.keys(api).forEach((k) => {
+    if (k === 'on' || k === 'off' || k === 'connect' || k === 'disconnect' || typeof api[k] !== 'function') return;
+    const orig = api[k];
+    api[k] = function () {
+      const out = orig.apply(null, arguments);
+      try { agentNote(k, !(out && typeof out === 'object' && out.ok === false)); } catch (e) { /* 忽略日志异常 */ }
+      return out;
+    };
+  });
 
   const RESERVED = { on: 1, off: 1 };
 
@@ -6278,8 +6545,10 @@
         downloadText('yejian-resume.schema.json', JSON.stringify(buildSchema(), null, 2), 'application/json');
       } else if (a === 'copy-skill-url') {
         copyText(apiGetSkillUrl()).then(copied);
-      } else if (a === 'copy-install') {
-        copyText('你是简历排版助手。请先读取这个 Skill 并严格按里面的方法工作：' + apiGetSkillUrl() + '\n站点地址：' + pageBaseUrl() + '\n读取后请告诉我你已准备好，并说明你打算如何编辑我的简历。').then(copied);
+      } else if (a === 'copy-connect' || a === 'copy-install') {
+        copyText(buildAgentPrompt()).then((done) => toast(done ? '已复制接入指令：粘贴给你的 Agent 即可实时接入' : '复制失败，请手动选择文本复制'));
+      } else if (a === 'copy-import-adapt') {
+        copyText(buildImportAdaptPrompt()).then((done) => toast(done ? '已复制旧简历适配指令：粘贴给你的 Agent 即可' : '复制失败，请手动选择文本复制'));
       } else if (a === 'download-skill') {
         fetch(apiGetSkillUrl()).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then((t) => downloadText('SKILL.md', t, 'text/markdown;charset=utf-8')).catch(() => toast('下载失败，请直接复制 Skill 地址'));
       } else if (a === 'make-link') {
