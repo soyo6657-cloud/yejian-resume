@@ -640,7 +640,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 @media (max-width: 920px) {
   .nav__links { display: none; }
-  .hero { grid-template-columns: 1fr; min-height: auto; padding-top: calc(var(--nav-h) + 40px); }
+  .hero { grid-template-columns: minmax(0, 1fr); min-height: auto; padding-top: calc(var(--nav-h) + 40px); overflow-x: clip; }
+  .hero::before { display: none; } /* 小屏隐去向右溢出的大光晕，避免整页被撑宽 */
   .hero__stage { width: min(360px, 86%); margin-top: 20px; }
   .scrollcue { display: none; }
   .stats { padding: 72px 24px; }
@@ -650,7 +651,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .stats__item:nth-child(3) { border-left: 0; }
   .stats__item:nth-child(n+3) { border-top: 1px solid var(--line); }
   .grid { grid-template-columns: 1fr; }
-  .split, .split--reverse, .flow { grid-template-columns: 1fr; }
+  .split, .split--reverse, .flow { grid-template-columns: minmax(0, 1fr); }
+  /* 单栏网格里子项默认 min-width:auto 会被长代码 / 按钮行撑宽，导致整页横向溢出，统一允许收缩 */
+  .hero > *, .split > *, .flow > *, .grid > *, .principles > * { min-width: 0; }
+  .code, .localcard, .wb, .wb__stage, .marquee { max-width: 100%; min-width: 0; }
+  .code pre { max-width: 100%; }
+  .section__title, .section__lead, .agenttags { overflow-wrap: anywhere; }
   .flow::before { display: none; }
   .principles { grid-template-columns: 1fr; gap: 32px; }
   .section__head { margin-bottom: 48px; text-align: left; }
@@ -662,6 +668,37 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .wb__steps { grid-template-columns: 1fr; }
   .wb__steps li { border-left: 0; border-top: 1px solid var(--line); }
   .wb__steps li:first-child { border-top: 0; }
+}
+
+/* ---------- 小屏手机（≤640px）：收窄留白与标题，避免任何横向溢出 ---------- */
+
+@media (max-width: 640px) {
+  .nav { padding: 0 18px; gap: 12px; }
+  .nav__brand { gap: 8px; }
+  .nav__brand small { display: none; }
+  .nav__cta { padding: 8px 14px; font-size: 13px; }
+  .hero { padding-left: 20px; padding-right: 20px; gap: 32px; }
+  .hero__title { font-size: clamp(36px, 11.4vw, 54px); letter-spacing: .04em; }
+  .hero__lead { font-size: 15px; line-height: 1.85; }
+  .hero__meta { gap: 22px; }
+  .hero__acts { gap: 10px; }
+  .btn--lg { padding: 14px 22px; font-size: 14.5px; }
+  .btn--xl { padding: 18px 28px; font-size: 16px; white-space: normal; text-align: center; }
+  .stats { padding: 64px 20px; }
+  .stats__item { padding: 24px 16px; }
+  .section { padding: 92px 20px; }
+  .section__head { margin-bottom: 36px; }
+  .section__title { font-size: clamp(26px, 7.6vw, 34px); margin: 18px 0 16px; }
+  .section__title--xl { font-size: clamp(30px, 8.8vw, 40px); }
+  .section__lead { font-size: 15px; line-height: 1.85; }
+  .outro { padding: 92px 20px; }
+  .foot { padding: 24px 20px 32px; }
+  .code pre { padding: 18px 14px 20px; }
+  .code code { font-size: 12px; line-height: 1.8; }
+  .skillurl { flex-direction: column; margin-top: 24px; }
+  .skillurl code { padding: 12px 14px; font-size: 12px; }
+  .skillurl button { padding: 11px 16px; border-left: 0; border-top: 1px solid var(--ink); }
+  .card { padding: 18px 16px 20px; }
 }
 
 /* ---------- 桌面端：一屏一格的分页滚动 ---------- */

@@ -510,7 +510,7 @@
   /* ---------- 数据模型 ---------- */
 
   let doc = { version: 2, activeId: '', resumes: [] };
-  let ui = { selected: '', canvasSel: '', tab: 'content', zoom: 1, fit: true, mobile: 'edit', tplCat: 'all', wOutline: 268, wEditor: 420, cOutline: false, cEditor: false, fold: {}, efold: {}, sg: [], theme: '' };
+  let ui = { selected: '', canvasSel: '', canvasSelIds: [], tab: 'content', zoom: 1, fit: true, mobile: 'edit', tplCat: 'all', wOutline: 268, wEditor: 420, cOutline: false, cEditor: false, fold: {}, efold: {}, sg: [], theme: '' };
   let catMovedAt = 0;
   let selIds = [];
   let selAnchor = '';
@@ -736,6 +736,11 @@
     const w = Math.max(0, num2(e.w, 0));
     const h = Math.max(0, num2(e.h, 0));
     const out = { id: txt(e.id) || uid('ce'), type: e.type, x: x, y: y, w: w, h: h };
+    // 层级：越大越靠上，缺省 0；是 0 时不写进数据，保持旧数据原样
+    if (e.z != null && e.z !== '') {
+      const z = Math.round(Number(e.z));
+      if (isFinite(z) && z !== 0) out.z = Math.max(-999, Math.min(999, z));
+    }
     if (e.type === 'text') {
       out.text = String(e.text == null ? '' : e.text).slice(0, CANVAS_TEXT_MAX);
       out.size = Math.min(200, Math.max(4, num2(e.size, 12)));
@@ -2063,6 +2068,39 @@
     return Math.round((base - e.size * measureBaselineRatio(e.serif)) * 100) / 100;
   }
 
+  /* 按层级（z，缺省 0）稳定排序；同层保持 PDF 内容流顺序（图形在下、文字在上） */
+  function canvasOrdered(elements) {
+    return (elements || []).map((e, i) => ({ e: e, i: i }))
+      .sort((a, b) => ((Number(a.e.z) || 0) - (Number(b.e.z) || 0)) || (a.i - b.i))
+      .map((x) => x.e);
+  }
+
+  /* path 的 d 是 PDF 页面绝对坐标，e.x/e.y 是包围盒左上角；拖动或改 X/Y 后偏移了，
+   * 渲染时用差值平移整页 SVG（刚导入时差值为 0，与原版完全一致） */
+  function canvasPathBase(e) {
+    const toks = String(e.d || '').match(/[A-Za-z]|-?\d*\.?\d+(?:e[-+]?\d+)?/g) || [];
+    let cmd = '', minX = Infinity, minY = Infinity, i = 0, n = 0, ok = true;
+    while (i < toks.length) {
+      const t = toks[i];
+      if (/^[A-Za-z]$/.test(t)) {
+        cmd = t; i++;
+        if (cmd === 'Z' || cmd === 'z') continue;
+        if (cmd !== 'M' && cmd !== 'L' && cmd !== 'C') { ok = false; break; }
+        continue;
+      }
+      if (cmd !== 'M' && cmd !== 'L' && cmd !== 'C') { ok = false; break; }
+      const pairs = cmd === 'C' ? 3 : 1;
+      if (i + pairs * 2 > toks.length) { ok = false; break; }
+      for (let k = 0; k < pairs; k++) {
+        const x = Number(toks[i]), y = Number(toks[i + 1]); i += 2;
+        if (!isFinite(x) || !isFinite(y)) { ok = false; break; }
+        minX = Math.min(minX, x); minY = Math.min(minY, y); n++;
+      }
+      if (!ok) break;
+    }
+    return ok && n ? { x: minX, y: minY } : { x: Number(e.x) || 0, y: Number(e.y) || 0 };
+  }
+
   function canvasElHtml(e, sel) {
     const top = e.type === 'text' ? canvasTextTop(e) : e.y;
     const box = 'left:' + e.x + 'px;top:' + top + 'px;';
@@ -2081,9 +2119,12 @@
         'border-radius:' + (e.radius || 0) + 'px"></div>';
     }
     if (e.type === 'path') {
-      // 路径坐标是纸张绝对像素，这里用整页 SVG 承载，元素本身只是选中热区
+      // 路径坐标是纸张绝对像素，这里用整页 SVG 承载，元素本身只是选中热区；拖动后按差值平移
+      const pb = canvasPathBase(e);
+      const tx = Math.round(((Number(e.x) || 0) - pb.x) * 100) / 100;
+      const ty = Math.round(((Number(e.y) || 0) - pb.y) * 100) / 100;
       return '<svg class="cv-el cv-path" data-ce-id="' + esc(e.id) + '" data-ce-type="path"' + (sel ? ' data-ce-sel="1"' : '') +
-        ' style="left:0;top:0;width:794px;height:1123px" viewBox="0 0 794 1123"><path d="' + esc(e.d) + '"' +
+        ' style="left:' + tx + 'px;top:' + ty + 'px;width:794px;height:1123px" viewBox="0 0 794 1123"><path d="' + esc(e.d) + '"' +
         (e.fill ? ' fill="' + e.fill + '"' : ' fill="none"') +
         (e.stroke ? ' stroke="' + e.stroke + '" stroke-width="' + e.strokeWidth + '" stroke-linecap="round" stroke-linejoin="round"' : '') +
         ' pointer-events="stroke"/></svg>';
@@ -2093,9 +2134,9 @@
 
   function canvasLayerHtml(r) {
     if (!r.canvas || r.canvas.on === false || !r.canvas.elements.length) return '';
-    const selId = ui.canvasSel || '';
-    // 图形在下、文字在上：PDF 内容流本身就是这个顺序，直接按原顺序铺
-    return '<div class="cv-layer" data-canvas="1">' + r.canvas.elements.map((e) => canvasElHtml(e, e.id === selId)).join('') + '</div>';
+    const ids = Array.isArray(ui.canvasSelIds) && ui.canvasSelIds.length ? ui.canvasSelIds : (ui.canvasSel ? [ui.canvasSel] : []);
+    // 先按层级 z 排序（同层保持 PDF 内容流顺序：图形在下、文字在上）
+    return '<div class="cv-layer" data-canvas="1">' + canvasOrdered(r.canvas.elements).map((e) => canvasElHtml(e, ids.indexOf(e.id) >= 0)).join('') + '</div>';
   }
 
   function renderPreview() {
@@ -2105,9 +2146,11 @@
     const cv = r.canvas && r.canvas.on !== false && r.canvas.elements.length ? r.canvas : null;
     if (cv) {
       // 画布模式：纸张上只有 1:1 还原的元素，语义模块不参与渲染
-      paper.innerHTML = '<div class="cv-layer" data-canvas="1">' + cv.elements.map((e) => canvasElHtml(e, e.id === (ui.canvasSel || ''))).join('') + '</div>';
+      const selIds0 = Array.isArray(ui.canvasSelIds) && ui.canvasSelIds.length ? ui.canvasSelIds : (ui.canvasSel ? [ui.canvasSel] : []);
+      paper.innerHTML = '<div class="cv-layer" data-canvas="1">' + canvasOrdered(cv.elements).map((e) => canvasElHtml(e, selIds0.indexOf(e.id) >= 0)).join('') + '</div>';
       layoutCanvasPaper(cv);
       paintSelection();
+      paintCanvasSelection();
       layoutSheet();
       return;
     }
@@ -2616,7 +2659,7 @@
     built.blocks.forEach((b) => { b.visible = true; if (ZONES.indexOf(b.zone) < 0) b.zone = TYPES[b.type].zone; });
     r.blocks = built.blocks;
     ui.selected = '';
-    ui.canvasSel = '';
+    clearCanvasSel();
     selIds = [];
     selAnchor = '';
     ensureSelected();
@@ -2634,7 +2677,7 @@
     if (!r.canvas || r.canvas.on === false) return true;
     if (!ensureBlocksForModular(r)) return false;
     r.canvas.on = false;
-    ui.canvasSel = '';
+    clearCanvasSel();
     ensureSelected();
     return true;
   }
@@ -2646,7 +2689,7 @@
     if (mode === 'canvas') {
       if (r.canvas.on === false) {
         r.canvas.on = true;
-        ui.canvasSel = '';
+        clearCanvasSel();
         markEdited();
         if (!(opts && opts.silent)) changed(true);
       }
@@ -2681,63 +2724,258 @@
     return true;
   }
 
-  function selectCanvas(id) {
-    if (ui.canvasSel === id) return;
-    ui.canvasSel = id || '';
+  /* 选中的画布元素 id 列表（ui.canvasSel 是主选中，ui.canvasSelIds 记录多选） */
+  function canvasSelList() {
+    const r = current();
+    const els = (r.canvas && r.canvas.elements) || [];
+    const has = (id) => els.some((e) => e.id === id);
+    let ids = Array.isArray(ui.canvasSelIds) ? ui.canvasSelIds.filter((id) => has(id)) : [];
+    if (!ids.length && ui.canvasSel && has(ui.canvasSel)) ids = [ui.canvasSel];
+    ui.canvasSelIds = ids;
+    if (ids.indexOf(ui.canvasSel) < 0) ui.canvasSel = ids[ids.length - 1] || '';
+    return ids;
+  }
+
+  function clearCanvasSel() {
+    ui.canvasSel = '';
+    ui.canvasSelIds = [];
+  }
+
+  /* opts.toggle：Shift/Ctrl 点击增减选中；opts.add：追加 */
+  function selectCanvas(id, opts) {
+    opts = opts || {};
+    const cur = canvasSelList();
+    let ids;
+    if (!id) ids = [];
+    else if (opts.toggle) ids = cur.indexOf(id) >= 0 ? cur.filter((x) => x !== id) : cur.concat([id]);
+    else if (opts.add) ids = cur.indexOf(id) >= 0 ? cur.slice() : cur.concat([id]);
+    else ids = [id];
+    const primary = id && ids.indexOf(id) >= 0 ? id : (ids[ids.length - 1] || '');
+    const same = ui.canvasSel === primary && ids.length === cur.length && ids.every((x, i) => x === cur[i]);
+    if (same) return;
+    ui.canvasSel = primary;
+    ui.canvasSelIds = ids;
     paintCanvasSelection();
     renderCanvasInspector();
   }
 
   function paintCanvasSelection() {
-    const sel = ui.canvasSel || '';
+    const ids = canvasSelList();
     $$('.cv-el', paper).forEach((el) => {
       if (el.dataset.ceSel) el.removeAttribute('data-ce-sel');
-      if (el.dataset.ceId === sel && sel) el.setAttribute('data-ce-sel', '1');
+      if (ids.indexOf(el.dataset.ceId) >= 0) el.setAttribute('data-ce-sel', '1');
     });
+    paintCanvasHandles(ids);
   }
 
-  /* 拖动：按纸张缩放比换算像素位移 */
+  /* 单选时在元素右下角画一个缩放手柄（图形 path 不支持缩放，不画） */
+  function paintCanvasHandles(ids) {
+    const layer = $('.cv-layer', paper);
+    if (!layer) return;
+    $$('.cv-handle', layer).forEach((h) => h.remove());
+    if (!ids || ids.length !== 1) return;
+    const ce = canvasEl(ids[0]);
+    if (!ce || ce.type === 'path') return;
+    const dom = layer.querySelector('.cv-el[data-ce-id="' + ce.id + '"]');
+    if (!dom) return;
+    const pr = paper.getBoundingClientRect();
+    const dr = dom.getBoundingClientRect();
+    const z = pr.width / A4_W || 1;
+    if (!z || !dr.width) return;
+    const h = document.createElement('i');
+    h.className = 'cv-handle';
+    h.dataset.ceHandle = '1';
+    h.title = ce.type === 'text' ? '拖动改字号（按住 Shift 等比）' : '拖动改大小（按住 Shift 等比）';
+    h.style.left = Math.round(((dr.right - pr.left) / z + 2) * 100) / 100 + 'px';
+    h.style.top = Math.round(((dr.bottom - pr.top) / z + 2) * 100) / 100 + 'px';
+    layer.appendChild(h);
+  }
+
+  function canvasGuideHost() {
+    const layer = $('.cv-layer', paper);
+    if (!layer) return null;
+    let g = $('.cv-guides', layer);
+    if (!g) { g = document.createElement('div'); g.className = 'cv-guides'; g.setAttribute('aria-hidden', 'true'); layer.appendChild(g); }
+    return g;
+  }
+
+  function paintCanvasGuides(xs, ys) {
+    const g = canvasGuideHost();
+    if (!g) return;
+    g.innerHTML = (xs || []).map((x) => '<i class="r-guide r-guide--v" style="left:' + x + 'px"></i>').join('') +
+      (ys || []).map((y) => '<i class="r-guide r-guide--h" style="top:' + y + 'px"></i>').join('');
+  }
+
+  function clearCanvasGuides() {
+    $$('.cv-guides', paper).forEach((g) => g.remove());
+  }
+
+  /* 拖动单个元素时的吸附：纸张左 / 中 / 右边 + 其他元素的边缘与中线，阈值 6px */
+  function canvasSnapBox(x, y, bw, bh, exclude) {
+    const xs = [0, A4_W / 2, A4_W];
+    const ys = [0];
+    const layer = $('.cv-layer', paper);
+    const pr = paper.getBoundingClientRect();
+    const z = pr.width / A4_W || 1;
+    if (layer && z) {
+      $$('.cv-el', layer).forEach((el) => {
+        if (exclude.indexOf(el.dataset.ceId) >= 0 || el.classList.contains('cv-path')) return;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const ox = (r.left - pr.left) / z, oy = (r.top - pr.top) / z, ow = r.width / z, oh = r.height / z;
+        xs.push(ox, ox + ow / 2, ox + ow);
+        ys.push(oy, oy + oh / 2, oy + oh);
+      });
+    }
+    const thresh = 6;
+    let bx = null, by = null;
+    [x, x + bw / 2, x + bw].forEach((ed) => xs.forEach((tg) => {
+      const d = tg - ed;
+      if (Math.abs(d) <= thresh && (!bx || Math.abs(d) < Math.abs(bx.d))) bx = { d: d, at: Math.round(tg) };
+    }));
+    [y, y + bh / 2, y + bh].forEach((ed) => ys.forEach((tg) => {
+      const d = tg - ed;
+      if (Math.abs(d) <= thresh && (!by || Math.abs(d) < Math.abs(by.d))) by = { d: d, at: Math.round(tg) };
+    }));
+    return { dx: bx ? bx.d : 0, dy: by ? by.d : 0, gx: bx ? [bx.at] : [], gy: by ? [by.at] : [] };
+  }
+
+  /* 移动 / 缩放画布元素：按纸张缩放比换算像素位移，DOM 直接在原地更新，松手后再统一落盘重绘 */
   let cvDrag = null;
 
   function onCanvasPointerDown(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const t = e.target;
     if (!(t instanceof Element)) return;
+    const layer = $('.cv-layer', paper);
+    if (!layer) return;
+    const z = paper.getBoundingClientRect().width / A4_W || 1;
+
+    // 右下角缩放手柄
+    const handle = t.closest('.cv-handle');
+    if (handle) {
+      const id = ui.canvasSel;
+      const ce = canvasEl(id);
+      const dom = ce ? layer.querySelector('.cv-el[data-ce-id="' + ce.id + '"]') : null;
+      if (!ce || !dom) return;
+      cvDrag = {
+        mode: 'resize', pid: e.pointerId, x0: e.clientX, y0: e.clientY, z: z, moved: false,
+        items: [{ id: id, el: dom, ce: ce, ox: ce.x, oy: ce.y, ow: ce.w, oh: ce.h, osize: ce.size }]
+      };
+      try { dom.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+
     const el = t.closest('.cv-el');
     if (!el) { selectCanvas(''); return; }
     const id = el.dataset.ceId;
     const ce = canvasEl(id);
     if (!ce) return;
-    selectCanvas(id);
+    const cur = canvasSelList();
+    if (e.shiftKey || e.ctrlKey || e.metaKey) {
+      // Shift / Ctrl / Cmd 点击：增减选中（不拖动）
+      selectCanvas(id, { toggle: true });
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    // 多选状态下点中其中一个：先按整组拖；如果只是点了一下没拖动，松手时收拢成只选它
+    const collapse = cur.length > 1 && cur.indexOf(id) >= 0 ? id : '';
+    if (cur.indexOf(id) < 0) selectCanvas(id);
     if (ce.type === 'text' && el.getAttribute('contenteditable') === 'true') return; // 正在编辑，不拦截
-    const z = paper.getBoundingClientRect().width / A4_W || 1;
-    cvDrag = { id: id, el: el, pid: e.pointerId, x0: e.clientX, y0: e.clientY, ox: ce.x, oy: ce.y, z: z, moved: false };
+    const ids = canvasSelList();
+    const pr = paper.getBoundingClientRect();
+    const items = [];
+    ids.forEach((sid) => {
+      const item = canvasEl(sid);
+      const dom = layer.querySelector('.cv-el[data-ce-id="' + sid + '"]');
+      if (!item || !dom) return;
+      const dr = dom.getBoundingClientRect();
+      items.push({
+        id: sid, el: dom, ce: item, ox: item.x, oy: item.y,
+        l0: parseFloat(dom.style.left) || 0, t0: parseFloat(dom.style.top) || 0,
+        bw: item.type === 'path' ? item.w : dr.width / z, bh: item.type === 'path' ? item.h : dr.height / z
+      });
+    });
+    const primary = items.find((it) => it.id === id) || items[0];
+    if (!primary) return;
+    cvDrag = { mode: 'move', pid: e.pointerId, x0: e.clientX, y0: e.clientY, z: z, moved: false, items: items, primary: primary, collapse: collapse };
     try { el.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
     e.preventDefault();
     e.stopPropagation();
   }
 
+  function canvasResizeMove(d, dx, dy, shift) {
+    const it = d.items[0];
+    if (!it) return;
+    const ce = it.ce;
+    if (ce.type === 'text') {
+      // 文字拖右下角 = 按高度比例改字号，宽度同比放大
+      const os = it.osize || ce.size || 14;
+      const oh = it.oh || os * CV_LINE_HEIGHT || 1;
+      const f = Math.min(8, Math.max(0.25, (oh + dy) / oh));
+      const ns = Math.round(Math.min(200, Math.max(4, os * f)) * 10) / 10;
+      const nw = Math.round(it.ow * (ns / os) * 100) / 100;
+      ce.size = ns;
+      ce.w = nw;
+      ce.h = Math.round(ns * CV_LINE_HEIGHT * 100) / 100;
+      it.el.style.fontSize = ns + 'px';
+      it.el.style.width = Math.max(nw + 8, 20) + 'px';
+      // 字号变了，按基线换算重算 top，松手后位置才不会跳
+      it.el.style.top = canvasTextTop(ce) + 'px';
+    } else {
+      let nw = Math.max(2, it.ow + dx);
+      let nh = Math.max(2, it.oh + dy);
+      if (shift && it.ow > 0 && it.oh > 0) {
+        const s = Math.max(nw / it.ow, nh / it.oh);
+        nw = it.ow * s; nh = it.oh * s;
+      }
+      nw = Math.round(Math.min(2000, nw) * 100) / 100;
+      nh = Math.round(Math.min(3000, nh) * 100) / 100;
+      ce.w = nw; ce.h = nh;
+      it.el.style.width = nw + 'px';
+      it.el.style.height = nh + 'px';
+    }
+    paintCanvasHandles([it.id]);
+  }
+
   function onCanvasPointerMove(e) {
-    if (!cvDrag || e.pointerId !== cvDrag.pid) return;
-    const dx = (e.clientX - cvDrag.x0) / cvDrag.z;
-    const dy = (e.clientY - cvDrag.y0) / cvDrag.z;
-    if (!cvDrag.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
-    cvDrag.moved = true;
-    const ce = canvasEl(cvDrag.id);
-    if (!ce) return;
-    ce.x = Math.round((cvDrag.ox + dx) * 100) / 100;
-    ce.y = Math.round((cvDrag.oy + dy) * 100) / 100;
-    cvDrag.el.style.left = ce.x + 'px';
-    // 文字的 top 经过基线换算，不能直接写 ce.y，否则松手后会跳位
-    cvDrag.el.style.top = (ce.type === 'text' ? canvasTextTop(ce) : ce.y) + 'px';
+    const d = cvDrag;
+    if (!d || e.pointerId !== d.pid) return;
+    const dx = (e.clientX - d.x0) / (d.z || 1);
+    const dy = (e.clientY - d.y0) / (d.z || 1);
+    if (!d.moved && Math.abs(dx) + Math.abs(dy) < 2) return;
+    d.moved = true;
+    if (d.mode === 'resize') { canvasResizeMove(d, dx, dy, e.shiftKey); return; }
+    const it = d.primary;
+    let ex = dx, ey = dy, gx = [], gy = [];
+    if (d.items.length === 1) {
+      // 单选拖动吸附纸张中线与其他元素边缘；多选整组移动不做吸附
+      const sn = canvasSnapBox(it.ox + dx, it.oy + dy, it.bw, it.bh, [it.id]);
+      ex += sn.dx; ey += sn.dy; gx = sn.gx; gy = sn.gy;
+    }
+    d.items.forEach((item) => {
+      const ce = item.ce;
+      ce.x = Math.round((item.ox + ex) * 100) / 100;
+      ce.y = Math.round((item.oy + ey) * 100) / 100;
+      // 用拖动开始时的 DOM 偏移量叠加位移：文字、图形 path、色块、图片都适用
+      item.el.style.left = Math.round((item.l0 + ex) * 100) / 100 + 'px';
+      item.el.style.top = Math.round((item.t0 + ey) * 100) / 100 + 'px';
+    });
+    paintCanvasGuides(gx, gy);
+    if (d.items.length === 1) paintCanvasHandles([it.id]);
   }
 
   function onCanvasPointerUp(e) {
     if (!cvDrag || e.pointerId !== cvDrag.pid) return;
     const d = cvDrag;
     cvDrag = null;
-    try { d.el.releasePointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
-    if (d.moved) { markEdited(); changed(false); }
+    clearCanvasGuides();
+    try { (d.items[0] && d.items[0].el).releasePointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+    if (d.moved) { markEdited(); changed(false); renderCanvasInspector(); }
+    else if (d.collapse) selectCanvas(d.collapse);
   }
 
   /* 双击文字进入原地编辑 */
@@ -2787,13 +3025,29 @@
     changed(false);
   }
 
-  /* 画布元素检查器：改文字 / 字号 / 颜色 / 位置 / 删除 */
+  /* 把元素在层级里上移 / 下移一层（dir: -1 下移，+1 上移），并重排所有人的 z */
+  function canvasMoveLayer(id, dir) {
+    const r = current();
+    const list = canvasOrdered(r.canvas.elements);
+    const i = list.findIndex((e) => e.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return false;
+    const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    list.forEach((e, idx) => { if (idx) e.z = idx; else delete e.z; });
+    return true;
+  }
+
+  function canvasMaxZ() {
+    return ((current().canvas && current().canvas.elements) || []).reduce((m, e) => Math.max(m, Number(e.z) || 0), 0);
+  }
+
+  /* 画布元素检查器：改文字 / 字号 / 颜色 / 位置 / 尺寸 / 层级 / 多选 */
   function renderCanvasInspector() {
     const host = $('#pane-content');
     if (!host) return;
     if (!canvasOn()) return;
-    const ce = canvasEl(ui.canvasSel);
-    if (!ce) {
+    const ids = canvasSelList();
+    if (!ids.length) {
       const r0 = current();
       const mods = moduleTitles(r0);
       const modHtml = mods.length
@@ -2803,11 +3057,25 @@
         : '<br><br>没能从这份 PDF 的文字里识别出模块，可继续逐元素编辑；也可以把文字复制出来用「导入 TXT」生成模块化简历。';
       host.innerHTML = '<div class="cv-insp"><div class="cv-insp__empty">' +
         '这份简历按原 PDF 版式还原，共 ' + r0.canvas.elements.length + ' 个可编辑元素。<br><br>' +
-        '<b>单击</b>选中元素，<b>拖动</b>改位置，<b>双击文字</b>直接改内容。<br><br>' +
-        '选中后在这里可以精调字号、颜色和坐标。' + modHtml + '</div></div>';
+        '<b>单击</b>选中并拖动，<b>双击文字</b>直接改内容，<b>拖右下角手柄</b>缩放（按住 Shift 等比）。<br><br>' +
+        '<b>Shift / Ctrl 点击</b>可选中多个元素一起拖动、复制或删除；拖动时会吸附到纸张中线与其他元素的边缘。<br><br>' +
+        '选中后在这里可以精调字号、颜色、坐标和层级。' + modHtml + '</div></div>';
       return;
     }
-    const typeName = { text: '文字', rect: '色块', path: '图形', image: '图片' }[ce.type] || '元素';
+    const typeName = { text: '文字', rect: '色块', path: '图形', image: '图片' };
+    if (ids.length > 1) {
+      const counts = {};
+      ids.forEach((id) => { const e = canvasEl(id); if (e) counts[e.type] = (counts[e.type] || 0) + 1; });
+      const summary = Object.keys(counts).map((k) => (typeName[k] || k) + ' ' + counts[k]).join(' · ');
+      host.innerHTML = '<div class="cv-insp"><div class="cv-insp__row"><span>已选</span><b>' + ids.length + ' 个元素</b></div>' +
+        '<div class="cv-insp__multi">' + esc(summary) + '<br>拖动任意一个可整组移动；按住 Shift / Ctrl 点击可增减选中。</div>' +
+        '<div class="cv-insp__acts"><button type="button" class="btn btn--sm" data-cv-act="dup-sel">复制所选</button>' +
+        '<button type="button" class="btn btn--sm" data-cv-act="del-sel">删除所选</button>' +
+        '<button type="button" class="btn btn--sm" data-cv-act="clear-sel">取消选择</button></div></div>';
+      return;
+    }
+    const ce = canvasEl(ids[0]);
+    if (!ce) return;
     const numRow = (label, key, min, max, step) =>
       '<label class="cv-insp__row"><span>' + label + '</span><input type="number" data-cv-num="' + key + '" value="' + ce[key] + '" min="' + min + '" max="' + max + '" step="' + (step || 1) + '"></label>';
     const colorRow = (label, key) =>
@@ -2828,10 +3096,15 @@
       if (ce.fill) rows += colorRow('填充', 'fill');
       if (ce.stroke) rows += colorRow('描边', 'stroke');
       if (ce.stroke) rows += numRow('线宽', 'strokeWidth', 0, 40, 0.5);
+    } else if (ce.type === 'image') {
+      rows += numRow('宽', 'w', 2, 2000, 1);
+      rows += numRow('高', 'h', 2, 3000, 1);
     }
     rows += numRow('X', 'x', -400, 1400, 1);
     rows += numRow('Y', 'y', -400, 3000, 1);
-    host.innerHTML = '<div class="cv-insp"><div class="cv-insp__row"><span>类型</span><b>' + typeName + '</b></div>' + rows +
+    rows += '<div class="cv-insp__row"><span>层级</span><div class="cv-insp__acts"><button type="button" class="btn btn--sm" data-cv-act="up">上移一层</button>' +
+      '<button type="button" class="btn btn--sm" data-cv-act="down">下移一层</button></div></div>';
+    host.innerHTML = '<div class="cv-insp"><div class="cv-insp__row"><span>类型</span><b>' + (typeName[ce.type] || '元素') + '</b></div>' + rows +
       '<div class="cv-insp__acts"><button type="button" class="btn btn--sm" data-cv-act="dup">复制一份</button>' +
       '<button type="button" class="btn btn--sm" data-cv-act="del">删除</button></div></div>';
   }
@@ -2839,8 +3112,57 @@
   function onCanvasInspectorInput(e) {
     const t = e.target;
     if (!(t instanceof Element)) return;
-    const ce = canvasEl(ui.canvasSel);
+    const act = t.dataset.cvAct || '';
+    const ids0 = canvasSelList();
+    if (act === 'clear-sel') {
+      clearCanvasSel();
+      paintCanvasSelection();
+      renderCanvasInspector();
+      return;
+    }
+    if (act === 'del-sel') {
+      if (ids0.length < 1) return;
+      const r0 = current();
+      r0.canvas.elements = r0.canvas.elements.filter((x) => ids0.indexOf(x.id) < 0);
+      clearCanvasSel();
+      markEdited(); changed(true); return;
+    }
+    if (act === 'dup-sel') {
+      if (ids0.length < 1) return;
+      const r0 = current();
+      let z = canvasMaxZ();
+      const copies = [];
+      canvasOrdered(r0.canvas.elements).forEach((x) => {
+        if (ids0.indexOf(x.id) < 0) return;
+        z += 1;
+        const copy = sanitizeCanvasEl(Object.assign({}, x, { id: '', x: x.x + 12, y: x.y + 12, z: z }));
+        if (copy) { r0.canvas.elements.push(copy); copies.push(copy.id); }
+      });
+      if (!copies.length) return;
+      ui.canvasSelIds = copies;
+      ui.canvasSel = copies[copies.length - 1];
+      markEdited(); changed(true); return;
+    }
+    const ce = canvasEl(ui.canvasSel || ids0[0]);
     if (!ce) return;
+    if (act === 'del') {
+      const r = current();
+      r.canvas.elements = r.canvas.elements.filter((x) => x.id !== ce.id);
+      clearCanvasSel();
+      markEdited(); changed(true); return;
+    }
+    if (act === 'dup') {
+      const copy = sanitizeCanvasEl(Object.assign({}, ce, { id: '', x: ce.x + 12, y: ce.y + 12, z: canvasMaxZ() + 1 }));
+      if (!copy) return;
+      current().canvas.elements.push(copy);
+      ui.canvasSel = copy.id;
+      ui.canvasSelIds = [copy.id];
+      markEdited(); changed(true); return;
+    }
+    if (act === 'up' || act === 'down') {
+      if (!canvasMoveLayer(ce.id, act === 'up' ? 1 : -1)) return;
+      markEdited(); changed(true); return;
+    }
     if (t.dataset.cvText !== undefined) {
       ce.text = String(t.value || '').slice(0, CANVAS_TEXT_MAX);
       markEdited(); changed(false); return;
@@ -2860,19 +3182,6 @@
     if (t.dataset.cvFlag) {
       ce[t.dataset.cvFlag] = t.value === '1';
       markEdited(); changed(false); return;
-    }
-    if (t.dataset.cvAct === 'del') {
-      const r = current();
-      r.canvas.elements = r.canvas.elements.filter((x) => x.id !== ce.id);
-      ui.canvasSel = '';
-      markEdited(); changed(true); return;
-    }
-    if (t.dataset.cvAct === 'dup') {
-      const copy = sanitizeCanvasEl(Object.assign({}, ce, { id: '', x: ce.x + 12, y: ce.y + 12 }));
-      if (!copy) return;
-      current().canvas.elements.push(copy);
-      ui.canvasSel = copy.id;
-      markEdited(); changed(true);
     }
   }
 
@@ -4341,7 +4650,7 @@
     doc.resumes.push(r);
     doc.activeId = r.id;
     ui.selected = '';
-    ui.canvasSel = '';
+    clearCanvasSel();
     selIds = [];
     selAnchor = '';
     ui.tab = 'content';
@@ -4408,6 +4717,13 @@
           const cv = await Imp.extractCanvas(bytes);
           const first = cv.pages && cv.pages[0];
           if (first && first.elements && first.elements.length) {
+            const kinds = {};
+            first.elements.forEach((e) => { kinds[e.type] = (kinds[e.type] || 0) + 1; });
+            if (!kinds.text) {
+              // 只有图片、没有文字层：扫描件 / 图片版 PDF。纯本机解析不做 OCR，明确报错而不是生成一份不可编辑的图片简历
+              setStatus('已自动保存到本机');
+              return fail('这份 PDF 没有可提取的文字层，是扫描件或图片版（暂不支持 OCR 识别）；请从原始文档导出文字版 PDF，或把简历文字复制出来用「导入 TXT」');
+            }
             // 同一份 PDF 顺带跑一次语义识别：给「模块编辑」和换模板准备原生模块（失败不影响画布还原）
             let parsed = null;
             try {
@@ -4420,8 +4736,6 @@
             const r = addPdfResume({ elements: first.elements }, parsed, txt(name));
             setStatus('已自动保存到本机');
             const n = first.elements.length;
-            const kinds = {};
-            first.elements.forEach((e) => { kinds[e.type] = (kinds[e.type] || 0) + 1; });
             const mods = moduleTitles(r);
             const og = originOf(r);
             const modNote = mods.length
@@ -4441,12 +4755,12 @@
       const ext = await Imp.extractPdf(bytes);
       if (ext.encrypted) {
         setStatus('已自动保存到本机');
-        return fail('这份 PDF 已加密，请先解除密码保护后再导入');
+        return fail('这份 PDF 已加密（带密码或权限保护），请先用 PDF 工具解除保护并另存为未加密版本后再导入');
       }
       const textLen = (ext.text || '').replace(/\s+/g, '').length;
       if (textLen < 8) {
         setStatus('已自动保存到本机');
-        return fail('这份 PDF 没有可提取的文字，可能是扫描件或图片版；请上传文字版 PDF，或把内容复制成文本后用「导入 TXT」');
+        return fail('这份 PDF 没有可提取的文字层，是扫描件或图片版（暂不支持 OCR 识别）；请从原始文档导出文字版 PDF，或把简历文字复制出来用「导入 TXT」');
       }
       const parsed = parseTextWithModule(ext, { source: 'pdf' });
       const res = importParsedResume(parsed, txt(name));
@@ -4675,6 +4989,34 @@
       },
       additionalProperties: false
     };
+    defs.canvasEl = {
+      type: 'object',
+      title: '画布元素',
+      description: 'PDF 原版还原的绝对定位元素：x/y/w/h 为纸张像素（原点在纸张左上角，A4 宽 794）；按 type 取用对应字段，其余可省略',
+      required: ['type'],
+      properties: {
+        id: { type: 'string', description: '元素 id，不填自动生成' },
+        type: { enum: ['text', 'rect', 'path', 'image'] },
+        x: { type: 'number', description: '左上角 x（纸张像素）' },
+        y: { type: 'number', description: '左上角 y（纸张像素）' },
+        w: { type: 'number', minimum: 0 },
+        h: { type: 'number', minimum: 0 },
+        z: { type: 'integer', minimum: -999, maximum: 999, description: '层级：越大越靠上，默认 0；相同时保持原顺序' },
+        text: { type: 'string', maxLength: CANVAS_TEXT_MAX, description: 'text：文字内容' },
+        size: { type: 'number', minimum: 4, maximum: 200, description: 'text：字号' },
+        color: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description: 'text：文字颜色' },
+        bold: { type: 'boolean', description: 'text：是否加粗' },
+        italic: { type: 'boolean', description: 'text：是否斜体' },
+        serif: { type: 'boolean', description: 'text：是否衬线（宋体）' },
+        fill: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description: 'rect / path：填充色' },
+        stroke: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description: 'rect / path：描边色' },
+        strokeWidth: { type: 'number', minimum: 0, maximum: 40, description: 'rect / path：描边宽度' },
+        radius: { type: 'number', minimum: 0, maximum: 60, description: 'rect：圆角' },
+        d: { type: 'string', maxLength: 20000, description: 'path：SVG 路径数据（页面绝对坐标）' },
+        src: { type: 'string', pattern: '^data:image/(png|jpeg|jpg|webp|gif);base64,', maxLength: CANVAS_SRC_MAX, description: 'image：dataURL 图片' }
+      },
+      additionalProperties: false
+    };
 
     const blockProps = {};
     Object.keys(TYPES).forEach((type) => {
@@ -4695,6 +5037,15 @@
             name: { type: 'string', maxLength: 16 },
             desc: { type: 'string', maxLength: 48 },
             style: { $ref: '#/$defs/style' }
+          },
+          additionalProperties: false
+        },
+        canvas: {
+          type: 'object',
+          description: '画布层（原版还原）：PDF 导入时按原版式 1:1 提取的绝对定位元素；on=true 时只渲染元素、不渲染模块。普通简历不需要填；toFriendly() 会原样带出，可直接 setResume / validate 往返',
+          properties: {
+            on: { type: 'boolean', default: true, description: 'true 原版还原（只渲染元素）/ false 模块编辑（元素保留，可随时切回）' },
+            elements: { type: 'array', maxItems: CANVAS_LIMIT, items: { $ref: '#/$defs/canvasEl' } }
           },
           additionalProperties: false
         },
@@ -4771,16 +5122,29 @@
       '- grid 卡片网格：两列排布，每个模块的 span 决定半宽（1）或整宽（2）。',
       '- free 自由拖拽：每个模块用自身 free: {x, y, w} 绝对定位，像 PDF 编辑器一样摆放；可配合 setFree / autoArrange 使用。',
       '',
-      '## 三、交付方式（任选其一）',
+      '## 三、PDF 导入与原版还原（canvas）',
+      '',
+      '- 入口：Qingjian.importPdf(data, name?, opts?)（异步，返回 Promise）；data 可为 ArrayBuffer / Uint8Array / base64 字符串；opts.layout = "canvas"（默认，原版还原）| "semantic"（跳过画布，只做结构化识别）。成功返回 { ok, id, name, summary, detection, resume, warnings }。',
+      '- detection：{ layout: "canvas", elements: 元素数, kinds: { text, rect, path, image }, pages: 页数, modules: [模块标题], moduleCount, origin: { name, desc, template: "origin" } }。',
+      '- 画布层 resume.canvas = { on: true|false, elements: [...] }：on=true 时只渲染元素（原版还原），on=false 时走模块编辑且元素保留；用 Qingjian.setMode("canvas" | "blocks") 来回切换，getState() 返回 mode / hasCanvas / canvasElements / modules。',
+      '- 元素通用字段：{ id, type, x, y, w, h, z? }；x/y/w/h 为纸张像素（原点在纸张左上角，A4 宽 794）；z 为层级（越大越靠上，默认 0）。按 type 附带：',
+      '  - text：text 文字、size 字号（4–200）、color #rrggbb、bold / italic / serif 布尔。',
+      '  - rect：fill / stroke #rrggbb、strokeWidth、radius（圆角）。',
+      '  - path：d 为 SVG 路径（页面绝对坐标）、fill / stroke / strokeWidth。',
+      '  - image：src 为 data:image/...;base64 图片（dataURL）。',
+      '- 友好 JSON 里同样可以带 canvas 与 origin（toFriendly() 会原样输出），可直接 setResume / validate 往返；canvas.on 默认为 true。',
+      '- 页面内编辑：单击选中并拖动；拖右下角手柄缩放（矩形 / 图片改宽高，文字改字号，按住 Shift 等比）；Shift / Ctrl 点选多个元素一起拖动、复制或删除；拖动时吸附到纸张中线与其他元素边缘并显示参考线；检查器里可改文字、字号、颜色、坐标、宽高，并用「上移一层 / 下移一层」调整层级（写入 z）。',
+      '',
+      '## 四、交付方式（任选其一）',
       '',
       '1. 直达链接：把 JSON 按 UTF-8 做 base64url 编码（+→-，/→_，去掉末尾 =），拼成 页面地址#r=<编码结果>。用户打开即载入一份新简历。',
       '2. 页面内调用：Qingjian.setResume(json) 替换当前简历；Qingjian.patch({blocks:{...}}) 只改指定模块；Qingjian.applyOps([...]) 一次批量执行多步操作。',
       '3. postMessage：向页面发送 { "source": "qingjian-agent", "id": "1", "action": "setResume", "payload": json }，页面回复 { "source": "qingjian", "id": "1", "ok": true }。',
       '4. 手动粘贴：让用户打开页面「接口」页，把 JSON 粘贴进文本框并点「应用修改」。',
-      '5. 导入现有简历：Qingjian.importText(纯文本, 名称?) 或 await Qingjian.importPdf(PDF 的 ArrayBuffer / Uint8Array / base64, 名称?)，自动识别版式与字段并新增一份简历。',
+      '5. 导入现有简历：Qingjian.importText(纯文本, 名称?) 或 await Qingjian.importPdf(PDF 的 ArrayBuffer / Uint8Array / base64, 名称?, { layout? })，自动识别版式与字段并新增一份简历（opts.layout 见第三节）。',
       '   PDF 默认同时生成「原版还原」画布层（逐元素可编辑）、自动识别的语义模块，以及按原版式推断的「原简历模板」（style.template = "origin"：识别单栏/双栏/时间线、侧栏位置与宽度、页眉样式、标题样式（通栏色带 / 下划线 / 极简）、字体、主色、正文色、字号、行距、边距、照片尺寸，并按原文位置排好模块分区与顺序）。导入后默认在 canvas 模式；调用 Qingjian.setMode("blocks")（或在页面上点「模块编辑」/点模板）即切到原生模块编辑，此时默认按「原简历模板」呈现，可拖模块排序、随意换模板；applyTemplate("origin") 可随时切回原模板；applyTemplate 会自动切到模块编辑且保持内容不变。传 { layout: "semantic" } 可跳过画布只做结构化识别。',
       '',
-      '## 四、页面 JS API（window.Qingjian，版本 ' + api.version + '）',
+      '## 五、页面 JS API（window.Qingjian，版本 ' + api.version + '）',
       '',
       '读取：getResume()、getFriendly()、exportJSON()、toFriendlyJSON()、listResumes()、getTemplates()、getSchema()、getSpec()、getState()、getSkillUrl()、shareLink(resume?)',
       '校验：validate(json) 只检查并规范化数据，不修改页面，返回 { ok, resume, friendly, warnings }',
@@ -4791,13 +5155,13 @@
       '条目：addEntry(typeOrId, entry, index?)、setEntry(typeOrId, index, {...})、removeEntry(typeOrId, index)、moveEntry(typeOrId, index, toTypeOrId, toIndex?)',
       '自由拖拽：convertToFree()、setFree(typeOrId, {x, y, w} | null)、autoArrange()、undo()、redo()',
       '模式切换：setMode("canvas" | "blocks")（PDF 导入简历：canvas=原版还原逐元素编辑，blocks=模块编辑可拖模块/换模板，默认按原简历模板呈现）；getState() 会返回 mode、hasCanvas、canvasElements、modules、template、hasOrigin、originName、originDesc。',
-      '导入与批量：importText(text, name?)、importPdf(data, name?)（异步返回 Promise）、applyOps([{ op, args }, ...])、openTab(tab)',
+      '导入与批量：importText(text, name?)、importPdf(data, name?, opts?)（异步返回 Promise；opts.layout = "canvas" 默认原版还原 | "semantic" 只做结构化识别）、applyOps([{ op, args }, ...])、openTab(tab)',
       '版本存档：getHistory()（返回最近版本列表，max=5）、saveVersion(label?) 立即存一版、restoreVersion(id) 恢复旧版本、clearHistory() 清空记录；自动存档保存在 localStorage 的 qingjian.history.v1，最多同时保留 5 份，超出后覆盖最早的一版。',
       '事件：on("change", fn)、off("change", fn)',
       '',
       '所有写操作返回 { ok: true, ...结果字段 } 或 { ok: false, error: "..." }，不会抛出异常。importText / importPdf 成功时返回 { ok, id, name, summary, detection, resume, warnings }。',
       '',
-      '## 五、给 Agent 的建议',
+      '## 六、给 Agent 的建议',
       '',
       '- 先向用户收集真实信息（姓名、联系方式、教育、实习/项目、技能），不要编造经历与数字。',
       '- 要点用「动词 + 做法 + 结果」书写，尽量量化；每段经历 2–4 条。',
@@ -4806,7 +5170,7 @@
       '- 先删多余信息（年龄、身高、民族、政治面貌、详细地址）；单行控制在 30 字以内；黑灰为主，只留一个强调色。',
       '- 生成后提醒用户：内容只保存在本机浏览器，导出 PDF 前请在打印窗口选择「另存为 PDF」。',
       '',
-      '## 六、Agent Skill 接入',
+      '## 七、Agent Skill 接入',
       '',
       '- Skill 地址：' + apiGetSkillUrl() + '（把网址发给支持导入 Skill 的 Agent，或下载 SKILL.md 放进技能目录）。',
       '- 工具页面：' + pageBaseUrl() + 'app.html（首页在站点根目录，只做功能介绍；API、直达链接与面板参数都在工具页面）。',
@@ -5114,7 +5478,7 @@
     const m = mode === 'canvas' || mode === 'original' ? 'canvas' : (mode === 'blocks' || mode === 'modules' || mode === 'module' ? 'blocks' : '');
     if (!m) return fail('mode 只能是 canvas（原版还原）或 blocks（模块编辑）');
     if (m === 'canvas') {
-      if (r.canvas.on === false) { r.canvas.on = true; ui.canvasSel = ''; markEdited(); changed(true); }
+      if (r.canvas.on === false) { r.canvas.on = true; clearCanvasSel(); markEdited(); changed(true); }
       return ok({ mode: 'canvas' });
     }
     if (!exitCanvasMode()) return fail('这份简历没有识别出可编辑模块，无法切到模块编辑');

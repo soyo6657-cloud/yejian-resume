@@ -29,6 +29,25 @@
       },
       "additionalProperties": false
     },
+    "canvas": {
+      "type": "object",
+      "description": "画布层（原版还原）：PDF 导入时按原版式 1:1 提取的绝对定位元素；on=true 时只渲染元素、不渲染模块。普通简历不需要填；toFriendly() 会原样带出，可直接 setResume / validate 往返",
+      "properties": {
+        "on": {
+          "type": "boolean",
+          "default": true,
+          "description": "true 原版还原（只渲染元素）/ false 模块编辑（元素保留，可随时切回）"
+        },
+        "elements": {
+          "type": "array",
+          "maxItems": 1200,
+          "items": {
+            "$ref": "#/$defs/canvasEl"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "blocks": {
       "type": "object",
       "properties": {
@@ -1933,6 +1952,112 @@
           ],
           "default": 1,
           "description": "卡片网格版式下的宽度：1 半宽 / 2 整宽"
+        }
+      },
+      "additionalProperties": false
+    },
+    "canvasEl": {
+      "type": "object",
+      "title": "画布元素",
+      "description": "PDF 原版还原的绝对定位元素：x/y/w/h 为纸张像素（原点在纸张左上角，A4 宽 794）；按 type 取用对应字段，其余可省略",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "元素 id，不填自动生成"
+        },
+        "type": {
+          "enum": [
+            "text",
+            "rect",
+            "path",
+            "image"
+          ]
+        },
+        "x": {
+          "type": "number",
+          "description": "左上角 x（纸张像素）"
+        },
+        "y": {
+          "type": "number",
+          "description": "左上角 y（纸张像素）"
+        },
+        "w": {
+          "type": "number",
+          "minimum": 0
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0
+        },
+        "z": {
+          "type": "integer",
+          "minimum": -999,
+          "maximum": 999,
+          "description": "层级：越大越靠上，默认 0；相同时保持原顺序"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "text：文字内容"
+        },
+        "size": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 200,
+          "description": "text：字号"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "text：文字颜色"
+        },
+        "bold": {
+          "type": "boolean",
+          "description": "text：是否加粗"
+        },
+        "italic": {
+          "type": "boolean",
+          "description": "text：是否斜体"
+        },
+        "serif": {
+          "type": "boolean",
+          "description": "text：是否衬线（宋体）"
+        },
+        "fill": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "rect / path：填充色"
+        },
+        "stroke": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "rect / path：描边色"
+        },
+        "strokeWidth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 40,
+          "description": "rect / path：描边宽度"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "rect：圆角"
+        },
+        "d": {
+          "type": "string",
+          "maxLength": 20000,
+          "description": "path：SVG 路径数据（页面绝对坐标）"
+        },
+        "src": {
+          "type": "string",
+          "pattern": "^data:image/(png|jpeg|jpg|webp|gif);base64,",
+          "maxLength": 4194304,
+          "description": "image：dataURL 图片"
         }
       },
       "additionalProperties": false

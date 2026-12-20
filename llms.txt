@@ -109,16 +109,29 @@
 - grid 卡片网格：两列排布，每个模块的 span 决定半宽（1）或整宽（2）。
 - free 自由拖拽：每个模块用自身 free: {x, y, w} 绝对定位，像 PDF 编辑器一样摆放；可配合 setFree / autoArrange 使用。
 
-## 三、交付方式（任选其一）
+## 三、PDF 导入与原版还原（canvas）
+
+- 入口：Qingjian.importPdf(data, name?, opts?)（异步，返回 Promise）；data 可为 ArrayBuffer / Uint8Array / base64 字符串；opts.layout = "canvas"（默认，原版还原）| "semantic"（跳过画布，只做结构化识别）。成功返回 { ok, id, name, summary, detection, resume, warnings }。
+- detection：{ layout: "canvas", elements: 元素数, kinds: { text, rect, path, image }, pages: 页数, modules: [模块标题], moduleCount, origin: { name, desc, template: "origin" } }。
+- 画布层 resume.canvas = { on: true|false, elements: [...] }：on=true 时只渲染元素（原版还原），on=false 时走模块编辑且元素保留；用 Qingjian.setMode("canvas" | "blocks") 来回切换，getState() 返回 mode / hasCanvas / canvasElements / modules。
+- 元素通用字段：{ id, type, x, y, w, h, z? }；x/y/w/h 为纸张像素（原点在纸张左上角，A4 宽 794）；z 为层级（越大越靠上，默认 0）。按 type 附带：
+  - text：text 文字、size 字号（4–200）、color #rrggbb、bold / italic / serif 布尔。
+  - rect：fill / stroke #rrggbb、strokeWidth、radius（圆角）。
+  - path：d 为 SVG 路径（页面绝对坐标）、fill / stroke / strokeWidth。
+  - image：src 为 data:image/...;base64 图片（dataURL）。
+- 友好 JSON 里同样可以带 canvas 与 origin（toFriendly() 会原样输出），可直接 setResume / validate 往返；canvas.on 默认为 true。
+- 页面内编辑：单击选中并拖动；拖右下角手柄缩放（矩形 / 图片改宽高，文字改字号，按住 Shift 等比）；Shift / Ctrl 点选多个元素一起拖动、复制或删除；拖动时吸附到纸张中线与其他元素边缘并显示参考线；检查器里可改文字、字号、颜色、坐标、宽高，并用「上移一层 / 下移一层」调整层级（写入 z）。
+
+## 四、交付方式（任选其一）
 
 1. 直达链接：把 JSON 按 UTF-8 做 base64url 编码（+→-，/→_，去掉末尾 =），拼成 页面地址#r=<编码结果>。用户打开即载入一份新简历。
 2. 页面内调用：Qingjian.setResume(json) 替换当前简历；Qingjian.patch({blocks:{...}}) 只改指定模块；Qingjian.applyOps([...]) 一次批量执行多步操作。
 3. postMessage：向页面发送 { "source": "qingjian-agent", "id": "1", "action": "setResume", "payload": json }，页面回复 { "source": "qingjian", "id": "1", "ok": true }。
 4. 手动粘贴：让用户打开页面「接口」页，把 JSON 粘贴进文本框并点「应用修改」。
-5. 导入现有简历：Qingjian.importText(纯文本, 名称?) 或 await Qingjian.importPdf(PDF 的 ArrayBuffer / Uint8Array / base64, 名称?)，自动识别版式与字段并新增一份简历。
+5. 导入现有简历：Qingjian.importText(纯文本, 名称?) 或 await Qingjian.importPdf(PDF 的 ArrayBuffer / Uint8Array / base64, 名称?, { layout? })，自动识别版式与字段并新增一份简历（opts.layout 见第三节）。
    PDF 默认同时生成「原版还原」画布层（逐元素可编辑）、自动识别的语义模块，以及按原版式推断的「原简历模板」（style.template = "origin"：识别单栏/双栏/时间线、侧栏位置与宽度、页眉样式、标题样式（通栏色带 / 下划线 / 极简）、字体、主色、正文色、字号、行距、边距、照片尺寸，并按原文位置排好模块分区与顺序）。导入后默认在 canvas 模式；调用 Qingjian.setMode("blocks")（或在页面上点「模块编辑」/点模板）即切到原生模块编辑，此时默认按「原简历模板」呈现，可拖模块排序、随意换模板；applyTemplate("origin") 可随时切回原模板；applyTemplate 会自动切到模块编辑且保持内容不变。传 { layout: "semantic" } 可跳过画布只做结构化识别。
 
-## 四、页面 JS API（window.Qingjian，版本 3.2）
+## 五、页面 JS API（window.Qingjian，版本 3.2）
 
 读取：getResume()、getFriendly()、exportJSON()、toFriendlyJSON()、listResumes()、getTemplates()、getSchema()、getSpec()、getState()、getSkillUrl()、shareLink(resume?)
 校验：validate(json) 只检查并规范化数据，不修改页面，返回 { ok, resume, friendly, warnings }
@@ -129,13 +142,13 @@
 条目：addEntry(typeOrId, entry, index?)、setEntry(typeOrId, index, {...})、removeEntry(typeOrId, index)、moveEntry(typeOrId, index, toTypeOrId, toIndex?)
 自由拖拽：convertToFree()、setFree(typeOrId, {x, y, w} | null)、autoArrange()、undo()、redo()
 模式切换：setMode("canvas" | "blocks")（PDF 导入简历：canvas=原版还原逐元素编辑，blocks=模块编辑可拖模块/换模板，默认按原简历模板呈现）；getState() 会返回 mode、hasCanvas、canvasElements、modules、template、hasOrigin、originName、originDesc。
-导入与批量：importText(text, name?)、importPdf(data, name?)（异步返回 Promise）、applyOps([{ op, args }, ...])、openTab(tab)
+导入与批量：importText(text, name?)、importPdf(data, name?, opts?)（异步返回 Promise；opts.layout = "canvas" 默认原版还原 | "semantic" 只做结构化识别）、applyOps([{ op, args }, ...])、openTab(tab)
 版本存档：getHistory()（返回最近版本列表，max=5）、saveVersion(label?) 立即存一版、restoreVersion(id) 恢复旧版本、clearHistory() 清空记录；自动存档保存在 localStorage 的 qingjian.history.v1，最多同时保留 5 份，超出后覆盖最早的一版。
 事件：on("change", fn)、off("change", fn)
 
 所有写操作返回 { ok: true, ...结果字段 } 或 { ok: false, error: "..." }，不会抛出异常。importText / importPdf 成功时返回 { ok, id, name, summary, detection, resume, warnings }。
 
-## 五、给 Agent 的建议
+## 六、给 Agent 的建议
 
 - 先向用户收集真实信息（姓名、联系方式、教育、实习/项目、技能），不要编造经历与数字。
 - 要点用「动词 + 做法 + 结果」书写，尽量量化；每段经历 2–4 条。
@@ -144,7 +157,7 @@
 - 先删多余信息（年龄、身高、民族、政治面貌、详细地址）；单行控制在 30 字以内；黑灰为主，只留一个强调色。
 - 生成后提醒用户：内容只保存在本机浏览器，导出 PDF 前请在打印窗口选择「另存为 PDF」。
 
-## 六、Agent Skill 接入
+## 七、Agent Skill 接入
 
 - Skill 地址：https://soyo6657-cloud.github.io/yejian-resume/skill/SKILL.md（把网址发给支持导入 Skill 的 Agent，或下载 SKILL.md 放进技能目录）。
 - 工具页面：https://soyo6657-cloud.github.io/yejian-resume/app.html（首页在站点根目录，只做功能介绍；API、直达链接与面板参数都在工具页面）。

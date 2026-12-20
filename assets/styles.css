@@ -2000,7 +2000,7 @@ html[data-theme="dark"] .mtabs button.is-on { color: #ffffff; }
 
 .paper.is-canvas { padding: 0; overflow: hidden; }
 .cv-layer { position: absolute; left: 0; top: 0; width: 794px; z-index: 2; }
-.cv-el { position: absolute; box-sizing: border-box; }
+.cv-el { position: absolute; box-sizing: border-box; touch-action: none; }
 .cv-text { white-space: pre; cursor: text; padding: 0; margin: 0; }
 .cv-rect { cursor: move; }
 .cv-img { display: block; object-fit: fill; cursor: move; }
@@ -2009,7 +2009,11 @@ html[data-theme="dark"] .mtabs button.is-on { color: #ffffff; }
 .cv-el[data-ce-sel="1"] { outline: 1.5px solid var(--seal, #1f3a8a); outline-offset: 2px; }
 .cv-text[data-ce-sel="1"] { outline-offset: 1px; }
 .cv-path[data-ce-sel="1"] path { stroke-dasharray: 4 3; }
-.cv-text[contenteditable="true"] { outline: 1.5px solid var(--seal, #1f3a8a); outline-offset: 1px; background: rgba(255, 255, 255, .9); cursor: text; }
+.cv-text[contenteditable="true"] { outline: 1.5px solid var(--seal, #1f3a8a); outline-offset: 1px; background: rgba(255, 255, 255, .9); cursor: text; touch-action: auto; }
+/* 画布元素右下角的缩放手柄与拖动参考线 */
+.cv-handle { position: absolute; z-index: 10001; width: 11px; height: 11px; border: 1.5px solid #fff; background: var(--seal, #f5222d); box-shadow: 0 0 0 1px var(--seal, #f5222d); cursor: nwse-resize; touch-action: none; }
+.cv-handle::before { content: ""; position: absolute; inset: -6px; }
+.cv-guides { position: absolute; inset: 0; z-index: 10000; pointer-events: none; }
 
 /* 画布元素检查器 */
 .modeswitch { display: inline-flex; align-items: center; flex: none; border: 1px solid var(--line, #e5e5e5); border-radius: 6px; overflow: hidden; background: #fff; }
@@ -2031,6 +2035,8 @@ html[data-theme="dark"] .mtabs button.is-on { color: #ffffff; }
 .cv-insp__row input[type="number"] { width: 100%; }
 .cv-insp__row input[type="color"] { width: 44px; height: 28px; padding: 0; border: 1px solid var(--line, #e5e7eb); border-radius: 4px; background: none; }
 .cv-insp__acts { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
+.cv-insp__row .cv-insp__acts { padding-top: 0; }
+.cv-insp__multi { color: var(--text-dim, #737373); font-size: 12px; line-height: 1.7; }
 .cv-insp textarea { min-height: 76px; font: 13px/1.5 var(--font-ui); resize: vertical; }
 .cv-insp__empty { padding: 20px 12px; color: var(--text-dim, #737373); font-size: 13px; line-height: 1.7; }
 
@@ -2047,7 +2053,7 @@ html[data-theme="dark"] .mtabs button.is-on { color: #ffffff; }
   .sheet-wrap { width: auto !important; height: auto !important; margin: 0; }
   .paper { width: auto; min-height: 0; padding: 0; transform: none !important; box-shadow: none; }
   .r-wm { right: 0; bottom: 0; }
-  .r-handle, .r-zone__label, .r-zone__hint, .r-empty, .r-block.is-empty, .r-tl__dot::after, .r-check, .marquee, .r-resize, .r-guides { display: none !important; }
+  .r-handle, .r-zone__label, .r-zone__hint, .r-empty, .r-block.is-empty, .r-tl__dot::after, .r-check, .marquee, .r-resize, .r-guides, .cv-handle, .cv-guides { display: none !important; }
   .paper[data-layout="free"] .r-block { position: absolute; }
   .r-title { break-after: avoid; }
   .r-block { break-inside: auto; }
