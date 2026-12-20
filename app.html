@@ -293,7 +293,10 @@
           <span class="exp__label">文件名</span>
           <input type="text" id="exp-name" maxlength="60" spellcheck="false" autocomplete="off" placeholder="如：姓名-求职意向-简历">
         </label>
-        <div class="exp__row"><span class="exp__label">纸张</span><span class="exp__val">A4 · 210 × 297 mm · 纵向</span></div>
+        <label class="exp__row exp__row--sel"><span class="exp__label">纸张</span>
+          <select id="exp-paper" class="exp__select" aria-label="导出纸张尺寸"></select>
+        </label>
+        <div class="exp__hint" id="exp-paper-hint">纵向 · 换纸张后内容按新尺寸重新排版，右侧预览与导出一致。</div>
         <div class="exp__row"><span class="exp__label">页数</span><span class="exp__val" id="exp-pages">共 1 页</span></div>
         <div class="exp__row">
           <span class="exp__label">色彩</span>
@@ -306,7 +309,7 @@
           <b>保存为 PDF 的步骤</b>
           <ol>
             <li>点下方「打开打印窗口」，目标打印机选 <em>另存为 PDF</em>（或 Microsoft Print to PDF）。</li>
-            <li>更多设置里：边距 <em>默认</em>、勾选 <em>背景图形</em>，并<strong>取消勾选「页眉和页脚」</strong>。</li>
+            <li>更多设置里：纸张与上方所选一致、边距 <em>默认</em>、勾选 <em>背景图形</em>，并<strong>取消勾选「页眉和页脚」</strong>。</li>
             <li>保存即可。默认文件名已设为「<span id="exp-name-echo"></span>」，不含任何网站字样。</li>
           </ol>
         </div>

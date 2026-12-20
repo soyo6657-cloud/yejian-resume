@@ -5170,7 +5170,7 @@
       '4. 手动粘贴：让用户打开页面「接口」页，把 JSON 粘贴进文本框并点「应用修改」。',
       '5. 导入现有简历：Qingjian.importText(纯文本, 名称?) 或 await Qingjian.importPdf(PDF 的 ArrayBuffer / Uint8Array / base64, 名称?, { layout? })，自动识别版式与字段并新增一份简历（opts.layout 见第三节）。',
       '   PDF 默认同时生成「原版还原」画布层（逐元素可编辑）、自动识别的语义模块，以及按原版式推断的「原简历模板」（style.template = "origin"：识别单栏/双栏/时间线、侧栏位置与宽度、页眉样式、标题样式（通栏色带 / 下划线 / 极简）、字体、主色、正文色、字号、行距、边距、照片尺寸，并按原文位置排好模块分区与顺序）。导入后默认在 canvas 模式；调用 Qingjian.setMode("blocks")（或在页面上点「模块编辑」/点模板）即切到原生模块编辑，此时默认按「原简历模板」呈现，可拖模块排序、随意换模板；applyTemplate("origin") 可随时切回原模板；applyTemplate 会自动切到模块编辑且保持内容不变。传 { layout: "semantic" } 可跳过画布只做结构化识别。',
-      '6. 导出 PDF：在页面顶栏点「导出 PDF」（或按 Ctrl+P）打开导出窗口——左侧可改文件名（默认「姓名-求职意向-简历」）、查看纸张 A4 与页数、切换「原样彩色 / 黑白灰度」，右侧实时预览导出缩略图；点「打开打印窗口」后在打印窗口选「另存为 PDF」即可。导出文件只包含简历本身：没有平台水印、标识、链接或多余页眉页脚，文档标题与默认文件名设为简历文件名而不是站点名。',
+      '6. 导出 PDF：在页面顶栏点「导出 PDF」（或按 Ctrl+P）打开导出窗口——左侧可改文件名（默认「姓名-求职意向-简历」）、选择纸张（A4 / Letter / 16 开 / B5 / A3，默认 A4，换纸张后内容按新尺寸重排并更新页数）、查看页数、切换「原样彩色 / 黑白灰度」，右侧实时预览导出缩略图；点「打开打印窗口」后在打印窗口选「另存为 PDF」即可。导出文件只包含简历本身：没有平台水印、标识、链接或多余页眉页脚，文档标题与默认文件名设为简历文件名而不是站点名，@page 纸张与所选一致。',
       '',
       '## 五、页面 JS API（window.Qingjian，版本 ' + api.version + '）',
       '',
@@ -6396,6 +6396,11 @@
         }
       });
       if (expNameIn) expNameIn.addEventListener('input', () => { exportName = expNameIn.value; syncExportUI(); });
+      const expPaperSel = $('#exp-paper', exportModal);
+      if (expPaperSel) {
+        expPaperSel.innerHTML = EXPORT_PAPERS.map((p) => '<option value="' + p.id + '">' + p.label + ' · ' + p.w + ' × ' + p.h + ' mm</option>').join('');
+        expPaperSel.addEventListener('change', () => { exportPaper = expPaperSel.value; updateExportPaperUI(); renderExportPreview(); });
+      }
       window.addEventListener('resize', () => { if (exportModal && !exportModal.hidden) renderExportPreview(); });
     }
     // 直接按 Ctrl+P / 浏览器菜单打印时也走同一套清理（文档标题换成简历文件名），避免站点名写进 PDF
@@ -6671,7 +6676,36 @@
   let exportColor = 'color';      // 'color' 原样彩色 | 'gray' 黑白灰度
   let exportName = '';            // 本次会话里用户输入的文件名（空则用默认名）
   let exportNameFor = '';         // 上面的文件名属于哪份简历（换简历后自动回到新简历的默认名）
-  let expPrint = null;            // 打印进行中的现场（原文档标题），afterprint 时恢复
+  let exportPaper = 'a4';         // 导出纸张：a4 / letter / 16k / b5 / a3
+  let exportPagesNow = 1;         // 当前纸张下的预览页数（由 renderExportPreview 量出）
+  let expPrint = null;            // 打印进行中的现场（原文档标题、原 @page 样式），afterprint 时恢复
+
+  /* 简历主流纸张：尺寸单位 mm，纵向 */
+  const EXPORT_PAPERS = [
+    { id: 'a4', label: 'A4', w: 210, h: 297, note: '最通用 · 国内求职 / 网申标准' },
+    { id: 'letter', label: 'Letter', w: 215.9, h: 279.4, note: '北美 / 外企网申（8.5 × 11 in）' },
+    { id: '16k', label: '16 开', w: 185, h: 260, note: '常见办公纸 / 部分企事业单位' },
+    { id: 'b5', label: 'B5', w: 176, h: 250, note: '便携小册 / 部分单位' },
+    { id: 'a3', label: 'A3', w: 297, h: 420, note: '作品集 / 展板放大' }
+  ];
+  const MM2PX = 96 / 25.4;
+
+  function exportPaperDef() {
+    return EXPORT_PAPERS.find((p) => p.id === exportPaper) || EXPORT_PAPERS[0];
+  }
+
+  /* 纸张像素尺寸：A4 用与页面一致的 794×1123 基准，其余按 96dpi 换算 */
+  function exportPaperPx(def) {
+    if (def.id === 'a4') return { w: A4_W, h: A4_H };
+    return { w: Math.round(def.w * MM2PX * 100) / 100, h: Math.round(def.h * MM2PX * 100) / 100 };
+  }
+
+  /* 打印用的 @page：纸张与所选一致（A4 仍写 size: A4），页边距沿用简历边距 */
+  function printCssFor(def) {
+    const s = current().style;
+    const mg = (s.marginY * 25.4 / 96).toFixed(1) + 'mm ' + (s.marginX * 25.4 / 96).toFixed(1) + 'mm';
+    return '@page { size: ' + (def.id === 'a4' ? 'A4' : def.w + 'mm ' + def.h + 'mm') + '; margin: ' + mg + '; }';
+  }
 
   function sanitizeFileName(v) {
     return String(v || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
@@ -6688,19 +6722,8 @@
     return sanitizeFileName(r.name) || '简历';
   }
 
-  function exportPages() {
-    const s = current().style;
-    const pageH = A4_H - 2 * s.marginY;
-    if (pageH <= 0) return 1;
-    return Math.max(1, Math.ceil((paper.offsetHeight - 2 * s.marginY) / pageH - 0.001));
-  }
-
-  function syncExportUI() {
-    const nameIn = $('#exp-name');
-    const echo = $('#exp-name-echo');
-    const nm = sanitizeFileName(nameIn ? nameIn.value : exportName) || exportDefaultName();
-    if (echo) echo.textContent = nm;
-    const pages = exportPages();
+  function updateExportPages(pages) {
+    exportPagesNow = pages;
     const pageEl = $('#exp-pages'), badge = $('#exp-pages-badge');
     if (pageEl) {
       pageEl.textContent = pages > 1 ? '共 ' + pages + ' 页（超过一页）' : '共 1 页';
@@ -6709,34 +6732,71 @@
     if (badge) badge.textContent = '共 ' + pages + ' 页';
   }
 
-  /* 缩略图用真实纸张的克隆：与打印输出同一份 DOM / 样式，去掉编辑态元素与选中标记，按预览区等比缩放 */
+  function updateExportPaperUI() {
+    const def = exportPaperDef();
+    const sel = $('#exp-paper');
+    if (sel && sel.value !== exportPaper) sel.value = exportPaper;
+    const hint = $('#exp-paper-hint');
+    if (hint) hint.textContent = '纵向 · ' + def.w + ' × ' + def.h + ' mm · ' + def.note + '；换纸张按新尺寸重排，预览与导出一致';
+  }
+
+  function syncExportUI() {
+    const nameIn = $('#exp-name');
+    const echo = $('#exp-name-echo');
+    const nm = sanitizeFileName(nameIn ? nameIn.value : exportName) || exportDefaultName();
+    if (echo) echo.textContent = nm;
+    updateExportPaperUI();
+  }
+
+  /* 缩略图用真实纸张的克隆：与打印输出同一份 DOM / 样式，去掉编辑态元素与选中标记，按所选纸张 + 预览区等比缩放。
+   * A4 直接用页面纸张的几何；其他纸张按 @page 的规则重排——宽度 = 纸张宽、内边距 = 简历边距，与打印时内容区一致 */
   function renderExportPreview() {
     const frame = $('#exp-frame');
     const stage = $('#exp-stage');
     if (!frame || !stage || !paper) return;
     const s = current().style;
-    const pages = exportPages();
-    const sw = A4_W, sh = Math.max(A4_H, paper.offsetHeight || A4_H);
-    const availW = Math.max(160, stage.clientWidth - 44);
-    const availH = Math.max(200, stage.clientHeight - 20);
-    let z = Math.min(availW / sw, availH / sh);
-    z = Math.max(0.15, Math.min(1.05, z));
+    const def = exportPaperDef();
+    const dims = exportPaperPx(def);
+    const m = s.marginY || 0;
+    const mx = s.marginX || 0;
     const clone = paper.cloneNode(true);
     clone.id = 'exp-paper';
     clone.querySelectorAll('.r-check, .r-handle, .r-resize, .cv-handle, .cv-guides, .r-guides, .r-empty').forEach((el) => el.remove());
     clone.querySelectorAll('.is-selected, .is-over, .is-marquee, .is-placeholder, .is-dragging').forEach((el) => el.classList.remove('is-selected', 'is-over', 'is-marquee', 'is-placeholder', 'is-dragging'));
     clone.querySelectorAll('[data-ce-sel]').forEach((el) => el.removeAttribute('data-ce-sel'));
     clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
-    clone.style.transform = 'scale(' + z + ')';
-    clone.style.transformOrigin = '0 0';
+    clone.style.display = 'block';
+    clone.style.position = 'relative';
+    clone.style.left = '0';
+    clone.style.top = '0';
+    clone.style.transform = 'none';
+    if (def.id !== 'a4') {
+      clone.style.width = dims.w + 'px';
+      clone.style.minHeight = dims.h + 'px';
+      clone.style.height = 'auto';
+      clone.style.padding = m + 'px ' + mx + 'px';
+    }
     frame.innerHTML = '';
-    frame.style.width = Math.round(sw * z) + 'px';
-    frame.style.height = Math.round(sh * z) + 'px';
+    frame.style.width = 'auto';
+    frame.style.height = 'auto';
     frame.classList.toggle('is-gray', exportColor === 'gray');
     frame.appendChild(clone);
+    // 量出这张「纸」在所选尺寸下的真实高度，算出页数与缩放
+    const ch = Math.max(dims.h, clone.offsetHeight || dims.h);
+    const pageH = Math.max(1, dims.h - 2 * m);
+    const pages = Math.max(1, Math.ceil((ch - 2 * m) / pageH - 0.001));
+    clone.style.position = 'absolute';
+    clone.style.left = '0';
+    clone.style.top = '0';
+    const availW = Math.max(160, stage.clientWidth - 44);
+    const availH = Math.max(200, stage.clientHeight - 20);
+    let z = Math.min(availW / dims.w, availH / ch);
+    z = Math.max(0.1, Math.min(1.05, z));
+    clone.style.transformOrigin = '0 0';
+    clone.style.transform = 'scale(' + z + ')';
+    frame.style.width = Math.round(dims.w * z) + 'px';
+    frame.style.height = Math.round(ch * z) + 'px';
     if (pages > 1) {
-      const m = s.marginY || 0;
-      const pageH = A4_H - 2 * m;
       for (let i = 1; i < pages; i++) {
         const line = document.createElement('i');
         line.className = 'exp__break';
@@ -6745,6 +6805,7 @@
       }
     }
     if (expCustomCssEl) expCustomCssEl.textContent = scopeCss(s.customCss, '#exp-paper');
+    updateExportPages(pages);
   }
 
   function openExportModal() {
@@ -6756,6 +6817,7 @@
     if (!exportName) exportName = exportDefaultName();
     if (nameIn) nameIn.value = exportName;
     exportColor = 'color';
+    exportPaper = 'a4';
     $$('.exp__segbtn', m).forEach((b) => {
       const on = b.dataset.expColor === exportColor;
       b.classList.toggle('is-on', on);
@@ -6777,17 +6839,20 @@
     if (!silent) { const b = $('#btn-print'); if (b) b.focus(); }
   }
 
-  /* 打印前：把文档标题换成干净的文件名（浏览器「另存为 PDF」的默认文件名与 PDF 标题都取自它），并按需加灰度 */
+  /* 打印前：把文档标题换成干净的文件名（浏览器「另存为 PDF」的默认文件名与 PDF 标题都取自它）、
+   * 把 @page 尺寸换成所选纸张（A4 / Letter / 16开 / B5 / A3），并按需加灰度 */
   function preparePrint() {
     if (expPrint) return;
-    expPrint = { title: document.title };
+    expPrint = { title: document.title, printCss: printStyle ? printStyle.textContent : null };
     if (exportColor === 'gray') document.documentElement.classList.add('export-bw');
     document.title = sanitizeFileName(exportName) || exportDefaultName();
+    if (printStyle) printStyle.textContent = printCssFor(exportPaperDef());
   }
 
   function finishPrint() {
     if (!expPrint) return;
     document.title = expPrint.title;
+    if (printStyle && expPrint.printCss != null) printStyle.textContent = expPrint.printCss;
     expPrint = null;
     document.documentElement.classList.remove('export-bw');
   }
