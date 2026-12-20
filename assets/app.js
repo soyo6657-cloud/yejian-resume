@@ -1816,7 +1816,8 @@
     const v = (k) => txt(e[k]);
     const byRole = (role) => t.fields.filter((f) => f.role === role);
     const tl = mode.tl;
-    const title = byRole('title').map((f) => v(f.k)).filter(Boolean).join('');
+    let title = byRole('title').map((f) => v(f.k)).filter(Boolean).join('');
+    if (mode.dropTitle) title = '';
     const title2 = byRole('title2').filter((f) => !(tl && f.k === 'date')).map((f) => v(f.k)).filter(Boolean).join(' · ');
     const period = [v('start'), v('end')].filter(Boolean).join(' – ');
     const sub = byRole('sub').concat(byRole('detail')).map((f) => v(f.k)).filter(Boolean).join(' · ');
@@ -1870,14 +1871,24 @@
         const label = c.f.prefix && off.indexOf(c.f.k) < 0 && iconMode !== 1 ? '<em class="r-contact__k">' + esc(profilePrefix(b, c.f)) + '：</em>' : '';
         return '<span>' + icon + label + esc(c.v) + '</span>';
       });
-    /* 头部附加信息（基本信息 / 年龄 / 性别 …）排在联系方式前面，保证导入时这些文字不丢 */
-    const extras = sanitizeExtras(b.extras).map((x) => '<span>' + (x.label ? '<em class="r-contact__k">' + esc(x.label) + '：</em>' : '') + esc(x.value) + '</span>');
+    /* 头部附加信息（基本信息 / 年龄 / 性别 …）排在联系方式前面，保证导入时这些文字不丢。
+     * 没有值的纯标签项（如「基本信息：」）作为引导前缀并入下一条，避免换模板后出现「基本信息： · 年龄：20」的孤立分隔 */
+    const exRows = [];
+    let exLead = '';
+    sanitizeExtras(b.extras).forEach((x) => {
+      if (!x.value) { exLead += (x.label ? x.label + '：' : ''); return; }
+      exRows.push({ label: exLead + (x.label ? x.label + '：' : ''), value: x.value });
+      exLead = '';
+    });
+    if (exLead) exRows.push({ label: exLead, value: '', lead: true });
+    const extras = exRows.map((x) => '<span' + (x.lead ? ' class="r-contact__lead"' : '') + '>' + (x.label ? '<em class="r-contact__k">' + esc(x.label) + '</em>' : '') + esc(x.value) + '</span>');
     if (!txt(e.name) && !txt(e.headline) && !contacts.length && !extras.length) return '';
     const photo = txt(e.photo) && s.photoShape !== 'none' ? '<img class="r-photo" src="' + esc(e.photo) + '" alt="">' : '';
     const rows = extras.concat(contacts);
     const contactHtml = rows.length ? '<div class="r-contacts">' + rows.join('') + '</div>' : '';
     const bd = sanitizeBadge(b.badge);
-    const badge = bd ? '<span class="r-badge" style="background:' + esc(bd.color || s.accent) + '">' + esc(bd.text) + '</span>' : '';
+    /* 页眉小标签：只有原简历模板保留导入时识别的标签色；站内模板交给 CSS 跟随模板主题（横幅页眉自动半透明、深色纸自动深字） */
+    const badge = bd ? '<span class="r-badge"' + (s.template === ORIGIN_ID && bd.color ? ' style="background:' + esc(bd.color) + '"' : '') + '>' + esc(bd.text) + '</span>' : '';
     const hlLabel = txt(b.headlineLabel);
     const text = badge + (txt(e.name) ? '<h1 class="r-name">' + esc(e.name) + '</h1>' : '') +
       (txt(e.headline) ? '<div class="r-headline">' + (hlLabel ? '<em class="r-headline__k">' + esc(hlLabel) + '：</em>' : '') + esc(e.headline) + '</div>' : '');
@@ -1890,6 +1901,12 @@
   function renderBlock(b, s) {
     const t = TYPES[b.type];
     const mode = { tl: s.layout === 'timeline', tag: s.skillTag === 1 && b.type === 'skills' };
+    if (s.template !== ORIGIN_ID && b.type === 'skills' && b.entries.length >= 2) {
+      // 换到站内模板后：如果每条技能的类别名完全一样（如导入时每条都叫「技能」），这个重复标签没有信息量，
+      // 交给模板只展示技能内容（原简历模板仍按原文保留）
+      const labels = b.entries.map((e) => txt(e && e.label)).filter(Boolean);
+      if (labels.length === b.entries.length && labels.every((x) => x === labels[0]) && b.entries.every((e) => txt(e && e.detail))) mode.dropTitle = true;
+    }
     let body;
     let count = 1;
     if (t.single) {
@@ -5134,6 +5151,7 @@
       '  - image：src 为 data:image/...;base64 图片（dataURL）。',
       '- 友好 JSON 里同样可以带 canvas 与 origin（toFriendly() 会原样输出），可直接 setResume / validate 往返；canvas.on 默认为 true。',
       '- 页面内编辑：单击选中并拖动；拖右下角手柄缩放（矩形 / 图片改宽高，文字改字号，按住 Shift 等比）；Shift / Ctrl 点选多个元素一起拖动、复制或删除；拖动时吸附到纸张中线与其他元素边缘并显示参考线；检查器里可改文字、字号、颜色、坐标、宽高，并用「上移一层 / 下移一层」调整层级（写入 z）。',
+      '- 旧简历（带 origin 的 PDF 导入简历）套用站内模板时的适配：完全换成模板的版式 / 页眉 / 标题样式 / 主色 / 字体 / 联系图标 / 技能标签等设计，不沿用原版 customCss 与页眉标签色；原简历的附加信息（如「基本信息：年龄：20」）合并展示、同名重复的技能类别标签（如每条都叫「技能」）不再重复；内容太长时会自动压缩间距 / 行高 / 页边距 / 字号（只降不升、在合法范围内）保持一页，applyTemplate 返回里的 fitted 会标出压缩级别（spacing / font / measure）；切回 origin 恢复原模板原样。',
       '',
       '## 四、交付方式（任选其一）',
       '',
@@ -5149,7 +5167,7 @@
       '读取：getResume()、getFriendly()、exportJSON()、toFriendlyJSON()、listResumes()、getTemplates()、getSchema()、getSpec()、getState()、getSkillUrl()、shareLink(resume?)',
       '校验：validate(json) 只检查并规范化数据，不修改页面，返回 { ok, resume, friendly, warnings }',
       '整体：setResume(json)、importJSON(text)、patch({name?, style?, blocks?, order?})、newResume(name)、switchResume(id)、deleteResume(id)',
-      '样式：setStyle({...})、applyTemplate(id)（id 可为站内模板，或 "origin" 切回 PDF 导入时识别的原简历模板）',
+      '样式：setStyle({...})、applyTemplate(id)（id 可为站内模板，或 "origin" 切回 PDF 导入时识别的原简历模板；PDF 导入的旧简历套用站内模板时会自动适配并压进一页，返回结果带 fitted: { level, before, after }）',
       '模板列表：getTemplates() 返回站内 29 套；PDF 导入的简历会在最前面多出 { id: "origin", origin: true }（原简历模板，随简历保存，切换其他模板后不会丢失）。',
       '模块：setBlock(typeOrId, {...})、addBlock(type, {...})、removeBlock(typeOrId)、moveBlock(typeOrId, zone, index?)',
       '条目：addEntry(typeOrId, entry, index?)、setEntry(typeOrId, index, {...})、removeEntry(typeOrId, index)、moveEntry(typeOrId, index, toTypeOrId, toIndex?)',
@@ -5292,6 +5310,48 @@
     return switched ? ok({ mode: 'blocks', switched: true }) : ok();
   }
 
+  /* ---------- 旧简历套用站内模板：自动压进一页 ---------- */
+
+  const FIT_KEYS_1 = ['blockGap', 'entryGap', 'lineHeight', 'marginY', 'marginX', 'titleScale'];
+
+  /* 导入的旧简历（带 origin）套用到站内模板后，如果内容超过一页，就按「间距 / 行高 / 页边距 / 标题倍率 → 字号与姓名倍率 → 单行字数」
+   * 的优先级逐步压缩（只降不升、不越过样式滑杆的合法范围，不改模板的版式 / 页眉 / 标题样式 / 主色 / 字体），让内容回到一页以内。
+   * 返回 { level, before, after } 或 null（本来就在一页内 / 不是导入的简历 / 压缩到下限仍放不下）。 */
+  function autoFitTemplate(r) {
+    if (!r || !r.origin || r.style.template === ORIGIN_ID || r.style.layout === 'free') return null;
+    const base = Object.assign({}, r.style);
+    const fitRender = (st) => { r.style = st; renderPreview(); return paper.offsetHeight; };
+    const before = fitRender(base);
+    if (before <= A4_H) return null;
+    const minOf = (k) => (STYLE_RANGES[k] ? STYLE_RANGES[k][0] : 0);
+    const stepOf = (k) => (STYLE_RANGES[k] ? STYLE_RANGES[k][2] : 1);
+    const at = (k, t) => {
+      const top = Number(base[k]) || 0;
+      const v = top - (top - minOf(k)) * t;
+      return Number((Math.round(v / stepOf(k)) * stepOf(k)).toFixed(2));
+    };
+    const trial = (keys, t) => { const o = Object.assign({}, base); keys.forEach((k) => { o[k] = at(k, t); }); return o; };
+    const pick = (keys) => {
+      const atMin = trial(keys, 1);
+      if (fitRender(atMin) > A4_H) return null;
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 9; i++) {
+        const mid = (lo + hi) / 2;
+        if (fitRender(trial(keys, mid)) <= A4_H) hi = mid; else lo = mid;
+      }
+      const out = trial(keys, hi);
+      return fitRender(out) <= A4_H ? out : atMin;
+    };
+    let fitted = pick(FIT_KEYS_1);
+    let level = fitted ? 'spacing' : '';
+    if (!fitted) { fitted = pick(FIT_KEYS_1.concat(['fontSize', 'nameScale'])); if (fitted) level = 'font'; }
+    if (!fitted && Number(base.measure) > 0) { fitted = pick(FIT_KEYS_1.concat(['fontSize', 'nameScale', 'measure'])); if (fitted) level = 'measure'; }
+    if (!fitted) { fitRender(base); return null; }
+    const after = fitRender(fitted);
+    r.style = fitted;
+    return { level: level, before: before, after: after };
+  }
+
   function apiApplyTemplate(id) {
     const style = templateStyleFor(id);
     if (!style) {
@@ -5306,8 +5366,12 @@
     if (id === ORIGIN_ID && r.canvas && r.canvas.elements && r.canvas.elements.length) applyOriginLayout(r, r.canvas.elements);
     else adaptZonesForLayout(r, true);
     r.sample = false;
+    // 旧简历（PDF 导入、带原简历模板）换站内模板时自动压缩到一页；原简历模板本身保持原样
+    const fit = id !== ORIGIN_ID ? autoFitTemplate(r) : null;
     changed(true);
-    return switched ? ok({ mode: 'blocks', switched: true, template: id }) : ok({ template: id });
+    const res = { template: id };
+    if (fit) res.fitted = fit;
+    return switched ? ok(Object.assign({ mode: 'blocks', switched: true }, res)) : ok(res);
   }
 
   function apiSetBlock(target, partial) {
@@ -6144,11 +6208,14 @@
         ensureSelected();
         renderPreview();
       }
+      let fitInfo = null;
       if (tplStyle) {
-        Object.assign(s, tplStyle);
+        rNow.style = styleWithDefaults(tplStyle);
         rNow.zoneManual = false;
         if (tpl.dataset.tpl === ORIGIN_ID && rNow.canvas && rNow.canvas.elements && rNow.canvas.elements.length) applyOriginLayout(rNow, rNow.canvas.elements);
         else adaptZonesForLayout(rNow, true);
+        // 导入的旧简历换站内模板：内容太长时自动压缩字号 / 间距，保持一页
+        if (tpl.dataset.tpl !== ORIGIN_ID) fitInfo = autoFitTemplate(rNow);
       } else if (set) {
         const key = set.dataset.styleSet;
         if (key === 'layout' && set.dataset.value === 'free' && s.layout !== 'free') convertToFree();
@@ -6162,8 +6229,11 @@
         s[sw.dataset.colorKey] = sw.dataset.color;
       }
       changed(true);
-      if (exited) toast(tplStyle ? '已套用模板「' + (tpl.dataset.tpl === ORIGIN_ID ? ORIGIN_NAME : ((TEMPLATES.find((x) => x.id === tpl.dataset.tpl) || {}).name || '')) + '」：内容保持不变，已切到模块编辑' : '已切到模块编辑并应用样式');
+      const tplName = tpl ? (tpl.dataset.tpl === ORIGIN_ID ? ORIGIN_NAME : ((TEMPLATES.find((x) => x.id === tpl.dataset.tpl) || {}).name || '')) : '';
+      const fitNote = fitInfo ? '；内容较长，已自动微调字号 / 间距保持一页' : '';
+      if (exited) toast(tplStyle ? '已套用模板「' + tplName + '」：内容保持不变，已切到模块编辑' + fitNote : '已切到模块编辑并应用样式');
       else if (tpl && tpl.dataset.tpl === ORIGIN_ID) toast('已切回「' + ORIGIN_NAME + '」：' + originOf(current()).desc);
+      else if (tplStyle && fitInfo) toast('已套用模板「' + tplName + '」' + fitNote);
     });
 
     paneCheck.addEventListener('click', (e) => {

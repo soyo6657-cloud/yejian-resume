@@ -121,6 +121,7 @@
   - image：src 为 data:image/...;base64 图片（dataURL）。
 - 友好 JSON 里同样可以带 canvas 与 origin（toFriendly() 会原样输出），可直接 setResume / validate 往返；canvas.on 默认为 true。
 - 页面内编辑：单击选中并拖动；拖右下角手柄缩放（矩形 / 图片改宽高，文字改字号，按住 Shift 等比）；Shift / Ctrl 点选多个元素一起拖动、复制或删除；拖动时吸附到纸张中线与其他元素边缘并显示参考线；检查器里可改文字、字号、颜色、坐标、宽高，并用「上移一层 / 下移一层」调整层级（写入 z）。
+- 旧简历（带 origin 的 PDF 导入简历）套用站内模板时的适配：完全换成模板的版式 / 页眉 / 标题样式 / 主色 / 字体 / 联系图标 / 技能标签等设计，不沿用原版 customCss 与页眉标签色；原简历的附加信息（如「基本信息：年龄：20」）合并展示、同名重复的技能类别标签（如每条都叫「技能」）不再重复；内容太长时会自动压缩间距 / 行高 / 页边距 / 字号（只降不升、在合法范围内）保持一页，applyTemplate 返回里的 fitted 会标出压缩级别（spacing / font / measure）；切回 origin 恢复原模板原样。
 
 ## 四、交付方式（任选其一）
 
@@ -136,7 +137,7 @@
 读取：getResume()、getFriendly()、exportJSON()、toFriendlyJSON()、listResumes()、getTemplates()、getSchema()、getSpec()、getState()、getSkillUrl()、shareLink(resume?)
 校验：validate(json) 只检查并规范化数据，不修改页面，返回 { ok, resume, friendly, warnings }
 整体：setResume(json)、importJSON(text)、patch({name?, style?, blocks?, order?})、newResume(name)、switchResume(id)、deleteResume(id)
-样式：setStyle({...})、applyTemplate(id)（id 可为站内模板，或 "origin" 切回 PDF 导入时识别的原简历模板）
+样式：setStyle({...})、applyTemplate(id)（id 可为站内模板，或 "origin" 切回 PDF 导入时识别的原简历模板；PDF 导入的旧简历套用站内模板时会自动适配并压进一页，返回结果带 fitted: { level, before, after }）
 模板列表：getTemplates() 返回站内 29 套；PDF 导入的简历会在最前面多出 { id: "origin", origin: true }（原简历模板，随简历保存，切换其他模板后不会丢失）。
 模块：setBlock(typeOrId, {...})、addBlock(type, {...})、removeBlock(typeOrId)、moveBlock(typeOrId, zone, index?)
 条目：addEntry(typeOrId, entry, index?)、setEntry(typeOrId, index, {...})、removeEntry(typeOrId, index)、moveEntry(typeOrId, index, toTypeOrId, toIndex?)
