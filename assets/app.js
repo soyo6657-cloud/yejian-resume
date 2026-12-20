@@ -3590,6 +3590,215 @@
     renderAgentStatus();
   }
 
+  /* ---------- 一键交托给 AI：本地交托助手（handoff/yejian-handoff.mjs）+ 页面桥 ----------
+   * 页面不能自己去枚举进程或启动程序，所以由本机 127.0.0.1 上的小助手负责：
+   *   - 检测本机正在运行 / 已安装的 Agent（QwenWork、Codex、Claude Code、DeepSeek Harness…）；
+   *   - 生成「待命指令」并复制到剪贴板（CLI Agent 顺便打开终端）；
+   *   - 当 Agent 用 HTTP 调 /api/agent/eval 时，把代码转给当前打开的页见页面执行并回传结果。
+   * 本文件只负责弹窗、登记页面、轮询执行与回传——全部走本地环回地址，数据不出本机。 */
+  const HO_PORTS = [17898, 17899, 17900];
+  let hoBase = '';
+  let hoToken = '';
+  let hoTimer = null;
+  let hoKeep = false;       // 交托成功后保持轮询，Agent 随时可以接管当前页面
+  let hoPolling = false;
+  let hoBusy = false;
+  let hoFails = 0;
+  let hoSelected = '';
+  let hoLastBrief = '';
+
+  async function hoFetch(url, opts, ms) {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), ms || 1500) : null;
+    try {
+      const r = await fetch(url, Object.assign({ cache: 'no-store' }, opts || {}, ctl ? { signal: ctl.signal } : {}));
+      return await r.json();
+    } catch (e) { return null; } finally { if (timer) clearTimeout(timer); }
+  }
+
+  async function hoProbe() {
+    for (const port of HO_PORTS) {
+      const base = 'http://127.0.0.1:' + port;
+      const j = await hoFetch(base + '/api/status', null, 900);
+      if (j && j.ok && j.app === 'yejian-handoff') { hoBase = base; return j; }
+    }
+    hoBase = '';
+    return null;
+  }
+
+  /* 把当前页面登记到本地助手：站点地址、当前简历概况、模板清单、离线快照 —— Agent 通过它读取页面 */
+  async function hoHello() {
+    if (!hoBase) return null;
+    const st = apiGetState();
+    const urls = agentUrlInfo();
+    const j = await hoFetch(hoBase + '/api/page/hello', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        siteUrl: (location.href || '').split('#')[0],
+        urls: { app: urls.app, home: urls.home, skill: urls.skill, llms: urls.llms, schema: urls.schema },
+        templates: TEMPLATES.map((t) => t.id + ' ' + t.name).join('、'),
+        info: { name: st.name, template: st.template, mode: st.mode, pages: st.pages, modules: (st.modules || []).map((m) => m.title), hasOrigin: st.hasOrigin, originName: st.originName, originDesc: st.originDesc, resumes: st.resumes },
+        snapshot: agentSnapshot()
+      })
+    }, 1800);
+    if (j && j.ok && j.token) { hoToken = j.token; hoStartPoll(); hoRenderPageReady(); }
+    return j;
+  }
+
+  function hoStartPoll() {
+    if (hoTimer) return;
+    hoFails = 0;
+    hoTimer = setInterval(hoPollOnce, 650);
+  }
+
+  function hoStopPoll() {
+    if (hoTimer) { clearInterval(hoTimer); hoTimer = null; }
+    hoToken = '';
+  }
+
+  /* 轮询本地助手：领取 Agent 发来的代码 → 在当前页面执行（作用域里有 Qingjian）→ 回传结果。
+   * 第一次收到某个 Agent 的代码时自动 Qingjian.connect()，预览栏亮起「Agent 已接入：名字」。 */
+  async function hoPollOnce() {
+    if (hoPolling || !hoToken || !hoBase) return;
+    hoPolling = true;
+    try {
+      const j = await hoFetch(hoBase + '/api/page/poll?token=' + encodeURIComponent(hoToken), null, 1200);
+      if (!j || !j.ok) { hoFails++; if (hoFails >= 12) hoStopPoll(); return; }
+      hoFails = 0;
+      const cmds = j.cmds || [];
+      for (const cmd of cmds) {
+        if (cmd.agentName && !agentSession) { try { apiConnect({ name: cmd.agentName }); } catch (e) { /* 忽略 */ } }
+        let out;
+        try {
+          const code = String(cmd.code || '');
+          let fn = null;
+          // 先按「表达式」执行（Qingjian.getState() 直接就是返回值）；不是表达式再按「语句块」执行（多语句需要自己 return）
+          try { fn = new Function('Qingjian', '"use strict"; return (async () => (' + code + '\n))();'); } catch (e0) { fn = null; }
+          if (!fn) fn = new Function('Qingjian', '"use strict"; return (async () => {\n' + code + '\n})();');
+          const data = await fn(api);
+          out = { ok: true, data: data === undefined ? null : data };
+        } catch (e) { out = { ok: false, data: null, error: e && e.message ? e.message : String(e) }; }
+        let payload;
+        try { payload = JSON.stringify({ token: hoToken, id: cmd.id, ok: out.ok, data: out.data, error: out.error || '' }); }
+        catch (e2) { payload = JSON.stringify({ token: hoToken, id: cmd.id, ok: false, data: null, error: '结果无法序列化' }); }
+        try { await fetch(hoBase + '/api/page/result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload }); } catch (e3) { /* 忽略 */ }
+      }
+    } finally { hoPolling = false; }
+  }
+
+  function hoRenderPageReady() {
+    const pt = $('#ho-page-text');
+    if (!pt) return;
+    const st = apiGetState();
+    pt.textContent = '已就绪，可被 Agent 直接接管：' + st.name + '（' + st.template + ' · 约 ' + st.pages + ' 页）';
+    pt.className = 'ho__val is-ok';
+  }
+
+  function hoRenderAgents(agents) {
+    const wrap = $('#ho-agents-wrap'), host = $('#ho-agents'), go = $('#ho-go');
+    if (!wrap || !host) return;
+    wrap.hidden = false;
+    if (!agents || !agents.length) {
+      host.innerHTML = '<div class="ho__empty">没有检测到本机正在运行或已安装的 Agent。可以先用上方的「复制接入指令」粘贴给任意 AI。</div>';
+      if (go) go.disabled = true;
+      return;
+    }
+    if (!agents.some((a) => a.id === hoSelected)) hoSelected = agents[0].id;
+    const isWin = /win/i.test((navigator.platform || '') + ' ' + (navigator.userAgent || ''));
+    host.innerHTML = agents.map((a) => {
+      const on = a.id === hoSelected;
+      const badges = [];
+      if (a.running) badges.push('<span class="ho__badge ho__badge--on">正在运行</span>');
+      if (a.installed) badges.push('<span class="ho__badge">已安装 CLI</span>');
+      const how = a.kind === 'cli'
+        ? '交托后：待命指令复制到剪贴板' + (a.launchable && isWin ? '，并打开终端等待粘贴' : '')
+        : '交托后：待命指令复制到剪贴板，粘贴到它的对话框发送';
+      return '<button type="button" class="ho__agent' + (on ? ' is-on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-ho-agent="' + esc(a.id) + '">' +
+        '<span class="ho__radio"></span><span class="ho__agent-main"><b>' + esc(a.name) + '</b>' + badges.join('') + '<em>' + esc(how) + '</em></span></button>';
+    }).join('');
+    if (go) go.disabled = !hoToken;
+  }
+
+  function hoResetUI(probing) {
+    const show = (sel, on) => { const el = $(sel); if (el) el.hidden = !on; };
+    show('#ho-setup', false); show('#ho-agents-wrap', false); show('#ho-done', false); show('#ho-foot', true);
+    const lt = $('#ho-local-text'); if (lt) { lt.textContent = probing ? '正在检测…' : ''; lt.className = 'ho__val'; }
+    const pt = $('#ho-page-text'); if (pt) { pt.textContent = '等待本地助手…'; pt.className = 'ho__val'; }
+    const go = $('#ho-go'); if (go) go.disabled = true;
+  }
+
+  async function hoRefresh() {
+    const lt = $('#ho-local-text'), pt = $('#ho-page-text');
+    if (lt) { lt.textContent = '正在检测…'; lt.className = 'ho__val'; }
+    const setup = $('#ho-setup'), wrap = $('#ho-agents-wrap'), done = $('#ho-done'), foot = $('#ho-foot');
+    if (setup) setup.hidden = true; if (wrap) wrap.hidden = true; if (done) done.hidden = true; if (foot) foot.hidden = false;
+    const st = await hoProbe();
+    if (!st) {
+      hoStopPoll();
+      if (lt) { lt.textContent = '未检测到（需要先启动本地交托助手）'; lt.className = 'ho__val is-bad'; }
+      if (pt) { pt.textContent = '等待本地助手…'; pt.className = 'ho__val'; }
+      if (setup) setup.hidden = false;
+      return;
+    }
+    if (lt) { lt.textContent = '已连接 · 端口 ' + (st.port || ''); lt.className = 'ho__val is-ok'; }
+    if (setup) setup.hidden = true;
+    await hoHello();
+    if (!hoToken && pt) { pt.textContent = '页面登记失败，请点「重新检测」'; pt.className = 'ho__val is-bad'; }
+    const st2 = await hoFetch(hoBase + '/api/status', null, 1500);
+    hoRenderAgents((st2 && st2.agents) || st.agents || []);
+  }
+
+  function hoRenderDone(j) {
+    const done = $('#ho-done'), wrap = $('#ho-agents-wrap'), foot = $('#ho-foot');
+    if (wrap) wrap.hidden = true;
+    if (foot) foot.hidden = true;
+    if (done) done.hidden = false;
+    const name = j.agent.name;
+    const title = $('#ho-done-title'); if (title) title.innerHTML = '已交托给 <b>' + esc(name) + '</b> · 待命中（尚未修改任何内容）';
+    const steps = [];
+    steps.push(j.copied ? '待命指令已复制到剪贴板' : '待命指令已生成：点下方「复制待命指令」（并可被 Agent 从 ' + hoBase + '/api/agent/brief 读取）');
+    if (j.launched) steps.push('已为它打开终端窗口：在终端里粘贴（Ctrl+V 或右键）并回车');
+    else if (j.agent.kind === 'cli') steps.push('在终端运行 ' + (j.agent.launchCmd || '该 CLI') + ' 后粘贴并回车');
+    else steps.push('把待命指令粘贴到「' + name + '」的对话框发送');
+    steps.push('Agent 第一次执行时会自动读取本页面，预览栏出现「Agent 已接入：' + name + '」');
+    steps.push('它只做准备并回复「已就绪」；之后你在 Agent 对话框里输入修改要求即可，本页实时生效');
+    const host = $('#ho-done-steps'); if (host) host.innerHTML = steps.map((x) => '<li>' + esc(x) + '</li>').join('');
+  }
+
+  function hoOpen() {
+    const m = $('#handoff-modal'); if (!m) return;
+    hoSelected = '';
+    m.hidden = false;
+    hoResetUI(true);
+    hoRefresh();
+    const c = $('#handoff-close'); if (c) c.focus();
+  }
+
+  function hoClose() {
+    const m = $('#handoff-modal'); if (!m || m.hidden) return;
+    m.hidden = true;
+    if (!hoKeep) hoStopPoll(); // 还没交托就关掉：断开页面登记；交托成功后保持通道待命
+    const b = $('#agent-handoff-btn'); if (b) b.focus();
+  }
+
+  async function hoGo() {
+    if (hoBusy || !hoBase || !hoSelected) return;
+    hoBusy = true;
+    const go = $('#ho-go'); if (go) go.disabled = true;
+    try {
+      if (!hoToken) await hoHello();
+      const j = await hoFetch(hoBase + '/api/handoff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ agentId: hoSelected, token: hoToken }) }, 4000);
+      if (!j || !j.ok) { toast((j && j.error) || '交托失败：请点「重新检测」后再试'); return; }
+      hoLastBrief = j.briefing || '';
+      hoKeep = true;
+      hoRenderDone(j);
+      toast('已交托给 ' + j.agent.name + '：待命中，尚未修改任何内容');
+    } finally {
+      hoBusy = false;
+      const g = $('#ho-go'); if (g) g.disabled = false;
+    }
+  }
+
   /* ---------- 交互：通用 ---------- */
 
   function setStatus(text) { statusEl.textContent = text; }
@@ -5421,6 +5630,7 @@
       '',
       '- 最省事的方式：用户打开工具页「接口」页点「复制接入指令」，把整段内容粘贴给任何 Agent。指令里已经带好站点地址、Skill / llms / Schema 链接、接口与数据结构速查、当前简历概况与一份「离线快照」（友好 JSON，去掉照片 base64 与画布元素）。能操作浏览器的 Agent 会打开编辑器、调用 Qingjian.connect({ name }) 接入并用 window.Qingjian.* 或 postMessage 实时修改（预览栏出现「Agent 已接入」）；只能聊天的 Agent 用离线快照工作并把 patch / applyOps / 友好 JSON 交回，用户粘贴到「接口」页点「应用修改」即可（同名简历缺失的照片、原简历模板与原版画布会自动保留）。',
       '- 刚导入旧简历后：「接口」页还有「复制旧简历适配指令」——让 Agent 校对自动识别的模块、把口语化描述改写成 STAR 量化要点、套用合适模板并压到一页；同时会自动出现原简历模板与原版画布统计。',
+      '- 一键交托给 AI（推荐）：工具页「接口」页点「一键交托给 AI」会检测本机 127.0.0.1:17898 上的「本地交托助手」（handoff/start-handoff.bat 一键启动，源码 handoff/yejian-handoff.mjs，Node 18+ 无依赖），列出本机正在运行 / 已安装的 Agent（QwenWork、Codex、Claude Code、DeepSeek Harness、Cursor…）。选定并交托后：待命指令复制到剪贴板（CLI Agent 还会打开终端），只做准备、不修改简历、不写任何文件；Agent 通过本地通道 `POST http://127.0.0.1:17898/api/agent/eval {"code":"Qingjian.getState()"}` 直接在用户当前打开的页见页面里执行 JS 并拿回 JSON（GET /api/agent/state 看连接状态，GET /api/agent/brief 读待命说明），首次执行时页面自动 `Qingjian.connect({ name })` 亮起「Agent 已接入」，不需要自己找浏览器。',
       '- Skill 地址：' + apiGetSkillUrl() + '（把网址发给支持导入 Skill 的 Agent，或下载 SKILL.md 放进技能目录）。',
       '- 工具页面：' + pageBaseUrl() + 'app.html（首页在站点根目录，只做功能介绍；API、直达链接与面板参数都在工具页面）。',
       '- 机器可读说明：llms.txt；JSON Schema：resume.schema.json；三者都随站点一起部署，地址可替换为实际部署地址。'
@@ -6523,7 +6733,9 @@
       if (!btn) return;
       const a = btn.dataset.agent;
       const copied = (done) => toast(done ? '已复制到剪贴板' : '复制失败，请手动选择文本复制');
-      if (a === 'apply') {
+      if (a === 'handoff-open') {
+        hoOpen();
+      } else if (a === 'apply') {
         const res = apiImportJSON(agentJson.value);
         if (res.ok) {
           renderAgent();
@@ -6676,7 +6888,37 @@
     window.addEventListener('beforeprint', () => { if (!expPrint) preparePrint(); });
     window.addEventListener('afterprint', finishPrint);
 
+    // 一键交托给 AI 弹窗
+    const handoffModal = $('#handoff-modal');
+    if (handoffModal) {
+      handoffModal.addEventListener('mousedown', (e) => { if (e.target === handoffModal) hoClose(); });
+      handoffModal.addEventListener('click', (e) => {
+        const t = e.target instanceof Element ? e.target : null;
+        if (!t) return;
+        if (t.closest('#handoff-close') || t.closest('#ho-cancel')) { hoClose(); return; }
+        if (t.closest('#ho-go')) { hoGo(); return; }
+        const card = t.closest('[data-ho-agent]');
+        if (card) {
+          hoSelected = card.dataset.hoAgent;
+          $$('.ho__agent', handoffModal).forEach((b) => {
+            const on = b.dataset.hoAgent === hoSelected;
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-checked', on ? 'true' : 'false');
+          });
+          return;
+        }
+        const act = t.closest('[data-ho]');
+        if (!act) return;
+        const what = act.dataset.ho;
+        if (what === 'retry') { hoResetUI(true); hoRefresh(); }
+        else if (what === 'copy-brief') copyText(hoLastBrief || '').then((done) => toast(done ? '已复制待命指令' : '复制失败，请手动选择文本复制'));
+        else if (what === 'close') hoClose();
+      });
+    }
+
     document.addEventListener('keydown', (e) => {
+      const hModal = $('#handoff-modal');
+      if (hModal && !hModal.hidden && e.key === 'Escape') { e.preventDefault(); hoClose(); return; }
       if (exportModal && !exportModal.hidden && e.key === 'Escape') { e.preventDefault(); closeExportModal(); return; }
       if (historyModal && !historyModal.hidden && e.key === 'Escape') { e.preventDefault(); closeHistoryModal(); return; }
       if (freeDrag && e.key === 'Escape') { e.preventDefault(); endFreeDrag(false); return; }
@@ -6712,7 +6954,8 @@
       if (e.key === 'Escape' && modal.hidden && (selMode || selectedIds().length > 1)) { e.preventDefault(); clearMulti(); return; }
       const pop = $('#docswitch-pop');
       if (e.key === 'Escape' && pop && !pop.hidden) { setDocMenu(false); $('#docswitch-btn').focus(); return; }
-      if (!modal.hidden || (historyModal && !historyModal.hidden) || (exportModal && !exportModal.hidden)) return;
+      const hModal0 = $('#handoff-modal');
+      if (!modal.hidden || (historyModal && !historyModal.hidden) || (exportModal && !exportModal.hidden) || (hModal0 && !hModal0.hidden)) return;
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
       if (k === 'z' && !e.shiftKey) { e.preventDefault(); stepHistory(-1); }

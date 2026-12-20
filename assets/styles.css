@@ -2071,6 +2071,60 @@ html[data-theme="dark"] .agentsum__mods span { background: #222; border-color: #
 html[data-theme="dark"] .agentways { color: #b0b0b0; }
 html[data-theme="dark"] .agentpill { background: rgba(47, 125, 91, .16); border-color: rgba(47, 125, 91, .5); color: #8fd9b6; }
 
+/* ---------- 一键交托给 AI 弹窗 ---------- */
+.modal__box--handoff { width: min(600px, calc(100vw - 32px)); padding: 0; display: flex; flex-direction: column; max-height: min(86vh, 720px); overflow: hidden; }
+.ho__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px 13px; border-bottom: 1px solid var(--line); }
+.ho__head h3 { margin: 0 0 5px; }
+.ho__sub { margin: 0 !important; font-size: 12px !important; line-height: 1.6; color: #7a7a7a !important; }
+.ho__body { flex: 1; min-height: 0; overflow: auto; padding: 16px 20px 14px; display: grid; align-content: start; gap: 12px; }
+.ho__line { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 13px; }
+.ho__label { color: #8a8a8a; font-size: 12px; }
+.ho__val { color: var(--ink); }
+.ho__val.is-ok { color: #1f6b49; font-weight: 600; }
+.ho__val.is-bad { color: #b45309; }
+.ho__setup { padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: #fafafa; color: #5a5a5a; font-size: 12.5px; line-height: 1.7; }
+.ho__setup p { margin: 0 0 6px; }
+.ho__setup ol { margin: 0 0 6px; padding-left: 18px; }
+.ho__setup li { margin-bottom: 6px; }
+.ho__setup .btn { vertical-align: middle; }
+.ho__mini { margin: 0 !important; color: #8a8a8a; font-size: 11.5px; }
+.ho__mini code, .ho__tip code { padding: 1px 4px; border-radius: 3px; background: #eef0f2; font: 11.5px/1.5 var(--font-mono); }
+.ho__sub2 { color: #666; font-size: 12.5px; }
+.ho__agents { display: grid; gap: 8px; margin-top: 8px; }
+.ho__agent { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; text-align: left; color: var(--ink); }
+.ho__agent:hover { border-color: #c9ccd1; }
+.ho__agent.is-on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ho__radio { flex: none; width: 14px; height: 14px; margin-top: 2px; border: 1.5px solid #b9bdc4; border-radius: 50%; background: #fff; }
+.ho__agent.is-on .ho__radio { border-color: var(--ink); box-shadow: inset 0 0 0 3px var(--ink); }
+.ho__agent-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; font-size: 13px; line-height: 1.5; }
+.ho__agent-main b { font-weight: 600; }
+.ho__agent-main em { flex: 1 1 100%; font-style: normal; color: #8a8a8a; font-size: 11.5px; }
+.ho__badge { padding: 1px 7px; border: 1px solid #e3e3e3; border-radius: 999px; background: #fafafa; color: #777; font-size: 10.5px; font-weight: 400; line-height: 1.6; }
+.ho__badge--on { border-color: rgba(47, 125, 91, .4); background: #eef7f2; color: #1f6b49; }
+.ho__empty { padding: 10px 12px; border: 1px dashed var(--line); border-radius: 6px; color: #8a8a8a; font-size: 12.5px; line-height: 1.7; }
+.ho__tip { margin: 8px 0 0; color: #8a8a8a; font-size: 11.5px; line-height: 1.65; }
+.ho__done { padding: 12px 14px; border: 1px solid rgba(47, 125, 91, .35); border-radius: 6px; background: #f3f9f5; }
+.ho__done-t { font-size: 13px; color: #1f6b49; margin-bottom: 6px; }
+.ho__done-t b { font-weight: 600; }
+.ho__steps { margin: 0 0 10px; padding-left: 18px; color: #4a5a52; font-size: 12.5px; line-height: 1.75; }
+.ho__foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
+.ho__foot[hidden] { display: none; }
+html[data-theme="dark"] .ho__head, html[data-theme="dark"] .ho__foot { border-color: #2c2c2c; }
+html[data-theme="dark"] .ho__val { color: #e8e8e8; }
+html[data-theme="dark"] .ho__val.is-ok { color: #8fd9b6; }
+html[data-theme="dark"] .ho__setup, html[data-theme="dark"] .ho__empty { background: #161616; border-color: #2c2c2c; color: #a8a8a8; }
+html[data-theme="dark"] .ho__sub2 { color: #9a9a9a; }
+html[data-theme="dark"] .ho__agent { background: #1f1f1f; border-color: #333; color: #e8e8e8; }
+html[data-theme="dark"] .ho__agent.is-on { border-color: #f0f0f0; box-shadow: inset 0 0 0 1px #f0f0f0; }
+html[data-theme="dark"] .ho__radio { background: #1f1f1f; border-color: #555; }
+html[data-theme="dark"] .ho__agent.is-on .ho__radio { border-color: #f0f0f0; box-shadow: inset 0 0 0 3px #f0f0f0; }
+html[data-theme="dark"] .ho__badge { background: #222; border-color: #3a3a3a; color: #a0a0a0; }
+html[data-theme="dark"] .ho__badge--on { background: rgba(47, 125, 91, .18); border-color: rgba(47, 125, 91, .5); color: #8fd9b6; }
+html[data-theme="dark"] .ho__mini code { background: #222; color: #bbb; }
+html[data-theme="dark"] .ho__done { background: rgba(47, 125, 91, .12); border-color: rgba(47, 125, 91, .45); }
+html[data-theme="dark"] .ho__done-t { color: #8fd9b6; }
+html[data-theme="dark"] .ho__steps { color: #b8d6c6; }
+
 /* ---------- 导出 PDF 弹窗：左侧选项 + 右侧缩略图预览 ---------- */
 
 .modal__box--export {

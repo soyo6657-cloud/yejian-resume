@@ -216,7 +216,7 @@ async function main() {
   }
 
   // 8. 等待线上生效并抽查关键文件
-  const checks = ['', 'app.html', 'assets/app.js', 'assets/home.js', 'skill/SKILL.md', 'llms.txt', 'resume.schema.json'];
+  const checks = ['', 'app.html', 'assets/app.js', 'assets/home.js', 'skill/SKILL.md', 'llms.txt', 'resume.schema.json', 'handoff/yejian-handoff.mjs', 'handoff/start-handoff.bat'];
   const deadline = Date.now() + 240000;
   let ready = false;
   let lastErr = '';

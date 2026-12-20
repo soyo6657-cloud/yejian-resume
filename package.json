@@ -8,7 +8,7 @@
     "build": "node scripts/build.js",
     "deploy": "node scripts/deploy.js",
     "test": "node _dev/gen.js && node _dev/pdf-test.js",
-    "test:browser": "powershell -NoProfile -ExecutionPolicy Bypass -File _dev/run-tests.ps1 -Tests home-shot.js,home-pane.js,home-mobile.js,export-test.js,agent-test.js,history-test.js,free-import-test.js,canvas-test.js,canvas-edit-test.js,pdf-module-test.js,pdf-edge-test.js,origin-test.js,real-pdf-test.js,tpl2-test.js,tpl-adapt-test.js,tpl-align.js,zones-test.js"
+    "test:browser": "powershell -NoProfile -ExecutionPolicy Bypass -File _dev/run-tests.ps1 -Tests home-shot.js,home-pane.js,home-mobile.js,export-test.js,agent-test.js,handoff-test.js,history-test.js,free-import-test.js,canvas-test.js,canvas-edit-test.js,pdf-module-test.js,pdf-edge-test.js,origin-test.js,real-pdf-test.js,tpl2-test.js,tpl-adapt-test.js,tpl-align.js,zones-test.js"
   },
   "engines": {
     "node": ">=18"

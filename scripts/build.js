@@ -11,7 +11,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const outArg = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : 'dist';
 const OUT = path.resolve(ROOT, outArg || 'dist');
-const ITEMS = ['index.html', 'app.html', 'llms.txt', 'resume.schema.json', 'assets', 'skill'];
+const ITEMS = ['index.html', 'app.html', 'llms.txt', 'resume.schema.json', 'assets', 'skill', 'handoff'];
 
 if (OUT === ROOT || ROOT.startsWith(OUT + path.sep)) {
   console.error('输出目录不能是项目根目录或其上级：' + OUT);

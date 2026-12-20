@@ -29,6 +29,8 @@ description: 用「页见」在线简历编排工坊制作、导入、修改、�
 
 > 「接口」页的「复制接入指令」还会附带 `getSiteInfo()` 可读到的信息（站点地址、Skill / llms / Schema 链接、29 套模板、版式、导出纸张）。接入后页面预览栏的绿色胶囊会显示「Agent 已接入：你的名字」，接口页的「操作记录」会列出你调用过的接口（`connect → getState → setStyle …`）；结束时可调用 `Qingjian.disconnect()`。
 > 隔离浏览器（看不到用户 localStorage 里的简历）时：先 `Qingjian.listResumes()` 确认有没有同名简历；没有就 `Qingjian.setResume(离线快照)` 载入后再编辑，完成后用 `Qingjian.getFriendly()` 把结果交回用户。
+>
+> **用户用了「一键交托给 AI」（本地交托通道）**：你在自己机器上能访问 `http://127.0.0.1:17898`（端口以用户发来的待命指令为准）时，不需要浏览器也能直接操作用户当前打开的页见页面：`GET /api/agent/state` 看连接状态，`GET /api/agent/brief` 读待命说明，`POST /api/agent/eval`（body `{"code":"Qingjian.getState()","agent":"你的名字"}`）在用户页面里执行 JS 并拿回结果——单个表达式直接写（返回值即 `data`），多语句自己 `return`。第一次执行时页面会自动 `Qingjian.connect({ name })`。**用户要求「只做准备、进入待命」时：先只读确认连接并汇报，不要修改简历、不要写任何文件，等用户第一句明确要求再调用写操作。**（本地交托助手：页面「接口」页「一键交托给 AI」，或 `handoff/start-handoff.bat` / `node handoff/yejian-handoff.mjs`。）
 
 ## 二、设计原则（简历设计通用建议，必须遵守）
 
