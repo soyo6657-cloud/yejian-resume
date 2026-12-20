@@ -20,7 +20,7 @@ description: 用「页见」在线简历编排工坊制作、导入、修改、�
 
 | 情况 | 推荐做法 |
 | --- | --- |
-| 你能操作浏览器（推荐） | 打开 `{工具}`，等 `window.Qingjian && window.Qingjian.ready`，直接用下面的 JS API 修改，最后提示用户按 `Ctrl+P` 另存为 PDF |
+| 你能操作浏览器（推荐） | 打开 `{工具}`，等 `window.Qingjian && window.Qingjian.ready`，直接用下面的 JS API 修改，最后提示用户点顶栏「导出 PDF」或按 `Ctrl+P` 打开导出窗口另存为 PDF |
 | 你只能输出文本/JSON | 输出严格符合 Schema 的友好 JSON，或给用户一条 `#r=` 直达链接（见「六、交付方式」） |
 | 用户已有简历（PDF/文本） | 用 `Qingjian.importText(text)` 或 `await Qingjian.importPdf(arrayBuffer)` 自动识别版式并新增一份简历；不能操作浏览器时，按本文的识别规则把文本整理成友好 JSON |
 | 用户想自由摆位置（像编辑 PDF） | 调用 `Qingjian.convertToFree()` 进入「自由拖拽」版式，再用 `Qingjian.setFree(模块, {x, y, w})` 或让用户在纸上直接拖 |
@@ -194,7 +194,7 @@ Qingjian.setFree("skills", { x: 664, y: 200, w: 250 });
 Qingjian.setFree("internship", { x: 0, y: 190, w: 640 });
 ```
 
-6. 交付：让用户检查预览，按顶栏「下载 PDF」或 `Ctrl+P` →「另存为 PDF」。页面已设置 A4 与页边距；深色纸面/纸纹/色块需要打印设置里勾选「背景图形」。
+6. 交付：让用户检查预览，按顶栏「导出 PDF」（或 `Ctrl+P`）打开导出窗口——左侧可改文件名（默认「姓名-求职意向-简历」）、看纸张 A4 与页数、切换「原样彩色 / 黑白灰度」，右侧是导出缩略图预览；点「打开打印窗口」后在打印窗口选「另存为 PDF」并取消勾选「页眉和页脚」、勾选「背景图形」。导出只包含简历本身：没有平台水印、标识、链接或多余页眉页脚，文档标题与默认文件名也会换成简历文件名而不是站点名。
 
 ### API 速查（`window.Qingjian`，版本 3.2）
 

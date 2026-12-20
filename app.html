@@ -67,7 +67,7 @@
     <button type="button" class="btn btn--ghost" id="btn-import" title="导入简历：PDF / TXT / Markdown / JSON 备份">导入</button>
     <button type="button" class="btn btn--ghost" id="btn-history" title="自动存档 · 修改时间线（最多保留最近 5 份，可回档）">历史存档<span class="btn__count" id="history-badge">0 / 5</span></button>
     <button type="button" class="btn btn--ghost" id="btn-export" title="导出 JSON 备份文件（手动）">备份</button>
-    <button type="button" class="btn btn--primary" id="btn-print" title="打印或另存为 PDF（Ctrl+P）">下载 PDF</button>
+    <button type="button" class="btn btn--primary" id="btn-print" title="导出 PDF：可预览导出效果并另存为干净的 PDF（Ctrl+P）">导出 PDF</button>
   </div>
   <select id="resume-select" class="sr-only" aria-hidden="true" tabindex="-1"></select>
 </header>
@@ -122,7 +122,7 @@
         <ol>
           <li><b>编排</b>：直接在右侧纸张上按住任意模块拖动，就能调整顺序、拖进侧栏或页眉；时间线版式还能拖动单个条目。左边的列表可以隐藏、删除或添加模块。</li>
           <li><b>填写</b>：点选模块后在中间填写内容，每行一条要点，写完一条换一行。</li>
-          <li><b>导出</b>：右侧实时预览，确认后点「打印 / 导出 PDF」，在打印窗口选择「另存为 PDF」。</li>
+          <li><b>导出</b>：右侧实时预览，确认后点顶栏「导出 PDF」，在导出窗口里确认文件名、色彩与右侧缩略图，再点「打开打印窗口」选择「另存为 PDF」。</li>
         </ol>
       </section>
       <section>
@@ -155,7 +155,7 @@
       <section>
         <h3>导出与备份</h3>
         <ul>
-          <li>打印窗口里把目标打印机改成「另存为 PDF」，关闭页眉页脚，勾选「背景图形」，纸张选 A4。</li>
+          <li>点顶栏「导出 PDF」打开导出窗口：左侧可改文件名、切换彩色 / 黑白灰度，右侧预览导出效果；点「打开打印窗口」后把目标打印机改成「另存为 PDF」，取消勾选「页眉和页脚」，勾选「背景图形」，纸张选 A4。导出的文件只有简历本身，没有任何平台标识或水印。</li>
           <li>「导出」会下载 JSON 备份文件，换电脑或清空浏览器前存一份，之后用「导入」恢复。</li>
         </ul>
       </section>
@@ -281,12 +281,56 @@
   </div>
 </div>
 
+<div class="modal" id="export-modal" hidden>
+  <div class="modal__box modal__box--export" role="dialog" aria-modal="true" aria-labelledby="export-title">
+    <div class="exp__side">
+      <div class="exp__head">
+        <h3 id="export-title">导出 PDF</h3>
+        <p class="exp__sub">只导出简历本身：没有平台水印、标识或多余页眉页脚，文字可选中、可搜索。</p>
+      </div>
+      <div class="exp__form">
+        <label class="exp__field">
+          <span class="exp__label">文件名</span>
+          <input type="text" id="exp-name" maxlength="60" spellcheck="false" autocomplete="off" placeholder="如：姓名-求职意向-简历">
+        </label>
+        <div class="exp__row"><span class="exp__label">纸张</span><span class="exp__val">A4 · 210 × 297 mm · 纵向</span></div>
+        <div class="exp__row"><span class="exp__label">页数</span><span class="exp__val" id="exp-pages">共 1 页</span></div>
+        <div class="exp__row">
+          <span class="exp__label">色彩</span>
+          <div class="exp__seg" role="group" aria-label="导出色彩">
+            <button type="button" class="exp__segbtn is-on" data-exp-color="color" aria-pressed="true">原样彩色</button>
+            <button type="button" class="exp__segbtn" data-exp-color="gray" aria-pressed="false">黑白灰度</button>
+          </div>
+        </div>
+        <div class="exp__tips">
+          <b>保存为 PDF 的步骤</b>
+          <ol>
+            <li>点下方「打开打印窗口」，目标打印机选 <em>另存为 PDF</em>（或 Microsoft Print to PDF）。</li>
+            <li>更多设置里：边距 <em>默认</em>、勾选 <em>背景图形</em>，并<strong>取消勾选「页眉和页脚」</strong>。</li>
+            <li>保存即可。默认文件名已设为「<span id="exp-name-echo"></span>」，不含任何网站字样。</li>
+          </ol>
+        </div>
+      </div>
+      <div class="exp__foot">
+        <button type="button" class="btn btn--sm" id="export-close">取消</button>
+        <button type="button" class="btn btn--sm btn--primary" id="export-go">打开打印窗口</button>
+      </div>
+    </div>
+    <div class="exp__preview" aria-label="导出预览">
+      <div class="exp__bar"><span class="exp__bar-t">导出预览</span><span class="exp__bar-p" id="exp-pages-badge">1 页</span></div>
+      <div class="exp__stage" id="exp-stage"><div class="exp__frame" id="exp-frame"></div></div>
+      <p class="exp__note">预览与实际导出内容一致 · 不含任何平台标识、链接或水印</p>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <input type="file" id="file-import" accept="application/json,.json,application/pdf,.pdf,text/plain,.txt,text/markdown,.md" hidden>
 <input type="file" id="file-photo" accept="image/*" hidden>
 <style id="print-style"></style>
 <style id="custom-css"></style>
+<style id="exp-custom-css"></style>
 
 <noscript>
   <p style="padding:24px">页见需要启用 JavaScript 才能使用。</p>

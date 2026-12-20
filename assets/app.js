@@ -373,10 +373,12 @@
       .trim();
   }
 
-  function scopeCss(css) {
+  function scopeCss(css, sel) {
     const clean = cleanCss(css);
     if (!clean) return '';
-    return typeof CSSScopeRule !== 'undefined' ? '@scope (#paper) {' + clean + '}' : clean;
+    const target = sel || '#paper';
+    if (typeof CSSScopeRule !== 'undefined') return '@scope (' + target + ') {' + clean + '}';
+    return sel ? '' : clean; // 不支持 @scope 的旧浏览器只给主纸张用未加作用域的样式
   }
 
   function sanitizeStyle(s) {
@@ -1681,7 +1683,7 @@
       '<textarea rows="6" spellcheck="false" data-style="customCss" placeholder="作用于简历纸张，例如：\n.r-name { letter-spacing: .3em; }\n.r-entry__date { color: #888; }">' + esc(s.customCss) + '</textarea>' +
       '<p class="hint">样式只作用在简历纸张上（#paper 内），不会影响编辑界面。为安全起见，@import 与 url() 会被忽略。' +
       (typeof CSSScopeRule !== 'undefined' ? '' : '当前浏览器不支持 @scope，自定义 CSS 将在整个页面生效。') + '</p></div>' +
-      '<div class="group"><h3>导出</h3><p class="hint">点击顶部「打印 / 导出 PDF」，在打印窗口把目标打印机改为「另存为 PDF」，并关闭页眉页脚、勾选背景图形，即可得到与预览一致的 A4 简历。</p></div>';
+      '<div class="group"><h3>导出</h3><p class="hint">点击顶栏「导出 PDF」打开导出窗口：左侧可改文件名、切换彩色 / 黑白灰度，右侧实时预览导出效果；再点「打开打印窗口」，在打印窗口把目标打印机改为「另存为 PDF」，取消勾选「页眉和页脚」、勾选「背景图形」。导出的文件只有简历本身，没有任何平台标识或水印。</p></div>';
 
     const headGroup = '<div class="group"><h3>页眉与证件照</h3><div class="fields">' +
       seg('headerStyle', '页眉样式', pairs(HEADER_LABEL)) +
@@ -5168,6 +5170,7 @@
       '4. 手动粘贴：让用户打开页面「接口」页，把 JSON 粘贴进文本框并点「应用修改」。',
       '5. 导入现有简历：Qingjian.importText(纯文本, 名称?) 或 await Qingjian.importPdf(PDF 的 ArrayBuffer / Uint8Array / base64, 名称?, { layout? })，自动识别版式与字段并新增一份简历（opts.layout 见第三节）。',
       '   PDF 默认同时生成「原版还原」画布层（逐元素可编辑）、自动识别的语义模块，以及按原版式推断的「原简历模板」（style.template = "origin"：识别单栏/双栏/时间线、侧栏位置与宽度、页眉样式、标题样式（通栏色带 / 下划线 / 极简）、字体、主色、正文色、字号、行距、边距、照片尺寸，并按原文位置排好模块分区与顺序）。导入后默认在 canvas 模式；调用 Qingjian.setMode("blocks")（或在页面上点「模块编辑」/点模板）即切到原生模块编辑，此时默认按「原简历模板」呈现，可拖模块排序、随意换模板；applyTemplate("origin") 可随时切回原模板；applyTemplate 会自动切到模块编辑且保持内容不变。传 { layout: "semantic" } 可跳过画布只做结构化识别。',
+      '6. 导出 PDF：在页面顶栏点「导出 PDF」（或按 Ctrl+P）打开导出窗口——左侧可改文件名（默认「姓名-求职意向-简历」）、查看纸张 A4 与页数、切换「原样彩色 / 黑白灰度」，右侧实时预览导出缩略图；点「打开打印窗口」后在打印窗口选「另存为 PDF」即可。导出文件只包含简历本身：没有平台水印、标识、链接或多余页眉页脚，文档标题与默认文件名设为简历文件名而不是站点名。',
       '',
       '## 五、页面 JS API（window.Qingjian，版本 ' + api.version + '）',
       '',
@@ -5193,7 +5196,7 @@
       '- 内容较多时用 style.template = "compact" 或 "twocol"，并把 skills、awards 放到 zone: "side"。',
       '- 想突出时间顺序用 layout: "timeline"；想紧凑分块用 layout: "grid"（教育背景可设 span: 2）。',
       '- 先删多余信息（年龄、身高、民族、政治面貌、详细地址）；单行控制在 30 字以内；黑灰为主，只留一个强调色。',
-      '- 生成后提醒用户：内容只保存在本机浏览器，导出 PDF 前请在打印窗口选择「另存为 PDF」。',
+      '- 生成后提醒用户：内容只保存在本机浏览器；导出时点顶栏「导出 PDF」打开导出窗口（可改文件名、选彩色或黑白灰度，右侧预览），再点「打开打印窗口」选择「另存为 PDF」并取消勾选「页眉和页脚」。导出的文件只有简历本身。',
       '',
       '## 七、Agent Skill 接入',
       '',
@@ -5798,7 +5801,7 @@
     $('#btn-import').addEventListener('click', () => fileImport.click());
     $('#btn-export').addEventListener('click', exportJson);
     $('#btn-history').addEventListener('click', openHistoryModal);
-    $('#btn-print').addEventListener('click', () => window.print());
+    $('#btn-print').addEventListener('click', openExportModal);
     const resumeMode = $('#resume-mode');
     if (resumeMode) resumeMode.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-mode]');
@@ -6372,7 +6375,35 @@
       });
     }
 
+    // 导出 PDF 弹窗：文件名 / 彩色或灰度 / 预览 / 打开打印窗口
+    if (exportModal) {
+      const expNameIn = $('#exp-name', exportModal);
+      exportModal.addEventListener('mousedown', (e) => { if (e.target === exportModal) closeExportModal(); });
+      exportModal.addEventListener('click', (e) => {
+        const t = e.target instanceof Element ? e.target : null;
+        if (!t) return;
+        if (t.closest('#export-close')) { closeExportModal(); return; }
+        if (t.closest('#export-go')) { doExportPrint(); return; }
+        const seg = t.closest('.exp__segbtn');
+        if (seg) {
+          exportColor = seg.dataset.expColor === 'gray' ? 'gray' : 'color';
+          $$('.exp__segbtn', exportModal).forEach((b) => {
+            const on = b.dataset.expColor === exportColor;
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          renderExportPreview();
+        }
+      });
+      if (expNameIn) expNameIn.addEventListener('input', () => { exportName = expNameIn.value; syncExportUI(); });
+      window.addEventListener('resize', () => { if (exportModal && !exportModal.hidden) renderExportPreview(); });
+    }
+    // 直接按 Ctrl+P / 浏览器菜单打印时也走同一套清理（文档标题换成简历文件名），避免站点名写进 PDF
+    window.addEventListener('beforeprint', () => { if (!expPrint) preparePrint(); });
+    window.addEventListener('afterprint', finishPrint);
+
     document.addEventListener('keydown', (e) => {
+      if (exportModal && !exportModal.hidden && e.key === 'Escape') { e.preventDefault(); closeExportModal(); return; }
       if (historyModal && !historyModal.hidden && e.key === 'Escape') { e.preventDefault(); closeHistoryModal(); return; }
       if (freeDrag && e.key === 'Escape') { e.preventDefault(); endFreeDrag(false); return; }
       if (drag && e.key === 'Escape') { e.preventDefault(); endDrag(false); return; }
@@ -6407,12 +6438,13 @@
       if (e.key === 'Escape' && modal.hidden && (selMode || selectedIds().length > 1)) { e.preventDefault(); clearMulti(); return; }
       const pop = $('#docswitch-pop');
       if (e.key === 'Escape' && pop && !pop.hidden) { setDocMenu(false); $('#docswitch-btn').focus(); return; }
-      if (!modal.hidden || (historyModal && !historyModal.hidden)) return;
+      if (!modal.hidden || (historyModal && !historyModal.hidden) || (exportModal && !exportModal.hidden)) return;
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
       if (k === 'z' && !e.shiftKey) { e.preventDefault(); stepHistory(-1); }
       else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); stepHistory(1); }
       else if (k === 's') { e.preventDefault(); save(); toast('已保存到本机'); }
+      else if (k === 'p') { e.preventDefault(); openExportModal(); }
       else if (k === '1') { e.preventDefault(); togglePanel('outline'); }
       else if (k === '2') { e.preventDefault(); togglePanel('editor'); }
     });
@@ -6633,6 +6665,149 @@
     });
   }
 
+  /* ---------- 导出 PDF：左侧选项 + 右侧缩略图预览（只导出简历本身，不带任何平台元素） ---------- */
+
+  let exportModal = null, expCustomCssEl = null;
+  let exportColor = 'color';      // 'color' 原样彩色 | 'gray' 黑白灰度
+  let exportName = '';            // 本次会话里用户输入的文件名（空则用默认名）
+  let exportNameFor = '';         // 上面的文件名属于哪份简历（换简历后自动回到新简历的默认名）
+  let expPrint = null;            // 打印进行中的现场（原文档标题），afterprint 时恢复
+
+  function sanitizeFileName(v) {
+    return String(v || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  }
+
+  /* 默认文件名：姓名-求职意向-简历（取自基本信息模块；没有就退回简历名） */
+  function exportDefaultName() {
+    const r = current();
+    const prof = (r.blocks || []).find((b) => b.type === 'profile');
+    const e = (prof && prof.entries && prof.entries[0]) || {};
+    const name = sanitizeFileName(e.name);
+    const hl = sanitizeFileName(e.headline);
+    if (name) return sanitizeFileName(name + (hl ? '-' + hl : '') + '-简历') || '简历';
+    return sanitizeFileName(r.name) || '简历';
+  }
+
+  function exportPages() {
+    const s = current().style;
+    const pageH = A4_H - 2 * s.marginY;
+    if (pageH <= 0) return 1;
+    return Math.max(1, Math.ceil((paper.offsetHeight - 2 * s.marginY) / pageH - 0.001));
+  }
+
+  function syncExportUI() {
+    const nameIn = $('#exp-name');
+    const echo = $('#exp-name-echo');
+    const nm = sanitizeFileName(nameIn ? nameIn.value : exportName) || exportDefaultName();
+    if (echo) echo.textContent = nm;
+    const pages = exportPages();
+    const pageEl = $('#exp-pages'), badge = $('#exp-pages-badge');
+    if (pageEl) {
+      pageEl.textContent = pages > 1 ? '共 ' + pages + ' 页（超过一页）' : '共 1 页';
+      pageEl.classList.toggle('is-warn', pages > 1);
+    }
+    if (badge) badge.textContent = '共 ' + pages + ' 页';
+  }
+
+  /* 缩略图用真实纸张的克隆：与打印输出同一份 DOM / 样式，去掉编辑态元素与选中标记，按预览区等比缩放 */
+  function renderExportPreview() {
+    const frame = $('#exp-frame');
+    const stage = $('#exp-stage');
+    if (!frame || !stage || !paper) return;
+    const s = current().style;
+    const pages = exportPages();
+    const sw = A4_W, sh = Math.max(A4_H, paper.offsetHeight || A4_H);
+    const availW = Math.max(160, stage.clientWidth - 44);
+    const availH = Math.max(200, stage.clientHeight - 20);
+    let z = Math.min(availW / sw, availH / sh);
+    z = Math.max(0.15, Math.min(1.05, z));
+    const clone = paper.cloneNode(true);
+    clone.id = 'exp-paper';
+    clone.querySelectorAll('.r-check, .r-handle, .r-resize, .cv-handle, .cv-guides, .r-guides, .r-empty').forEach((el) => el.remove());
+    clone.querySelectorAll('.is-selected, .is-over, .is-marquee, .is-placeholder, .is-dragging').forEach((el) => el.classList.remove('is-selected', 'is-over', 'is-marquee', 'is-placeholder', 'is-dragging'));
+    clone.querySelectorAll('[data-ce-sel]').forEach((el) => el.removeAttribute('data-ce-sel'));
+    clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
+    clone.style.transform = 'scale(' + z + ')';
+    clone.style.transformOrigin = '0 0';
+    frame.innerHTML = '';
+    frame.style.width = Math.round(sw * z) + 'px';
+    frame.style.height = Math.round(sh * z) + 'px';
+    frame.classList.toggle('is-gray', exportColor === 'gray');
+    frame.appendChild(clone);
+    if (pages > 1) {
+      const m = s.marginY || 0;
+      const pageH = A4_H - 2 * m;
+      for (let i = 1; i < pages; i++) {
+        const line = document.createElement('i');
+        line.className = 'exp__break';
+        line.style.top = Math.round((m + i * pageH) * z) + 'px';
+        frame.appendChild(line);
+      }
+    }
+    if (expCustomCssEl) expCustomCssEl.textContent = scopeCss(s.customCss, '#exp-paper');
+  }
+
+  function openExportModal() {
+    const m = exportModal;
+    if (!m) return;
+    const nameIn = $('#exp-name');
+    const rid = current().id || '';
+    if (exportNameFor !== rid) { exportNameFor = rid; exportName = ''; }
+    if (!exportName) exportName = exportDefaultName();
+    if (nameIn) nameIn.value = exportName;
+    exportColor = 'color';
+    $$('.exp__segbtn', m).forEach((b) => {
+      const on = b.dataset.expColor === exportColor;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    syncExportUI();
+    m.hidden = false;
+    renderExportPreview();
+    // 等一帧让布局稳定后再算一次缩放（弹窗刚显示时舞台尺寸可能还没生效）
+    setTimeout(() => { if (!m.hidden) renderExportPreview(); }, 40);
+    const go = $('#export-go');
+    if (go) go.focus();
+  }
+
+  function closeExportModal(silent) {
+    const m = exportModal;
+    if (!m || m.hidden) return;
+    m.hidden = true;
+    if (!silent) { const b = $('#btn-print'); if (b) b.focus(); }
+  }
+
+  /* 打印前：把文档标题换成干净的文件名（浏览器「另存为 PDF」的默认文件名与 PDF 标题都取自它），并按需加灰度 */
+  function preparePrint() {
+    if (expPrint) return;
+    expPrint = { title: document.title };
+    if (exportColor === 'gray') document.documentElement.classList.add('export-bw');
+    document.title = sanitizeFileName(exportName) || exportDefaultName();
+  }
+
+  function finishPrint() {
+    if (!expPrint) return;
+    document.title = expPrint.title;
+    expPrint = null;
+    document.documentElement.classList.remove('export-bw');
+  }
+
+  function doExportPrint() {
+    const nameIn = $('#exp-name');
+    exportName = sanitizeFileName(nameIn ? nameIn.value : '') || exportDefaultName();
+    syncExportUI();
+    closeExportModal(true);
+    preparePrint();
+    // 关闭弹窗、稍等排版稳定后再唤起打印窗口
+    setTimeout(() => {
+      try {
+        if (typeof window.print === 'function') window.print();
+      } catch (e) { finishPrint(); toast('打开打印窗口失败，请按 Ctrl+P 重试'); return; }
+      // 兜底：个别浏览器不触发 afterprint，打印返回后恢复标题（恢复成原本的页面标题不影响已保存的 PDF）
+      if (!('onafterprint' in window)) setTimeout(finishPrint, 1500);
+    }, 60);
+  }
+
   /* ---------- 启动 ---------- */
 
   function boot() {
@@ -6661,10 +6836,12 @@
     historyClose = $('#history-close');
     historyBadge = $('#history-badge');
     syncHistoryBadge();
+    exportModal = $('#export-modal');
     pageInfo = $('#page-info');
     zoomLabel = $('#zoom-label');
     printStyle = $('#print-style');
     customCssEl = $('#custom-css');
+    expCustomCssEl = $('#exp-custom-css');
     modal = $('#modal');
     modalTitle = $('#modal-title');
     modalMsg = $('#modal-msg');
