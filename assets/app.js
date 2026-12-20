@@ -1872,23 +1872,30 @@
         return '<span>' + icon + label + esc(c.v) + '</span>';
       });
     /* 头部附加信息（基本信息 / 年龄 / 性别 …）排在联系方式前面，保证导入时这些文字不丢。
-     * 没有值的纯标签项（如「基本信息：」）作为引导前缀并入下一条，避免换模板后出现「基本信息： · 年龄：20」的孤立分隔 */
+     * 原简历模板按原文保留「基本信息：」这类纯标签项（作为下一条的前缀）；
+     * 换到站内模板后旧版式的标签与分组全部丢掉，只保留有实际内容的文字（如「年龄：20」）。 */
+    const isOriginTpl = s.template === ORIGIN_ID;
     const exRows = [];
-    let exLead = '';
-    sanitizeExtras(b.extras).forEach((x) => {
-      if (!x.value) { exLead += (x.label ? x.label + '：' : ''); return; }
-      exRows.push({ label: exLead + (x.label ? x.label + '：' : ''), value: x.value });
-      exLead = '';
-    });
-    if (exLead) exRows.push({ label: exLead, value: '', lead: true });
+    if (isOriginTpl) {
+      let exLead = '';
+      sanitizeExtras(b.extras).forEach((x) => {
+        if (!x.value) { exLead += (x.label ? x.label + '：' : ''); return; }
+        exRows.push({ label: exLead + (x.label ? x.label + '：' : ''), value: x.value });
+        exLead = '';
+      });
+      if (exLead) exRows.push({ label: exLead, value: '', lead: true });
+    } else {
+      sanitizeExtras(b.extras).forEach((x) => { if (x.value) exRows.push({ label: x.label ? x.label + '：' : '', value: x.value }); });
+    }
     const extras = exRows.map((x) => '<span' + (x.lead ? ' class="r-contact__lead"' : '') + '>' + (x.label ? '<em class="r-contact__k">' + esc(x.label) + '</em>' : '') + esc(x.value) + '</span>');
     if (!txt(e.name) && !txt(e.headline) && !contacts.length && !extras.length) return '';
     const photo = txt(e.photo) && s.photoShape !== 'none' ? '<img class="r-photo" src="' + esc(e.photo) + '" alt="">' : '';
     const rows = extras.concat(contacts);
     const contactHtml = rows.length ? '<div class="r-contacts">' + rows.join('') + '</div>' : '';
-    const bd = sanitizeBadge(b.badge);
-    /* 页眉小标签：只有原简历模板保留导入时识别的标签色；站内模板交给 CSS 跟随模板主题（横幅页眉自动半透明、深色纸自动深字） */
-    const badge = bd ? '<span class="r-badge"' + (s.template === ORIGIN_ID && bd.color ? ' style="background:' + esc(bd.color) + '"' : '') + '>' + esc(bd.text) + '</span>' : '';
+    /* 页眉「个人简历」斜切小标签是原简历的版式元素：只在原简历模板里显示；
+     * 换到站内模板时连同原来的色块一起丢掉，页眉只保留姓名、求职意向与联系方式，由新模板自己的页眉样式来排版 */
+    const bd = isOriginTpl ? sanitizeBadge(b.badge) : null;
+    const badge = bd ? '<span class="r-badge"' + (bd.color ? ' style="background:' + esc(bd.color) + '"' : '') + '>' + esc(bd.text) + '</span>' : '';
     const hlLabel = txt(b.headlineLabel);
     const text = badge + (txt(e.name) ? '<h1 class="r-name">' + esc(e.name) + '</h1>' : '') +
       (txt(e.headline) ? '<div class="r-headline">' + (hlLabel ? '<em class="r-headline__k">' + esc(hlLabel) + '：</em>' : '') + esc(e.headline) + '</div>' : '');
@@ -5151,7 +5158,7 @@
       '  - image：src 为 data:image/...;base64 图片（dataURL）。',
       '- 友好 JSON 里同样可以带 canvas 与 origin（toFriendly() 会原样输出），可直接 setResume / validate 往返；canvas.on 默认为 true。',
       '- 页面内编辑：单击选中并拖动；拖右下角手柄缩放（矩形 / 图片改宽高，文字改字号，按住 Shift 等比）；Shift / Ctrl 点选多个元素一起拖动、复制或删除；拖动时吸附到纸张中线与其他元素边缘并显示参考线；检查器里可改文字、字号、颜色、坐标、宽高，并用「上移一层 / 下移一层」调整层级（写入 z）。',
-      '- 旧简历（带 origin 的 PDF 导入简历）套用站内模板时的适配：完全换成模板的版式 / 页眉 / 标题样式 / 主色 / 字体 / 联系图标 / 技能标签等设计，不沿用原版 customCss 与页眉标签色；原简历的附加信息（如「基本信息：年龄：20」）合并展示、同名重复的技能类别标签（如每条都叫「技能」）不再重复；内容太长时会自动压缩间距 / 行高 / 页边距 / 字号（只降不升、在合法范围内）保持一页，applyTemplate 返回里的 fitted 会标出压缩级别（spacing / font / measure）；切回 origin 恢复原模板原样。',
+      '- 旧简历（带 origin 的 PDF 导入简历）套用站内模板时的适配：只保留旧简历的文字与模块，完全换成模板的版式 / 页眉 / 标题样式 / 主色 / 字体 / 联系图标 / 技能标签等设计；原版的 customCss、页眉「个人简历」小标签色块、附加信息里没有值的分组标签（如「基本信息：」）等旧版元素与色块全部丢弃不渲染，只保留有内容的文字（如「年龄：20」）、求职意向与证件照；同名重复的技能类别标签（如每条都叫「技能」）不再重复；内容太长时会自动压缩间距 / 行高 / 页边距 / 字号（只降不升、在合法范围内）保持一页，applyTemplate 返回里的 fitted 会标出压缩级别（spacing / font / measure）；切回 origin 恢复原模板原样（含标签与分组前缀）。',
       '',
       '## 四、交付方式（任选其一）',
       '',
