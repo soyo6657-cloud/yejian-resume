@@ -51,7 +51,8 @@
     <span class="sep" aria-hidden="true"></span>
     <button type="button" class="btn btn--ghost" id="btn-sample" title="用示例内容替换当前简历的内容">填入示例</button>
     <button type="button" class="btn btn--ghost" id="btn-import" title="导入简历：PDF / TXT / Markdown / JSON 备份">导入</button>
-    <button type="button" class="btn btn--ghost" id="btn-export" title="导出 JSON 备份">备份</button>
+    <button type="button" class="btn btn--ghost" id="btn-history" title="自动存档 · 修改时间线（最多保留最近 5 份，可回档）">历史存档<span class="btn__count" id="history-badge">0 / 5</span></button>
+    <button type="button" class="btn btn--ghost" id="btn-export" title="导出 JSON 备份文件（手动）">备份</button>
     <button type="button" class="btn btn--primary" id="btn-print" title="打印或另存为 PDF（Ctrl+P）">下载 PDF</button>
   </div>
   <select id="resume-select" class="sr-only" aria-hidden="true" tabindex="-1"></select>
@@ -146,7 +147,7 @@
       </section>
       <section>
         <h3>数据与隐私</h3>
-        <p>简历内容和照片只保存在你当前浏览器的本地存储里，不会上传到任何服务器，也不需要注册登录。清除浏览器数据会一并删除简历，重要内容请及时导出备份。自动保存会在本机保留最近 5 份修改版本，点预览区顶部的「已自动保存到本机」可以查看修改时间线并恢复旧版本。</p>
+        <p>简历内容和照片只保存在你当前浏览器的本地存储里，不会上传到任何服务器，也不需要注册登录。清除浏览器数据会一并删除简历，重要内容请及时导出备份。自动保存会在本机保留最近 5 份修改版本，点顶栏「历史存档」或预览区顶部的「已自动保存到本机」可以查看修改时间线并恢复旧版本；顶栏「备份」是手动导出 JSON 文件。</p>
       </section>
     </div>
 

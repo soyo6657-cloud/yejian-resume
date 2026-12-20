@@ -952,12 +952,14 @@
       last.doc = clone(doc);
       last.at = now;
       writeHistory();
+      syncHistoryBadge();
       return last;
     }
     const item = { id: uid('h'), at: now, created: now, kind: opts.kind === 'manual' ? 'manual' : 'auto', label: txt(opts.label || ''), doc: clone(doc) };
     histItems.push(item);
     while (histItems.length > HIST_MAX) histItems.shift();
     if (!writeHistory()) return null;
+    syncHistoryBadge();
     return item;
   }
 
@@ -1091,6 +1093,7 @@
     if (historyCount) {
       historyCount.textContent = '已保留 ' + histItems.length + ' / ' + HIST_MAX + ' 份自动存档' + (histItems.length >= HIST_MAX ? '（再存会覆盖最早的一版）' : '');
     }
+    syncHistoryBadge();
   }
 
   function openHistoryModal() {
@@ -1104,6 +1107,13 @@
     if (!historyModal || historyModal.hidden) return;
     historyModal.hidden = true;
     if (statusEl) statusEl.focus();
+  }
+
+  function syncHistoryBadge() {
+    if (!historyBadge) return;
+    historyBadge.textContent = histItems.length + ' / ' + HIST_MAX;
+    const btn = $('#btn-history');
+    if (btn) btn.title = '自动存档 · 修改时间线（已保留 ' + histItems.length + ' / ' + HIST_MAX + ' 份），可回档';
   }
 
   function saveVersionNow(label) {
@@ -1143,6 +1153,7 @@
   function clearHistoryStore() {
     histItems = [];
     try { localStorage.removeItem(HIST_KEY); } catch (e) { /* 忽略 */ }
+    syncHistoryBadge();
     return ok({ count: 0 });
   }
 
@@ -5285,7 +5296,7 @@
   let agentJson, agentSpec, agentMsg, agentLink, agentSkillUrl;
   let paper, sheetWrap, breaks, canvas, statusEl, pageInfo, zoomLabel, printStyle, customCssEl;
   let modal, modalTitle, modalMsg, modalInput, modalOk, modalCancel, toastEl, fileImport, filePhoto;
-  let historyModal, historyList, historyCount, historyClose;
+  let historyModal, historyList, historyCount, historyClose, historyBadge;
 
   /* ---------- 事件绑定 ---------- */
 
@@ -5351,6 +5362,7 @@
 
     $('#btn-import').addEventListener('click', () => fileImport.click());
     $('#btn-export').addEventListener('click', exportJson);
+    $('#btn-history').addEventListener('click', openHistoryModal);
     $('#btn-print').addEventListener('click', () => window.print());
     const resumeMode = $('#resume-mode');
     if (resumeMode) resumeMode.addEventListener('click', (e) => {
@@ -6206,6 +6218,8 @@
     historyList = $('#history-list');
     historyCount = $('#history-count');
     historyClose = $('#history-close');
+    historyBadge = $('#history-badge');
+    syncHistoryBadge();
     pageInfo = $('#page-info');
     zoomLabel = $('#zoom-label');
     printStyle = $('#print-style');
@@ -6222,6 +6236,7 @@
 
     load();
     loadHistory();
+    syncHistoryBadge();
     const tabParam = /[?&#]tab=(content|style|check|guide|agent)\b/.exec(location.href || '');
     if (tabParam) ui.tab = tabParam[1];
     if (TABS.indexOf(ui.tab) < 0) ui.tab = 'content';

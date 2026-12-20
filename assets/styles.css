@@ -1321,6 +1321,8 @@ body { background: #f6f6f6; font-size: 13px; color: #111111; }
 /* 顶栏右侧操作 */
 .actions { gap: 6px; }
 .actions .sep { height: 20px; background: #ececec; margin: 0 2px; }
+.btn__count { margin-left: 5px; font: 11px/1 var(--font-mono); opacity: .55; letter-spacing: 0; }
+#btn-history:hover .btn__count { opacity: .8; }
 
 .iconbtn {
   width: 30px; height: 30px;

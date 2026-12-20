@@ -206,7 +206,7 @@ Qingjian.setFree("internship", { x: 0, y: 190, w: 640 });
 - 自由拖拽：`convertToFree()`、`setFree(typeOrId, {x, y, w} | null)`、`autoArrange()`、`undo()`、`redo()`
 - 模式切换：`setMode("canvas" | "blocks")`（PDF 导入简历：原版还原 ⇄ 模块编辑；模块编辑默认按原简历模板呈现）
 - 导入与批量：`importText(text, name?)`、`importPdf(data, name?)`（Promise）、`applyOps(ops)`、`openTab("content" | "style" | "check" | "guide" | "agent")`
-- 版本存档：`getHistory()`（最近版本列表，最多 5 份）、`saveVersion(label?)` 立即存一版、`restoreVersion(id)` 恢复旧版本、`clearHistory()` 清空记录；点预览区顶部自动保存状态可打开修改时间线。存档在 `localStorage` 的 `qingjian.history.v1`，超出 5 份时覆盖最早一版。
+- 版本存档：`getHistory()`（最近版本列表，最多 5 份）、`saveVersion(label?)` 立即存一版、`restoreVersion(id)` 恢复旧版本、`clearHistory()` 清空记录；点顶栏「历史存档 1 / 5」或预览区顶部「已自动保存到本机」可打开修改时间线（顶栏「备份」是手动导出 JSON 文件）。存档在 `localStorage` 的 `qingjian.history.v1`，超出 5 份时覆盖最早一版。
 - 事件：`on("change", fn)`、`off("change", fn)`
 
 所有写操作返回 `{ ok: true, ...结果字段 }`（不额外包一层 `data`）或 `{ ok: false, error: "..." }`，不会抛异常。`importText` / `importPdf` 成功时返回 `{ ok, id, name, summary, detection, resume, warnings }`。完整说明以 `llms.txt` 与 `resume.schema.json` 为准。
