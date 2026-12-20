@@ -124,7 +124,7 @@ description: 用「页见」在线简历编排工坊制作、导入、修改、�
 - 多条目模块的条目字段见上；要点字段 `bullets` 每行一条；时间写 `"2025.06"`，结束时间可写 `"至今"`。
 - `summary` 可以写字符串，也可以写 `{ "text": "..." }`。
 - 模块顺序由 `blocks` 里的顺序决定；也可以额外传 `order: ["profile","education","internship",...]`。
-- `skills` / `awards` 默认在侧栏（`zone: "side"`）；单栏版式会自动排到主栏下方。
+- `skills` / `awards` 默认在侧栏（`zone: "side"`）；单栏版式会自动排到主栏下方。套用双栏 / 顶栏模板（`applyTemplate('dark' | 'fresh' | 'twocol' | 'primary' | 'pm')` 或在样式页点模板）时，如果侧栏为空，会自动把有内容的 `skills` / `awards` 放进侧栏，没有则依次用 `summary` / `custom` 补位（并保证主栏不为空）；切回单栏模板时侧栏模块自动收回主栏。手动拖拽跨栏后以 `zoneManual` 记录，刷新不再自动改分区；重新套用模板会重新归位。
 - 未知字段会被忽略并给出 `warnings`；缺失模块会保留为空白占位，不会报错。
 
 ### 29 套模板（`style.template`）

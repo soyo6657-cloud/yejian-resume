@@ -782,6 +782,8 @@
     if (cv) r.canvas = cv;
     const og = sanitizeOrigin(o.origin);
     if (og) r.origin = og;
+    if (o.zoneManual) r.zoneManual = true;
+    else adaptZonesForLayout(r, false);
     return r;
   }
 
@@ -2455,6 +2457,45 @@
     r.blocks = out.map((x) => x.b);
   }
 
+  /* 模块按版式自动归位：双栏时把适合侧栏的模块放进侧栏（侧栏空着时），单栏切换时把侧栏模块收回主栏 */
+  function adaptZonesForLayout(r, flattenOne) {
+    if (!r || !Array.isArray(r.blocks)) return false;
+    const s = r.style || {};
+    let changed = false;
+    const body = r.blocks.filter((b) => b.type !== 'profile' && TYPES[b.type]);
+    r.blocks.forEach((b) => {
+      if (TYPES[b.type] && b.type === 'profile' && b.zone !== 'header') { b.zone = 'header'; changed = true; }
+    });
+    if (s.layout === 'one' && flattenOne) {
+      body.forEach((b) => { if (b.zone === 'side') { b.zone = 'main'; changed = true; } });
+      return changed;
+    }
+    if (s.layout !== 'two') return changed;
+    const filled = body.filter((b) => blockHasContent(b));
+    if (filled.length < 2) return changed;
+    const main = filled.filter((b) => b.zone === 'main');
+    const side = filled.filter((b) => b.zone === 'side');
+    if (side.length && main.length) return changed;
+    if (!side.length) {
+      let cands = filled.filter((b) => TYPES[b.type].zone === 'side');
+      if (!cands.length) cands = filled.filter((b) => b.type === 'summary' || b.type === 'custom');
+      if (!cands.length) {
+        const weight = (b) => JSON.stringify(b.entries || []).length;
+        cands = [filled.slice().sort((a, b) => weight(a) - weight(b))[0]];
+      }
+      cands = cands.filter(Boolean);
+      cands.forEach((b) => { if (b.zone !== 'side') { b.zone = 'side'; changed = true; } });
+      if (!filled.some((b) => b.zone === 'main')) {
+        const back = cands.find((b) => TYPES[b.type].zone === 'main') || cands[cands.length - 1];
+        if (back) { back.zone = 'main'; changed = true; }
+      }
+    } else if (!main.length) {
+      const back = side.find((b) => TYPES[b.type].zone === 'main') || side[side.length - 1];
+      if (back) { back.zone = 'main'; changed = true; }
+    }
+    return changed;
+  }
+
   /* 旧版「只有画布没有模块」的简历：用画布里的文字按行重排，临时重建语义模块 */
   function blocksFromCanvasText(r) {
     const texts = ((r.canvas && r.canvas.elements) || []).filter((e) => e.type === 'text' && txt(e.text));
@@ -3324,7 +3365,9 @@
     }
     if (ZONES.indexOf(z) < 0) return;
     const moved = ids.map((id) => r.blocks.find((b) => b.id === id)).filter(Boolean);
-    moved.forEach((b) => { b.zone = z; });
+    let cross = false;
+    moved.forEach((b) => { if (b.zone !== z) cross = true; b.zone = z; });
+    if (cross) r.zoneManual = true;
     const rest = r.blocks.filter((b) => ids.indexOf(b.id) < 0);
     r.blocks = ZONES.reduce((acc, zone) => acc.concat(moved.filter((b) => b.zone === zone)), []).concat(rest);
     markEdited();
@@ -3361,14 +3404,53 @@
     return best;
   }
 
+  function zoneAtPoint(x, y) {
+    const el = document.elementFromPoint(x, y);
+    if (!el) return null;
+    const direct = el.closest('[data-sort-zone]');
+    if (direct) return direct;
+    const zbox = el.closest('.zone');
+    return zbox ? $('[data-sort-zone]', zbox) : null;
+  }
+
+  function clearListOver() {
+    $$('.zone__items.is-over, .entries.is-over').forEach((el) => el.classList.remove('is-over'));
+    $$('.zone.is-over').forEach((el) => el.classList.remove('is-over'));
+  }
+
+  function canMoveListTo(targetZone) {
+    const d = listDrag;
+    if (!targetZone) return false;
+    if (targetZone === d.zone) return true;
+    const from = d.originName;
+    const to = targetZone.dataset.sortZone;
+    if (from.indexOf('entries:') === 0) return false;
+    if (ZONES.indexOf(from) < 0 || ZONES.indexOf(to) < 0) return false;
+    const b = blockById(d.el.dataset.sortId);
+    if (b && b.type === 'profile') return false;
+    return true;
+  }
+
   function updateListDrop() {
-    const zone = listDrag.zone;
-    const kids = $$('[data-sort-id]', zone).filter((k) => k !== listDrag.el);
-    const ref = listSortRef(kids, listDrag.y);
+    const d = listDrag;
+    const tz = zoneAtPoint(d.x, d.y);
+    if (tz && tz !== d.zone && canMoveListTo(tz)) {
+      d.zone = tz;
+      tz.appendChild(d.el);
+      clearListOver();
+    }
+    if (d.zone) {
+      d.zone.classList.add('is-over');
+      const zb = d.zone.closest('.zone');
+      if (zb) zb.classList.add('is-over');
+    }
+    const zone = d.zone;
+    const kids = $$('[data-sort-id]', zone).filter((k) => k !== d.el);
+    const ref = listSortRef(kids, d.y);
     if (ref) {
-      if (listDrag.el.nextElementSibling !== ref) zone.insertBefore(listDrag.el, ref);
-    } else if (zone.lastElementChild !== listDrag.el) {
-      zone.appendChild(listDrag.el);
+      if (d.el.nextElementSibling !== ref) zone.insertBefore(d.el, ref);
+    } else if (zone.lastElementChild !== d.el) {
+      zone.appendChild(d.el);
     }
   }
 
@@ -3407,6 +3489,9 @@
     listDrag = {
       el: el,
       zone: p.zone,
+      originZoneEl: p.zone,
+      originName: p.zone.dataset.sortZone,
+      originNext: el.nextElementSibling,
       pid: p.pid,
       ox: p.x - box.left,
       oy: p.y - box.top,
@@ -3429,7 +3514,12 @@
     d.ghost.remove();
     d.el.classList.remove('is-dragging');
     if (d.el.dataset.wasDraggable) { d.el.setAttribute('draggable', 'true'); delete d.el.dataset.wasDraggable; }
+    clearListOver();
     document.body.classList.remove('is-sorting');
+    if (!commit && d.el.parentElement !== d.originZoneEl) {
+      if (d.originNext && d.originNext.parentElement === d.originZoneEl) d.originZoneEl.insertBefore(d.el, d.originNext);
+      else d.originZoneEl.appendChild(d.el);
+    }
     listDrag = null;
     listDragEndAt = Date.now();
     if (commit) commitDrop(d.zone);
@@ -3443,7 +3533,6 @@
     if (!el) return;
     const zone = el.closest('[data-sort-zone]');
     if (!zone) return;
-    if ($$('[data-sort-id]', zone).length < 2) return;
     listPending = { el: el, zone: zone, x: e.clientX, y: e.clientY, pid: e.pointerId };
     e.preventDefault();
   }
@@ -3707,7 +3796,9 @@
     if (!seen.length) return false;
     const before = JSON.stringify(r.blocks);
     r.blocks = seen.concat(r.blocks.filter((b) => seen.indexOf(b) < 0));
-    return JSON.stringify(r.blocks) !== before;
+    const changedOrder = JSON.stringify(r.blocks) !== before;
+    if (changedOrder) r.zoneManual = true;
+    return changedOrder;
   }
 
   function commitEntryDrop() {
@@ -4815,7 +4906,12 @@
     const r = current();
     const switched = !!(r.canvas && r.canvas.on !== false);
     if (switched && !leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块，无法应用样式');
+    const prevLayout = r.style.layout;
     r.style = Object.assign({}, r.style, sanitizeStyle(style));
+    if (style.layout && r.style.layout !== prevLayout) {
+      r.zoneManual = false;
+      adaptZonesForLayout(r, true);
+    }
     r.sample = false;
     changed(true);
     return switched ? ok({ mode: 'blocks', switched: true }) : ok();
@@ -4831,6 +4927,9 @@
     const switched = !!(r.canvas && r.canvas.on !== false);
     if (switched && !leaveCanvasForBlockEdit()) return fail('这份简历没有识别出可编辑模块，无法套用模板');
     r.style = styleWithDefaults(style);
+    r.zoneManual = false;
+    if (id === ORIGIN_ID && r.canvas && r.canvas.elements && r.canvas.elements.length) applyOriginLayout(r, r.canvas.elements);
+    else adaptZonesForLayout(r, true);
     r.sample = false;
     changed(true);
     return switched ? ok({ mode: 'blocks', switched: true, template: id }) : ok({ template: id });
@@ -5571,7 +5670,8 @@
       const swDeco = e.target.closest('[data-deco-color]');
       const openDeco = e.target.closest('[data-deco-open]');
       const freeAct = e.target.closest('[data-free-act]');
-      const s = current().style;
+      const rNow = current();
+      const s = rNow.style;
       if (e.target.closest('[data-style-to-blocks]')) {
         if (switchResumeMode('blocks')) toast('已切到模块编辑：可拖动模块排序、套用模板');
         else toast('这份简历没有识别出可编辑模块');
@@ -5670,10 +5770,18 @@
       }
       if (tplStyle) {
         Object.assign(s, tplStyle);
+        rNow.zoneManual = false;
+        if (tpl.dataset.tpl === ORIGIN_ID && rNow.canvas && rNow.canvas.elements && rNow.canvas.elements.length) applyOriginLayout(rNow, rNow.canvas.elements);
+        else adaptZonesForLayout(rNow, true);
       } else if (set) {
         const key = set.dataset.styleSet;
         if (key === 'layout' && set.dataset.value === 'free' && s.layout !== 'free') convertToFree();
+        const beforeLayout = s.layout;
         s[key] = NUMERIC_STYLE_KEYS.indexOf(key) >= 0 ? Number(set.dataset.value) : set.dataset.value;
+        if (key === 'layout' && s.layout !== beforeLayout) {
+          rNow.zoneManual = false;
+          adaptZonesForLayout(rNow, true);
+        }
       } else {
         s[sw.dataset.colorKey] = sw.dataset.color;
       }

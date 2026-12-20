@@ -185,6 +185,9 @@ body.is-resizing, body.is-resizing * { cursor: col-resize !important; user-selec
 }
 
 .zone__items:empty + .zone__empty { display: block; }
+.zone__items.is-over { min-height: 40px; }
+.zone__items.is-over + .zone__empty { display: none; }
+.zone.is-over .zone__label { color: #fff; }
 
 .item {
   display: flex; align-items: center; gap: 4px;
