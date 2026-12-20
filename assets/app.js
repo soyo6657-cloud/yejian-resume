@@ -3367,11 +3367,11 @@
 
   const AGENT_LOG_MAX = 10;
   let agentSession = null;   // { name, at }：当前已接入的 Agent（只在内存里，刷新即失效）
-  const agentLog = [];       // 接入后通过 window.Qingjian.* / postMessage 调过的接口名
+  const agentLog = [];       // 接入后通过 window.Qingjian.* / postMessage 调过的接口：{ name, ok, at, agentName, edits:[具体改动] }
 
-  function agentNote(name, okFlag) {
+  function agentNote(name, okFlag, edits) {
     if (!agentSession) return;
-    agentLog.push({ name: name, ok: okFlag !== false, at: Date.now() });
+    agentLog.push({ name: name, ok: okFlag !== false, at: Date.now(), agentName: agentSession.name, edits: Array.isArray(edits) ? edits : [] });
     if (agentLog.length > AGENT_LOG_MAX) agentLog.shift();
     renderAgentStatus();
   }
@@ -3571,10 +3571,25 @@
       const names = agentLog.slice(-8).map((x) => x.name + (x.ok ? '' : '✗'));
       if (agentSession && names.length) {
         logEl.hidden = false;
-        logEl.innerHTML = '<b>操作记录</b>：' + esc(names.join(' → '));
+        editlogShown = [];
+        const recent = [];
+        agentLog.slice().reverse().forEach((en) => { (en.edits || []).forEach((ed) => { recent.push({ ed: ed, entry: en }); }); });
+        const show = recent.slice(0, 12);
+        let html = '<b>操作记录</b>：' + esc(names.join(' → '));
+        if (show.length) {
+          html += '<div class="elog"><div class="elog__title">这次改了什么<small>点一下看具体改动的文字 / 排版</small></div>';
+          show.forEach((row, i) => {
+            editlogShown.push(row);
+            const k = row.ed.kind || 'edit';
+            html += '<button type="button" class="elog__item" data-elog="' + i + '" title="点击查看具体改动"><span class="elog__tag elog__tag--' + esc(k) + '">' + esc(editTagOf(k)) + '</span><span class="elog__text">' + esc(row.ed.text || '') + '</span></button>';
+          });
+          html += '</div>';
+        }
+        logEl.innerHTML = html;
       } else {
         logEl.hidden = true;
         logEl.innerHTML = '';
+        editlogShown = [];
       }
     }
     renderAgentSummary();
@@ -3596,7 +3611,13 @@
    *   - 生成「待命指令」并复制到剪贴板（CLI Agent 顺便打开终端）；
    *   - 当 Agent 用 HTTP 调 /api/agent/eval 时，把代码转给当前打开的页见页面执行并回传结果。
    * 本文件只负责弹窗、登记页面、轮询执行与回传——全部走本地环回地址，数据不出本机。 */
-  const HO_PORTS = [17898, 17899, 17900];
+  /* 默认依次探测 17898 / 17899 / 17900；测试或多实例时可用 ?ho=17899 指定只探测的端口（本地交托助手默认 17898） */
+  const HO_PORTS = (function () {
+    const search = (typeof location !== 'undefined' && location && location.search) ? String(location.search) : '';
+    const m = /[?&]ho=([0-9,\s]+)/.exec(search);
+    const list = m ? m[1].split(',').map((x) => Number(x)).filter((n) => n >= 1024 && n <= 65535) : [];
+    return list.length ? list : [17898, 17899, 17900];
+  })();
   let hoBase = '';
   let hoToken = '';
   let hoTimer = null;
@@ -5631,6 +5652,7 @@
       '- 最省事的方式：用户打开工具页「接口」页点「复制接入指令」，把整段内容粘贴给任何 Agent。指令里已经带好站点地址、Skill / llms / Schema 链接、接口与数据结构速查、当前简历概况与一份「离线快照」（友好 JSON，去掉照片 base64 与画布元素）。能操作浏览器的 Agent 会打开编辑器、调用 Qingjian.connect({ name }) 接入并用 window.Qingjian.* 或 postMessage 实时修改（预览栏出现「Agent 已接入」）；只能聊天的 Agent 用离线快照工作并把 patch / applyOps / 友好 JSON 交回，用户粘贴到「接口」页点「应用修改」即可（同名简历缺失的照片、原简历模板与原版画布会自动保留）。',
       '- 刚导入旧简历后：「接口」页还有「复制旧简历适配指令」——让 Agent 校对自动识别的模块、把口语化描述改写成 STAR 量化要点、套用合适模板并压到一页；同时会自动出现原简历模板与原版画布统计。',
       '- 一键交托给 AI（推荐）：工具页「接口」页点「一键交托给 AI」会检测本机 127.0.0.1:17898 上的「本地交托助手」（handoff/start-handoff.bat 一键启动，源码 handoff/yejian-handoff.mjs，Node 18+ 无依赖），列出本机正在运行 / 已安装的 Agent（QwenWork、Codex、Claude Code、DeepSeek Harness、Cursor…）。选定并交托后：待命指令复制到剪贴板（CLI Agent 还会打开终端），只做准备、不修改简历、不写任何文件；Agent 通过本地通道 `POST http://127.0.0.1:17898/api/agent/eval {"code":"Qingjian.getState()"}` 直接在用户当前打开的页见页面里执行 JS 并拿回 JSON（GET /api/agent/state 看连接状态，GET /api/agent/brief 读待命说明），首次执行时页面自动 `Qingjian.connect({ name })` 亮起「Agent 已接入」，不需要自己找浏览器。',
+      '- 操作记录的「改动明细」：接入后「接口」页的「操作记录」下面会自动列出每一步人看得懂的编辑事项（如「删减了「校园经历」」「增加了「项目经历」中的「校园二手书循环平台」」「修改了「自我评价」」「调整了主题色：#1f3a8a → #b91c1c」「把模板换成了「卡片网格」」），用户点开任意一条就会弹出窗口看具体改动——改前 / 改后的文字，或排版项的旧值 → 新值。它由页面在每次最外层接口调用前后自动对比简历得出（文本类只显示真正变动的内容，要点按行对比），接口名后面不需要你自己写说明；applyOps 内部的多个操作合并成一步，只读接口（getState / getResume / validate…）不产生条目。请把修改拆成有意义的调用、一次只动一类内容（例如先删减、再增加、最后调排版），并保留合适的操作名称，用户才能在操作记录里一条条看清你改了什么。',
       '- Skill 地址：' + apiGetSkillUrl() + '（把网址发给支持导入 Skill 的 Agent，或下载 SKILL.md 放进技能目录）。',
       '- 工具页面：' + pageBaseUrl() + 'app.html（首页在站点根目录，只做功能介绍；API、直达链接与面板参数都在工具页面）。',
       '- 机器可读说明：llms.txt；JSON Schema：resume.schema.json；三者都随站点一起部署，地址可替换为实际部署地址。'
@@ -6172,13 +6194,561 @@
     off: apiOff
   };
 
-  /* Agent 通过 window.Qingjian.* 或 postMessage 调用的每个接口，在已接入的会话里记一步操作（「接口」页实时显示） */
+  /* ---------- Agent 操作记录的「具体改动」：对比接口调用前后的简历，把差异翻成人看得懂的编辑事项 ----------
+   * 每一步（最外层接口调用）生成若干条 { kind, text, details }：
+   *   text    —— 操作记录下面那行简短说明（如「删减了「实习经历」」「增加了「项目经历」中的「校园二手书循环平台」」），不带「模块」二字；
+   *   details —— 点开简短说明后弹窗里展示的具体改动：改前 / 改后的文字（text）或排版属性旧值 → 新值（prop）。 */
+
+  const STYLE_LABEL = {
+    template: '模板', layout: '版式', timelineSort: '条目排序', skillTag: '技能展示', sidePos: '侧栏位置', sideWidth: '侧栏宽度',
+    decos: '装饰色块', headerStyle: '页眉样式', titleStyle: '标题样式', titleScale: '标题字号倍率', entryStyle: '条目样式',
+    bullet: '项目符号', font: '字体', accent: '主题色', ink: '正文颜色', paperColor: '纸张底色', fontSize: '正文字号',
+    lineHeight: '行距', nameScale: '姓名大小倍率', marginX: '左右边距', marginY: '上下边距', blockGap: '各部分间距',
+    entryGap: '条目间距', photoShape: '照片形状', photoSize: '照片宽度', contactIcon: '联系方式图标', measure: '单行字数上限',
+    watermark: '名字彩蛋', watermarkText: '彩蛋文字', paperTexture: '纸张纹理', sketch: '手绘线框', customCss: '自定义 CSS'
+  };
+  const STYLE_VALUE_LABEL = {
+    layout: { one: '单栏', two: '双栏', timeline: '时间线', grid: '卡片网格', free: '自由拖拽' },
+    font: { sans: '黑体', serif: '宋体', kai: '楷体' },
+    headerStyle: HEADER_LABEL, titleStyle: TITLE_LABEL,
+    entryStyle: { plain: '常规', row: '引导线', card: '浅框', timeline: '时间线' },
+    bullet: { disc: '圆点', dash: '短横', square: '方块', check: '对勾', chevron: '箭头', none: '无' },
+    sidePos: { left: '左侧', right: '右侧', top: '上方' },
+    timelineSort: { date: '按时间（新的在前）', manual: '手动' },
+    photoShape: { square: '直角', round: '圆形', none: '不显示' },
+    contactIcon: { 0: '关', 1: '图标', 2: '图标 + 小标题' },
+    skillTag: { 0: '常规', 1: '标签' },
+    watermark: { 0: '关', 1: '开' }, sketch: { 0: '关', 1: '开' },
+    paperTexture: { none: '无', grain: '细颗粒', laid: '横纹' }
+  };
+  const STYLE_UNIT = { sideWidth: '%', fontSize: 'px', marginX: 'px', marginY: 'px', blockGap: 'px', entryGap: 'px', photoSize: 'px' };
+  const ENTRY_KEY_FIELDS = { education: ['school', 'major'], internship: ['company', 'role'], project: ['name', 'role'], campus: ['org', 'role'], skills: ['label'], awards: ['title'], custom: ['title', 'title2'] };
+  const EDIT_KIND_TAG = { add: '增加', del: '删减', edit: '修改', layout: '排版', move: '移动' };
+
+  let editlogModal = null, editlogBody = null;
+  let editlogShown = [];
+
+  function editTagOf(kind) { return EDIT_KIND_TAG[kind] || '修改'; }
+  const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function editCut(s, n) {
+    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    return s.length > n ? s.slice(0, n) + '…' : s;
+  }
+  function editBlockName(b) {
+    if (!b) return '内容';
+    if (b.type === 'custom') return txt(b.title) || '自定义内容';
+    if (b.type === 'profile') return '基本信息';
+    return txt(b.title) || (TYPES[b.type] && TYPES[b.type].label) || '内容';
+  }
+  function editTemplateName(id) {
+    if (id === ORIGIN_ID) return '原简历模板';
+    const t = TEMPLATES.find((x) => x.id === id);
+    return t ? t.name : String(id || '');
+  }
+  function editDecosText(list) {
+    const on = (Array.isArray(list) ? list : []).filter((d) => d && d.on !== false);
+    if (!on.length) return '无';
+    return on.map((d) => (DECO_KINDS[d.kind] ? DECO_KINDS[d.kind].label : d.kind)).join('、');
+  }
+  function editStyleValue(k, v) {
+    if (k === 'template') return editTemplateName(v);
+    const map = STYLE_VALUE_LABEL[k];
+    if (map && map[v] != null) return map[v];
+    if (k === 'decos') return editDecosText(v);
+    if (k === 'customCss') return txt(v) || '（空）';
+    if (k === 'measure') return Number(v) ? v + ' 字' : '不限';
+    if (STYLE_UNIT[k]) return v + STYLE_UNIT[k];
+    if (k === 'watermarkText') return txt(v) || '（空）';
+    return String(v == null ? '' : v);
+  }
+  function editEntryName(b, e, idx) {
+    const t = (b && TYPES[b.type]) || null;
+    const g = (k) => txt(e && e[k]);
+    let s = '';
+    if (b) {
+      switch (b.type) {
+        case 'education': s = g('school') || g('major'); break;
+        case 'internship': s = g('company') || g('role'); break;
+        case 'project': s = g('name') || g('role'); break;
+        case 'campus': s = g('org') || g('role'); break;
+        case 'skills': s = g('label') || g('detail'); break;
+        case 'awards': s = g('title'); break;
+        case 'custom': s = g('title') || g('title2'); break;
+        default: s = '';
+      }
+      if (!s && t) {
+        for (let i = 0; i < t.fields.length; i++) {
+          const f = t.fields[i];
+          if (f.type !== 'photo' && f.k !== 'bullets' && g(f.k)) { s = g(f.k); break; }
+        }
+      }
+    }
+    return editCut(s, 18) || ('第 ' + (idx + 1) + ' 条');
+  }
+  function editEntryHasContent(b, e) {
+    const t = TYPES[b.type];
+    return t.fields.some((f) => f.type !== 'photo' && txt(e && e[f.k]));
+  }
+  function editEntryRows(b, e, title) {
+    const t = TYPES[b.type];
+    const rows = [];
+    const who = title ? title + ' · ' : '';
+    t.fields.forEach((f) => {
+      if (f.type === 'photo') { if (txt(e[f.k])) rows.push({ label: who + '证件照', text: '（照片）' }); return; }
+      const v = txt(e[f.k]);
+      if (!v) return;
+      if (f.type === 'bullets' || f.k === 'bullets') {
+        v.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).forEach((line) => rows.push({ label: who + f.label, text: line }));
+      } else rows.push({ label: who + f.label, text: v });
+    });
+    return rows;
+  }
+  function editBlockRows(b) {
+    const t = TYPES[b.type];
+    const es = (b && b.entries) || [];
+    const rows = [];
+    es.forEach((e, idx) => {
+      const title = t.single ? '' : editEntryName(b, e, idx);
+      editEntryRows(b, e, title).forEach((r) => rows.push(r));
+    });
+    return rows;
+  }
+  function editLineDiff(a, b) {
+    const A = String(a || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const B = String(b || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const n = A.length, m = B.length;
+    const dp = [];
+    for (let i = 0; i <= n; i++) dp.push(new Array(m + 1).fill(0));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    const out = [];
+    let i = 0, j = 0;
+    while (i < n && j < m) {
+      if (A[i] === B[j]) { out.push({ t: 'same', s: A[i] }); i++; j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ t: 'del', s: A[i] }); i++; }
+      else { out.push({ t: 'add', s: B[j] }); j++; }
+    }
+    while (i < n) out.push({ t: 'del', s: A[i++] });
+    while (j < m) out.push({ t: 'add', s: B[j++] });
+    return out;
+  }
+  function editBulletRows(a, b) {
+    const rows = [];
+    editLineDiff(a, b).forEach((x) => {
+      if (x.t === 'del') rows.push({ op: 'del', before: x.s });
+      else if (x.t === 'add') rows.push({ op: 'add', after: x.s });
+    });
+    if (!rows.length && a !== b) rows.push({ op: 'chg', before: a, after: b });
+    return rows;
+  }
+  function editEntryKey(type, e) {
+    const ks = ENTRY_KEY_FIELDS[type] || [];
+    const parts = ks.map((k) => txt(e && e[k]));
+    return parts.some(Boolean) ? parts.join('|') : '';
+  }
+  function editEntryScore(type, a, b) {
+    let s = 0;
+    TYPES[type].fields.forEach((f) => { if (f.type !== 'photo' && txt(a[f.k]) && txt(a[f.k]) === txt(b[f.k])) s++; });
+    return s;
+  }
+  /* 同一条目前后配对：先按主键（公司 / 项目名 / 学校…），剩下的按相同字段数（改名条目仍认作同一条被修改） */
+  function editMatchEntries(type, A, B) {
+    const pairs = [], usedA = {}, usedB = {};
+    B.forEach((b, j) => {
+      if (usedB[j]) return;
+      const kb = editEntryKey(type, b);
+      if (!kb) return;
+      for (let i = 0; i < A.length; i++) {
+        if (usedA[i]) continue;
+        if (editEntryKey(type, A[i]) === kb) { pairs.push([i, j]); usedA[i] = 1; usedB[j] = 1; return; }
+      }
+    });
+    for (;;) {
+      let best = null;
+      for (let i = 0; i < A.length; i++) {
+        if (usedA[i]) continue;
+        for (let j = 0; j < B.length; j++) {
+          if (usedB[j]) continue;
+          const sc = editEntryScore(type, A[i], B[j]);
+          if (sc >= 2 && (!best || sc > best.sc)) best = { i: i, j: j, sc: sc };
+        }
+      }
+      if (!best) break;
+      pairs.push([best.i, best.j]); usedA[best.i] = 1; usedB[best.j] = 1;
+    }
+    const removed = [], added = [];
+    for (let i = 0; i < A.length; i++) if (!usedA[i]) removed.push(i);
+    for (let j = 0; j < B.length; j++) if (!usedB[j]) added.push(j);
+    return { pairs: pairs, removed: removed, added: added };
+  }
+  function editDiffEntryFields(pe, ne, type, who) {
+    const t = TYPES[type];
+    const rows = [];
+    const p = pe || {}, n = ne || {};
+    t.fields.forEach((f) => {
+      const a = txt(p[f.k]), b = txt(n[f.k]);
+      if (a === b) return;
+      const label = (who ? who + ' · ' : '') + f.label;
+      if (f.type === 'photo') {
+        if (!a) rows.push({ op: 'add', kind: 'text', label: label, after: '（上传了新照片）' });
+        else if (!b) rows.push({ op: 'del', kind: 'text', label: label, before: '（删除了原来的照片）' });
+        else rows.push({ op: 'chg', kind: 'text', label: label, before: '（原来的照片）', after: '（换成了新照片）' });
+        return;
+      }
+      if (f.type === 'bullets' || f.k === 'bullets') {
+        editBulletRows(a, b).forEach((r) => rows.push({ op: r.op, kind: 'text', label: label, before: r.before, after: r.after }));
+        return;
+      }
+      if (!a) rows.push({ op: 'add', kind: 'text', label: label, after: b });
+      else if (!b) rows.push({ op: 'del', kind: 'text', label: label, before: a });
+      else rows.push({ op: 'chg', kind: 'text', label: label, before: a, after: b });
+    });
+    return rows;
+  }
+  /* 当前简历快照：只留用来对比 / 描述的字段（画布元素去掉图片数据） */
+  function agentSnapDoc() {
+    const r = current();
+    const cv = (r.canvas && r.canvas.elements) || [];
+    return {
+      activeId: r.id,
+      resumes: doc.resumes.map((x) => ({ id: x.id, name: x.name || '' })),
+      resume: {
+        name: r.name || '',
+        style: clone(r.style),
+        blocks: clone(r.blocks),
+        hasCanvas: cv.length > 0,
+        canvasOn: cv.length > 0 && r.canvas.on !== false,
+        canvas: cv.map((e) => (e.type === 'text'
+          ? { id: e.id, type: 'text', text: e.text || '', x: e.x, y: e.y, w: e.w, h: e.h }
+          : { id: e.id, type: e.type, x: e.x, y: e.y, w: e.w, h: e.h }))
+      }
+    };
+  }
+  function agentDiffCanvas(pc, nc, add) {
+    const A = pc || [], B = nc || [];
+    const usedA = {}, usedB = {};
+    const posRows = [], textItems = [];
+    B.forEach((b, j) => {
+      let i = -1;
+      for (let k = 0; k < A.length; k++) if (!usedA[k] && A[k].id === b.id) { i = k; break; }
+      if (i < 0) return;
+      usedA[i] = 1; usedB[j] = 1;
+      const a = A[i];
+      if ((a.text || '') !== (b.text || '')) textItems.push({ a: a.text || '', b: b.text || '' });
+      if (a.x !== b.x || a.y !== b.y || a.w !== b.w || a.h !== b.h) {
+        const fmt = (e) => '横 ' + Math.round(e.x || 0) + '，纵 ' + Math.round(e.y || 0) + '，宽 ' + Math.round(e.w || 0) + '，高 ' + Math.round(e.h || 0);
+        posRows.push({ op: 'chg', kind: 'prop', label: '「' + editCut(a.text || (a.type === 'text' ? '文字' : '图形'), 10) + '」的位置 / 大小', before: fmt(a), after: fmt(b) });
+      }
+    });
+    textItems.forEach((it) => add('edit', '修改了原版画布中的文字：「' + editCut(it.a, 12) + '」→「' + editCut(it.b, 12) + '」', [{ op: 'chg', kind: 'text', label: '画布文字', before: it.a, after: it.b }]));
+    if (posRows.length) add('layout', '调整了原版画布中 ' + posRows.length + ' 处文字 / 图形的位置或大小', posRows);
+    const delN = A.filter((a, i) => !usedA[i]).length, addN = B.filter((b, j) => !usedB[j]).length;
+    if (delN) add('del', '在原版画布中减少了 ' + delN + ' 个元素', []);
+    if (addN) add('add', '在原版画布中增加了 ' + addN + ' 个元素', []);
+  }
+  function agentDiffEdits(prev, next) {
+    const items = [];
+    if (!prev || !next) return items;
+    const add = (kind, text, details) => {
+      const it = { kind: kind, text: text, details: (details || []).filter(Boolean) };
+      items.push(it);
+      return it;
+    };
+    const pRes = prev.resumes || [], nRes = next.resumes || [];
+    const addedRes = nRes.filter((r) => !pRes.some((x) => x.id === r.id));
+    const removedRes = pRes.filter((r) => !nRes.some((x) => x.id === r.id));
+    addedRes.forEach((r) => add('add', '新建了简历「' + editCut(r.name || '未命名', 22) + '」', [{ op: 'add', kind: 'prop', label: '简历名称', after: r.name || '未命名' }]));
+    removedRes.forEach((r) => add('del', '删除了简历「' + editCut(r.name || '未命名', 22) + '」', [{ op: 'del', kind: 'prop', label: '简历名称', before: r.name || '未命名' }]));
+    const newActive = addedRes.some((r) => r.id === next.activeId);
+    if (!newActive && prev.activeId !== next.activeId) {
+      const to = nRes.find((r) => r.id === next.activeId);
+      if (to) add('move', '切换到了简历「' + editCut(to.name || '未命名', 22) + '」', [{ op: 'chg', kind: 'prop', label: '当前简历', before: (pRes.find((r) => r.id === prev.activeId) || {}).name || '（无）', after: to.name || '未命名' }]);
+    }
+    if (prev.activeId !== next.activeId || !prev.resume || !next.resume) return items;
+
+    const p = prev.resume, n = next.resume;
+
+    /* 简历名称 */
+    if ((p.name || '') !== (n.name || '')) {
+      add('edit', '把简历名称改成了「' + editCut(n.name || '未命名', 22) + '」', [{ op: 'chg', kind: 'prop', label: '简历名称', before: p.name || '（空）', after: n.name || '（空）' }]);
+    }
+
+    /* 排版：模板 / 版式 / 样式字段 */
+    const ps = p.style || {}, ns = n.style || {};
+    const styleKeys = [];
+    Object.keys(DEFAULT_STYLE).forEach((k) => { if (!sameJson(ps[k], ns[k])) styleKeys.push(k); });
+    Object.keys(ps).concat(Object.keys(ns)).forEach((k) => { if (styleKeys.indexOf(k) < 0 && !sameJson(ps[k], ns[k])) styleKeys.push(k); });
+    let layoutItem = null;
+    if (styleKeys.length) {
+      const rows = styleKeys.map((k) => ({ op: 'chg', kind: 'prop', label: STYLE_LABEL[k] || k, before: editStyleValue(k, ps[k]), after: editStyleValue(k, ns[k]) }));
+      const tplChanged = ps.template !== ns.template;
+      const layoutChanged = ps.layout !== ns.layout;
+      if (tplChanged) layoutItem = add('layout', '把模板换成了「' + editTemplateName(ns.template) + '」', rows);
+      else if (layoutChanged) layoutItem = add('layout', '把版式改成了「' + (STYLE_VALUE_LABEL.layout[ns.layout] || ns.layout) + '」', rows);
+      else {
+        const ok = styleKeys.filter((k) => k !== 'customCss' && k !== 'decos');
+        let text;
+        if (ok.length === 1) {
+          const k = ok[0];
+          text = '调整了' + (STYLE_LABEL[k] || k) + '：' + editCut(editStyleValue(k, ps[k]), 18) + ' → ' + editCut(editStyleValue(k, ns[k]), 18);
+        } else if (ok.length > 1) {
+          text = '调整了排版：' + ok.slice(0, 3).map((k) => STYLE_LABEL[k] || k).join('、') + (ok.length > 3 ? ' 等' : '');
+        } else {
+          text = '调整了' + (styleKeys.indexOf('customCss') >= 0 ? '自定义 CSS' : '装饰色块');
+        }
+        layoutItem = add('layout', text, rows);
+      }
+    }
+    const foldPos = !!(layoutItem && (ps.template !== ns.template || ps.layout !== ns.layout));
+
+    /* 编辑方式 / 原版画布 */
+    if (p.hasCanvas && n.hasCanvas && p.canvasOn !== n.canvasOn) {
+      const beforeM = p.canvasOn ? '原版还原' : '模板排版', afterM = n.canvasOn ? '原版还原' : '模板排版';
+      add('layout', n.canvasOn ? '切换到了「原版还原」' : '切换到了「模板排版」', [{ op: 'chg', kind: 'prop', label: '编辑方式', before: beforeM, after: afterM }]);
+    }
+    if (p.hasCanvas && n.hasCanvas && p.canvasOn && n.canvasOn) agentDiffCanvas(p.canvas, n.canvas, add);
+
+    /* 各部分（区块）与条目 */
+    const pb = p.blocks || [], nb = n.blocks || [];
+    const pairOfN = {}, usedP = {};
+    nb.forEach((b, j) => {
+      for (let i = 0; i < pb.length; i++) { if (!usedP[i] && pb[i].id === b.id) { pairOfN[j] = i; usedP[i] = 1; return; } }
+    });
+    nb.forEach((b, j) => {
+      if (pairOfN[j] != null) return;
+      for (let i = 0; i < pb.length; i++) {
+        if (usedP[i] || pb[i].type !== b.type) continue;
+        if (b.type === 'custom' && (pb[i].title || '') !== (b.title || '')) continue;
+        pairOfN[j] = i; usedP[i] = 1; return;
+      }
+    });
+
+    const pendRemove = [], pendAdd = [];
+    const pairOrder = [];
+    nb.forEach((bn, j) => {
+      const i = pairOfN[j];
+      if (i == null) {
+        const nm = editBlockName(bn);
+        add('add', '增加了「' + editCut(nm, 18) + '」', editBlockRows(bn).map((r) => ({ op: 'add', kind: 'text', label: r.label, after: r.text })));
+        return;
+      }
+      pairOrder.push([i, j]);
+      const bp = pb[i];
+      const nameP = editBlockName(bp), nameN = editBlockName(bn);
+
+      /* 标题改名 */
+      if (bp.type !== 'profile' && (bp.title || '') !== (bn.title || '')) {
+        const beforeT = txt(bp.title) || (bp.type === 'custom' ? nameP : '（默认标题）');
+        const afterT = txt(bn.title) || (bn.type === 'custom' ? nameN : '（默认标题）');
+        if (bp.type === 'custom') add('edit', '把「' + editCut(nameP, 16) + '」改名为「' + editCut(nameN, 16) + '」', [{ op: 'chg', kind: 'text', label: '标题', before: beforeT, after: afterT }]);
+        else add('edit', '把「' + editCut(nameP, 16) + '」的标题改成了「' + editCut(nameN, 16) + '」', [{ op: 'chg', kind: 'text', label: '标题', before: beforeT, after: afterT }]);
+      }
+      /* 显示 / 隐藏 */
+      if ((bp.visible !== false) !== (bn.visible !== false)) {
+        add('edit', (bn.visible !== false ? '显示了「' : '隐藏了「') + editCut(nameN, 18) + '」', [{ op: 'chg', kind: 'prop', label: '是否显示', before: bp.visible !== false ? '显示' : '隐藏', after: bn.visible !== false ? '显示' : '隐藏' }]);
+      }
+      /* 所在栏 */
+      if (bp.zone !== bn.zone) {
+        const row = { op: 'chg', kind: 'prop', label: '「' + editCut(nameN, 12) + '」所在位置', before: ZONE_LABEL[bp.zone] || bp.zone, after: ZONE_LABEL[bn.zone] || bn.zone };
+        if (foldPos && layoutItem) layoutItem.details.push(row);
+        else add('move', '把「' + editCut(nameN, 18) + '」移到了' + (ZONE_LABEL[bn.zone] || bn.zone), [row]);
+      }
+      /* 自由拖拽位置 */
+      if (!sameJson(bp.free || null, bn.free || null)) {
+        const fmtFree = (f) => (f && (f.x != null || f.y != null || f.w != null) ? ('横 ' + Math.round(f.x || 0) + '，纵 ' + Math.round(f.y || 0) + '，宽 ' + Math.round(f.w || 0)) : '自动排列');
+        const row = { op: 'chg', kind: 'prop', label: '「' + editCut(nameN, 12) + '」的位置 / 宽度', before: fmtFree(bp.free), after: fmtFree(bn.free) };
+        if (foldPos && layoutItem) layoutItem.details.push(row);
+        else add('layout', '调整了「' + editCut(nameN, 18) + '」的位置', [row]);
+      }
+      /* 单个部分的样式（标题样式 / 浅色底 / 上方留白 / 宽度） */
+      const bsP = bp.style || {}, bsN = bn.style || {};
+      const bsRows = [];
+      const bwho = '「' + editCut(nameN, 10) + '」';
+      if ((bsP.title || 'inherit') !== (bsN.title || 'inherit')) bsRows.push({ op: 'chg', kind: 'prop', label: bwho + '标题样式', before: bsP.title && bsP.title !== 'inherit' ? (TITLE_LABEL[bsP.title] || bsP.title) : '跟随整体', after: bsN.title && bsN.title !== 'inherit' ? (TITLE_LABEL[bsN.title] || bsN.title) : '跟随整体' });
+      if (!!bsP.tint !== !!bsN.tint) bsRows.push({ op: 'chg', kind: 'prop', label: bwho + '浅色底', before: bsP.tint ? '开' : '关', after: bsN.tint ? '开' : '关' });
+      if ((bsP.gapTop || 0) !== (bsN.gapTop || 0)) bsRows.push({ op: 'chg', kind: 'prop', label: bwho + '上方留白', before: (bsP.gapTop || 0) + 'px', after: (bsN.gapTop || 0) + 'px' });
+      if ((bsP.span === 2) !== (bsN.span === 2)) bsRows.push({ op: 'chg', kind: 'prop', label: bwho + '宽度', before: bsP.span === 2 ? '整行' : '半宽', after: bsN.span === 2 ? '整行' : '半宽' });
+      if (bsRows.length) add('layout', '调整了「' + editCut(nameN, 18) + '」的样式', bsRows);
+
+      const t = TYPES[bn.type];
+      if (bn.type === 'profile') {
+        const pe = (bp.entries && bp.entries[0]) || {}, ne = (bn.entries && bn.entries[0]) || {};
+        editDiffEntryFields(pe, ne, 'profile', '').forEach((row) => {
+          if (row.op === 'add') add('add', '增加了「' + row.label + '」', [row]);
+          else if (row.op === 'del') add('del', '删减了「' + row.label + '」', [row]);
+          else add('edit', '修改了「' + row.label + '」', [row]);
+        });
+        /* 基本信息的附加项：附加信息 / 页眉标签 / 联系方式名称 / 小标题 / 求职意向标签 */
+        const fieldPrefix = (k) => { const f = TYPES.profile.fields.find((x) => x.k === k); return f ? (f.prefix || f.label) : k; };
+        const exText = (list) => (Array.isArray(list) ? list : []).map((x) => (txt(x.label) || '') + (txt(x.value) ? (txt(x.label) ? '：' : '') + txt(x.value) : '')).filter(Boolean).join('；') || '（无）';
+        const lbText = (obj) => { const ks = obj && typeof obj === 'object' ? Object.keys(obj) : []; return ks.length ? ks.map((k) => fieldPrefix(k) + '叫「' + obj[k] + '」').join('；') : '（默认名称）'; };
+        const loText = (list) => { const ar = Array.isArray(list) ? list : []; return ar.length ? ar.map(fieldPrefix).join('、') + ' 不显示小标题' : '（都显示小标题）'; };
+        const bgText = (bd) => (bd && bd.text ? '「' + bd.text + '」' + (bd.color ? '（' + bd.color + '）' : '') : '（无）');
+        [
+          ['附加信息', exText(bp.extras), exText(bn.extras), '（无）'],
+          ['页眉标签', bgText(bp.badge), bgText(bn.badge), '（无）'],
+          ['联系方式的名称', lbText(bp.labels), lbText(bn.labels), '（默认名称）'],
+          ['联系方式的小标题', loText(bp.labelOff), loText(bn.labelOff), '（都显示小标题）'],
+          ['求职意向标签', txt(bp.headlineLabel) || '（无）', txt(bn.headlineLabel) || '（无）', '（无）']
+        ].forEach((m) => {
+          if (m[1] === m[2]) return;
+          const wasEmpty = m[1] === m[3], nowEmpty = m[2] === m[3];
+          const row = { op: wasEmpty ? 'add' : (nowEmpty ? 'del' : 'chg'), kind: 'text', label: '基本信息 · ' + m[0], before: m[1], after: m[2] };
+          if (wasEmpty && !nowEmpty) add('add', '增加了「' + m[0] + '」', [row]);
+          else if (nowEmpty) add('del', '删减了「' + m[0] + '」', [row]);
+          else add('edit', '修改了「' + m[0] + '」', [row]);
+        });
+        return;
+      }
+      if (t.single) {
+        const pe = (bp.entries && bp.entries[0]) || {}, ne = (bn.entries && bn.entries[0]) || {};
+        const rows = editDiffEntryFields(pe, ne, bn.type, '');
+        if (!rows.length) return;
+        const hadBefore = !!txt(pe.text), hasAfter = !!txt(ne.text);
+        if (!hadBefore && hasAfter) add('add', '增加了「' + editCut(nameN, 18) + '」的内容', rows);
+        else if (hadBefore && !hasAfter) add('del', '删减了「' + editCut(nameN, 18) + '」的内容', rows);
+        else add('edit', '修改了「' + editCut(nameN, 18) + '」', rows);
+        return;
+      }
+      /* 多条目的部分 */
+      const peAll = bp.entries || [], neAll = bn.entries || [];
+      const m = editMatchEntries(bn.type, peAll, neAll);
+      const byPrev = m.pairs.slice().sort((a, b) => a[0] - b[0]);
+      const nextSeq = byPrev.map((x) => x[1]);
+      const ordered = nextSeq.every((v, k) => k === 0 || nextSeq[k - 1] < v);
+      if (m.pairs.length > 1 && !ordered) {
+        const beforeNames = byPrev.map((x) => editEntryName(bp, peAll[x[0]], x[0])).join(' → ');
+        const afterNames = m.pairs.slice().sort((a, b) => a[1] - b[1]).map((x) => editEntryName(bn, neAll[x[1]], x[1])).join(' → ');
+        add('move', '调整了「' + editCut(nameN, 18) + '」里各条的先后顺序', [{ op: 'chg', kind: 'text', label: '「' + editCut(nameN, 12) + '」的条目顺序', before: beforeNames, after: afterNames }]);
+      }
+      m.pairs.forEach((pi) => {
+        const pe = peAll[pi[0]] || {}, ne = neAll[pi[1]] || {};
+        const rows = editDiffEntryFields(pe, ne, bn.type, '');
+        if (!rows.length) return;
+        const hadP = editEntryHasContent(bp, pe), hasN = editEntryHasContent(bn, ne);
+        const en = editEntryName(bn, hasN ? ne : pe, pi[1]);
+        if (!hadP && hasN) { add('add', '增加了「' + editCut(nameN, 14) + '」中的「' + en + '」', rows); return; }
+        if (hadP && !hasN) { add('del', '删减了「' + editCut(nameN, 14) + '」中的「' + en + '」', rows); return; }
+        const kinds = rows.map((r) => r.op);
+        const allAdd = kinds.every((k) => k === 'add'), allDel = kinds.every((k) => k === 'del');
+        if (allAdd) add('add', '增加了「' + editCut(nameN, 14) + '」中「' + en + '」的内容', rows);
+        else if (allDel) add('del', '删减了「' + editCut(nameN, 14) + '」中「' + en + '」的内容', rows);
+        else add('edit', '修改了「' + editCut(nameN, 14) + '」中的「' + en + '」', rows);
+      });
+      m.removed.forEach((ri) => { if (editEntryHasContent(bp, peAll[ri])) pendRemove.push({ bp: bp, bn: bn, e: peAll[ri], idx: ri }); });
+      m.added.forEach((ai) => { if (editEntryHasContent(bn, neAll[ai])) pendAdd.push({ bn: bn, e: neAll[ai], idx: ai }); });
+    });
+
+    /* 删减了整块（按 prev 的顺序补在最后） */
+    pb.forEach((b, i) => {
+      if (usedP[i]) return;
+      const nm = editBlockName(b);
+      add('del', '删减了「' + editCut(nm, 18) + '」', editBlockRows(b).map((r) => ({ op: 'del', kind: 'text', label: r.label, before: r.text })));
+    });
+
+    /* 先后顺序（只比较前后都存在的部分） */
+    const seqP = pairOrder.slice().sort((a, b) => a[0] - b[0]).map((x) => x[0]);
+    const seqN = pairOrder.slice().sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+    if (seqP.length > 1 && seqP.join(',') !== seqN.join(',')) {
+      const row = { op: 'chg', kind: 'text', label: '排列顺序', before: seqP.map((i) => editBlockName(pb[i])).join(' → '), after: seqN.map((i) => editBlockName(pb[i])).join(' → ') };
+      if (foldPos && layoutItem) layoutItem.details.push(row);
+      else add('move', '调整了各部分的先后顺序', [row]);
+    }
+
+    /* 跨部分移动的条目（内容完全一致才算移动，否则算删减 + 增加） */
+    const moved = [];
+    pendRemove.forEach((rm) => {
+      if (rm.moved) return;
+      for (let k = 0; k < pendAdd.length; k++) {
+        const ad = pendAdd[k];
+        if (ad.moved) continue;
+        if (ad.bn.id === rm.bn.id) continue;
+        if (sameJson(rm.e, ad.e)) { rm.moved = true; ad.moved = true; moved.push({ rm: rm, ad: ad }); break; }
+      }
+    });
+    moved.forEach((mv) => {
+      const nm = editEntryName(mv.ad.bn, mv.ad.e, mv.ad.idx);
+      const src = editCut(editBlockName(mv.rm.bn), 14), dst = editCut(editBlockName(mv.ad.bn), 14);
+      add('move', '把「' + nm + '」从「' + src + '」移到了「' + dst + '」', [{ op: 'chg', kind: 'prop', label: '所在位置', before: editBlockName(mv.rm.bn) + ' 第 ' + (mv.rm.idx + 1) + ' 条', after: editBlockName(mv.ad.bn) + ' 第 ' + (mv.ad.idx + 1) + ' 条' }]);
+    });
+    pendRemove.forEach((rm) => {
+      if (rm.moved) return;
+      const nm = editCut(editBlockName(rm.bn), 14), en = editEntryName(rm.bn, rm.e, rm.idx);
+      add('del', '删减了「' + nm + '」中的「' + en + '」', editEntryRows(rm.bp, rm.e, '').map((r) => ({ op: 'del', kind: 'text', label: r.label, before: r.text })));
+    });
+    pendAdd.forEach((ad) => {
+      if (ad.moved) return;
+      const nm = editCut(editBlockName(ad.bn), 14), en = editEntryName(ad.bn, ad.e, ad.idx);
+      add('add', '增加了「' + nm + '」中的「' + en + '」', editEntryRows(ad.bn, ad.e, '').map((r) => ({ op: 'add', kind: 'text', label: r.label, after: r.text })));
+    });
+    return items;
+  }
+
+  /* 弹窗：点开操作记录下面的简短说明后显示具体改动 */
+  function editDetailHTML(d) {
+    if (!d) return '';
+    const tagOf = (op) => ({ add: '<span class="elog__tag elog__tag--add">新增</span>', del: '<span class="elog__tag elog__tag--del">删减</span>', chg: '<span class="elog__tag elog__tag--edit">修改</span>' })[op] || '';
+    const val = (v, empty) => (v == null || v === '' ? empty : String(v));
+    if (d.kind === 'prop') {
+      return '<div class="elog__prop"><span class="elog__k">' + esc(d.label || '') + '</span>' +
+        '<span class="elog__old">' + esc(val(d.before, '（无）')) + '</span><span class="elog__arrow">→</span>' +
+        '<span class="elog__new">' + esc(val(d.after, '（无）')) + '</span></div>';
+    }
+    if (d.op === 'add') return '<div class="elog__blk"><div class="elog__blk-h">' + tagOf('add') + esc(d.label || '') + '</div><div class="elog__txt elog__txt--new">' + esc(d.after || '') + '</div></div>';
+    if (d.op === 'del') return '<div class="elog__blk"><div class="elog__blk-h">' + tagOf('del') + esc(d.label || '') + '</div><div class="elog__txt elog__txt--old">' + esc(d.before || '') + '</div></div>';
+    return '<div class="elog__blk"><div class="elog__blk-h">' + tagOf('chg') + esc(d.label || '') + '</div><div class="elog__cols">' +
+      '<div><div class="elog__col-h">修改前</div><div class="elog__txt elog__txt--old">' + esc(val(d.before, '（空）')) + '</div></div>' +
+      '<div><div class="elog__col-h">修改后</div><div class="elog__txt elog__txt--new">' + esc(val(d.after, '（空）')) + '</div></div></div></div>';
+  }
+  function openEditlogModal(idx) {
+    const row = editlogShown[idx];
+    if (!row || !editlogModal) return;
+    const ed = row.ed, en = row.entry;
+    const titleEl = $('#editlog-title'), subEl = $('#editlog-sub'), whenEl = $('#editlog-when');
+    if (titleEl) titleEl.textContent = ed.text || '具体改动';
+    if (subEl) subEl.textContent = 'Agent' + (en.agentName ? '「' + en.agentName + '」' : '') + ' 执行 ' + (en.name || '操作') + (en.ok === false ? '（失败）' : '') + ' 时做的改动' + ((ed.details || []).length ? '：下面是具体改动的文字或排版。' : '。');
+    const details = ed.details || [];
+    if (editlogBody) editlogBody.innerHTML = details.length ? details.map(editDetailHTML).join('') : '<div class="elog__none">这一步只调整了结构，没有改动具体文字。</div>';
+    if (whenEl) whenEl.textContent = en.at ? ('记录时间 ' + new Date(en.at).toTimeString().slice(0, 8)) : '';
+    editlogModal.hidden = false;
+    const c = $('#editlog-close'); if (c && c.focus) c.focus();
+  }
+  function closeEditlogModal() { if (editlogModal && !editlogModal.hidden) editlogModal.hidden = true; }
+
+  /* Agent 通过 window.Qingjian.* 或 postMessage 调用的每个接口，在已接入的会话里记一步操作（「接口」页实时显示）。
+   * 调用前后各拍一份当前简历快照并对比出「具体改动」；applyOps 内部会再调 api.*，用 agentCallDepth 保证只记最外层一步。 */
+  let agentCallDepth = 0;
   Object.keys(api).forEach((k) => {
     if (k === 'on' || k === 'off' || k === 'connect' || k === 'disconnect' || typeof api[k] !== 'function') return;
     const orig = api[k];
     api[k] = function () {
-      const out = orig.apply(null, arguments);
-      try { agentNote(k, !(out && typeof out === 'object' && out.ok === false)); } catch (e) { /* 忽略日志异常 */ }
+      const outer = agentCallDepth === 0;
+      const sess = agentSession;
+      let prev = null;
+      if (outer && sess) { try { prev = agentSnapDoc(); } catch (e) { prev = null; } }
+      agentCallDepth++;
+      let out;
+      try { out = orig.apply(null, arguments); } finally { agentCallDepth--; }
+      if (outer) {
+        if (out && typeof out.then === 'function') {
+          out.then((res) => {
+            if (agentSession !== sess) return;
+            const okFlag = !(res && typeof res === 'object' && res.ok === false);
+            let edits = [];
+            if (okFlag && prev) { try { edits = agentDiffEdits(prev, agentSnapDoc()); } catch (e) { edits = []; } }
+            try { agentNote(k, okFlag, edits); } catch (e) { /* 忽略日志异常 */ }
+          }, () => {
+            if (agentSession !== sess) return;
+            try { agentNote(k, false, []); } catch (e) { /* 忽略日志异常 */ }
+          });
+        } else {
+          try {
+            const okFlag = !(out && typeof out === 'object' && out.ok === false);
+            let edits = [];
+            if (agentSession && okFlag && prev) { try { edits = agentDiffEdits(prev, agentSnapDoc()); } catch (e) { edits = []; } }
+            agentNote(k, okFlag, edits);
+          } catch (e) { /* 忽略日志异常 */ }
+        }
+      }
       return out;
     };
   });
@@ -6819,6 +7389,24 @@
 
     modal.addEventListener('mousedown', (e) => { if (e.target === modal && !modal.hidden) modalCancel.click(); });
 
+    // 操作记录下面的「具体改动」：点某条简短说明 → 弹出窗口看具体改动的文字 / 排版
+    const agentLogEl = $('#agent-log');
+    if (agentLogEl) {
+      agentLogEl.addEventListener('click', (e) => {
+        const t = e.target instanceof Element ? e.target.closest('[data-elog]') : null;
+        if (t) openEditlogModal(Number(t.dataset.elog));
+      });
+    }
+    editlogModal = $('#editlog-modal');
+    editlogBody = $('#editlog-body');
+    if (editlogModal) {
+      editlogModal.addEventListener('mousedown', (e) => { if (e.target === editlogModal) closeEditlogModal(); });
+      editlogModal.addEventListener('click', (e) => {
+        const t = e.target instanceof Element ? e.target : null;
+        if (t && (t.closest('#editlog-close') || t.closest('#editlog-ok'))) closeEditlogModal();
+      });
+    }
+
     statusEl.addEventListener('click', openHistoryModal);
     if (historyModal) {
       historyModal.addEventListener('mousedown', (e) => { if (e.target === historyModal) closeHistoryModal(); });
@@ -6918,6 +7506,7 @@
 
     document.addEventListener('keydown', (e) => {
       const hModal = $('#handoff-modal');
+      if (editlogModal && !editlogModal.hidden && e.key === 'Escape') { e.preventDefault(); closeEditlogModal(); return; }
       if (hModal && !hModal.hidden && e.key === 'Escape') { e.preventDefault(); hoClose(); return; }
       if (exportModal && !exportModal.hidden && e.key === 'Escape') { e.preventDefault(); closeExportModal(); return; }
       if (historyModal && !historyModal.hidden && e.key === 'Escape') { e.preventDefault(); closeHistoryModal(); return; }
@@ -6955,7 +7544,7 @@
       const pop = $('#docswitch-pop');
       if (e.key === 'Escape' && pop && !pop.hidden) { setDocMenu(false); $('#docswitch-btn').focus(); return; }
       const hModal0 = $('#handoff-modal');
-      if (!modal.hidden || (historyModal && !historyModal.hidden) || (exportModal && !exportModal.hidden) || (hModal0 && !hModal0.hidden)) return;
+      if (!modal.hidden || (historyModal && !historyModal.hidden) || (exportModal && !exportModal.hidden) || (hModal0 && !hModal0.hidden) || (editlogModal && !editlogModal.hidden)) return;
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
       if (k === 'z' && !e.shiftKey) { e.preventDefault(); stepHistory(-1); }

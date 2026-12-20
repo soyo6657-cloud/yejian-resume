@@ -2125,6 +2125,59 @@ html[data-theme="dark"] .ho__done { background: rgba(47, 125, 91, .12); border-c
 html[data-theme="dark"] .ho__done-t { color: #8fd9b6; }
 html[data-theme="dark"] .ho__steps { color: #b8d6c6; }
 
+/* ---------- Agent 操作记录下面的「具体改动」：简短说明 + 点开后的改动明细弹窗 ---------- */
+
+.agentlog .elog { margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--line); word-break: normal; }
+.elog__title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; margin-bottom: 3px; color: var(--ink); font-weight: 600; }
+.elog__title small { font-weight: 400; color: #999; font-size: 11px; }
+.elog__item { display: flex; align-items: flex-start; gap: 7px; width: 100%; margin: 0 0 2px; padding: 4px 5px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: #333; font: inherit; font-size: 12.5px; line-height: 1.55; text-align: left; cursor: pointer; word-break: break-word; }
+.elog__item:hover { border-color: var(--line); background: #fff; }
+.elog__item:focus-visible { outline: 2px solid var(--seal); outline-offset: 1px; }
+.elog__text { flex: 1; min-width: 0; }
+.elog__tag { flex: none; display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 10.5px; line-height: 1.7; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+.elog__tag--add { background: #e8f5ee; color: #1f6b49; }
+.elog__tag--del { background: #fdecea; color: #b3261e; }
+.elog__tag--edit { background: #eaf1fb; color: #1f4fa3; }
+.elog__tag--layout { background: #f3edfb; color: #6b3fa0; }
+.elog__tag--move { background: #fff4e0; color: #9a5b00; }
+
+.modal__box--editlog { width: min(620px, calc(100vw - 32px)); padding: 0; display: flex; flex-direction: column; max-height: min(84vh, 680px); overflow: hidden; }
+.elogm__body { flex: 1; min-height: 0; overflow: auto; padding: 14px 20px 12px; display: grid; align-content: start; gap: 9px; }
+.elogm__foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
+.elogm__when { color: #999; font-size: 11.5px; }
+.elog__blk { padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; background: #fafafa; }
+.elog__blk-h { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 5px; color: #666; font-size: 11.5px; }
+.elog__txt { padding: 6px 9px; border-radius: 4px; font-size: 13px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+.elog__txt--old { background: #fdeeee; color: #8f2018; border-left: 2px solid #e0625a; }
+.elog__txt--new { background: #e9f6ee; color: #145a3c; border-left: 2px solid #3d9a70; }
+.elog__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.elog__col-h { margin: 0 0 3px; color: #8a8a8a; font-size: 11px; }
+.elog__prop { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 6px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: #fafafa; font-size: 12.5px; line-height: 1.6; }
+.elog__prop .elog__k { color: #666; white-space: nowrap; }
+.elog__old { color: #8f2018; background: #fdeeee; padding: 1px 5px; border-radius: 3px; white-space: pre-wrap; word-break: break-all; }
+.elog__new { color: #145a3c; background: #e9f6ee; padding: 1px 5px; border-radius: 3px; white-space: pre-wrap; word-break: break-all; }
+.elog__arrow { color: #999; }
+.elog__none { padding: 14px 4px; color: #8a8a8a; font-size: 12.5px; text-align: center; }
+
+html[data-theme="dark"] .elog__item { color: #d0d0d0; }
+html[data-theme="dark"] .elog__item:hover { background: #1f1f1f; border-color: #333; }
+html[data-theme="dark"] .elog__blk, html[data-theme="dark"] .elog__prop { background: #1a1a1a; border-color: #2e2e2e; }
+html[data-theme="dark"] .elog__prop .elog__k, html[data-theme="dark"] .elog__blk-h { color: #9a9a9a; }
+html[data-theme="dark"] .elog__txt--old, html[data-theme="dark"] .elog__old { background: rgba(245, 100, 90, .14); color: #ffb4ad; }
+html[data-theme="dark"] .elog__txt--new, html[data-theme="dark"] .elog__new { background: rgba(70, 180, 130, .14); color: #9fe3c1; }
+html[data-theme="dark"] .elog__tag--add { background: rgba(47, 125, 91, .25); color: #9fe3c1; }
+html[data-theme="dark"] .elog__tag--del { background: rgba(245, 80, 70, .18); color: #ffb4ad; }
+html[data-theme="dark"] .elog__tag--edit { background: rgba(80, 130, 220, .2); color: #a9c6ff; }
+html[data-theme="dark"] .elog__tag--layout { background: rgba(150, 100, 220, .22); color: #d2b6ff; }
+html[data-theme="dark"] .elog__tag--move { background: rgba(210, 140, 40, .22); color: #ffd28a; }
+html[data-theme="dark"] .elogm__foot { border-top-color: #2c2c2c; }
+
+@media (max-width: 520px) {
+  .elog__cols { grid-template-columns: 1fr; }
+  .elog__prop { grid-template-columns: 1fr; }
+  .elog__prop .elog__arrow { display: none; }
+}
+
 /* ---------- 导出 PDF 弹窗：左侧选项 + 右侧缩略图预览 ---------- */
 
 .modal__box--export {
