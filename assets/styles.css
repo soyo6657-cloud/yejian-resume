@@ -2089,6 +2089,13 @@ html[data-theme="dark"] .agentpill { background: rgba(47, 125, 91, .16); border-
 .ho__setup .btn { vertical-align: middle; }
 .ho__mini { margin: 0 !important; color: #8a8a8a; font-size: 11.5px; }
 .ho__mini code, .ho__tip code { padding: 1px 4px; border-radius: 3px; background: #eef0f2; font: 11.5px/1.5 var(--font-mono); }
+.ho__helper { display: grid; align-content: start; gap: 12px; }
+.ho__helper[hidden] { display: none; }
+.ho__harness { padding: 12px 14px; border: 1px solid rgba(31, 58, 138, .22); border-radius: 6px; background: #f6f8fc; }
+.ho__harness.is-detected { border-color: rgba(47, 125, 91, .45); background: #f3f9f5; }
+.ho__harness-t { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 6px; font-size: 13px; }
+.ho__harness-desc { margin: 0 0 8px !important; color: #5a5a5a; font-size: 12.5px; line-height: 1.65; }
+.ho__harness .btn { margin-bottom: 2px; }
 .ho__sub2 { color: #666; font-size: 12.5px; }
 .ho__agents { display: grid; gap: 8px; margin-top: 8px; }
 .ho__agent { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; text-align: left; color: var(--ink); }
@@ -2124,6 +2131,9 @@ html[data-theme="dark"] .ho__mini code { background: #222; color: #bbb; }
 html[data-theme="dark"] .ho__done { background: rgba(47, 125, 91, .12); border-color: rgba(47, 125, 91, .45); }
 html[data-theme="dark"] .ho__done-t { color: #8fd9b6; }
 html[data-theme="dark"] .ho__steps { color: #b8d6c6; }
+html[data-theme="dark"] .ho__harness { background: #171b24; border-color: #2b3446; }
+html[data-theme="dark"] .ho__harness.is-detected { background: rgba(47, 125, 91, .12); border-color: rgba(47, 125, 91, .45); }
+html[data-theme="dark"] .ho__harness-desc { color: #a8a8a8; }
 
 /* ---------- Agent 操作记录下面的「具体改动」：简短说明 + 点开后的改动明细弹窗 ---------- */
 

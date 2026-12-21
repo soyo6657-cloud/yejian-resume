@@ -168,9 +168,9 @@
     <div class="tab-body" id="pane-agent" data-pane="agent" hidden>
       <div class="group agentx" id="agent-connect">
         <h3>一键接入 Agent：复制下面这段，粘贴给你的 AI</h3>
-        <p class="hint"><b>一键交托给 AI</b>：自动检测本机正在运行的 Agent，选一个交托——只做准备、进入待命（不改简历、不写任何文件），Agent 直接接管你当前打开的页见页面，等你在 Agent 里说第一句要求。<b>复制接入指令</b>：把整段内容粘贴给任何 Agent（能操作浏览器的直接实时接管；只能聊天的靠里面的离线快照工作）。</p>
+        <p class="hint"><b>一键交托给 AI</b>：只做准备、进入待命（不改简历、不写任何文件），让 Agent 直接接管你当前打开的页见页面，等你在 Agent 里说第一句要求。<b>DeepSeek Harness 免下载直连</b>：使用 Harness 自带的电脑 / 浏览器控制，不需要下载或运行本地交托助手；其他 Agent 可继续使用本地交托助手。<b>复制接入指令</b>：把整段内容粘贴给任何 Agent（能操作浏览器的直接实时接管；只能聊天的靠里面的离线快照工作）。</p>
         <div class="row">
-          <button type="button" class="btn btn--sm btn--primary" data-agent="handoff-open" id="agent-handoff-btn" title="检测本机正在运行的 Agent，选择后自动准备待命并直接接管当前打开的页见页面">一键交托给 AI</button>
+          <button type="button" class="btn btn--sm btn--primary" data-agent="handoff-open" id="agent-handoff-btn" title="打开交托弹窗：DeepSeek Harness 免下载直连（用 Harness 自带的电脑 / 浏览器控制），其他 Agent 使用本地交托助手">一键交托给 AI</button>
           <button type="button" class="btn btn--sm" data-agent="copy-connect">复制接入指令</button>
           <button type="button" class="btn btn--sm" data-agent="copy-import-adapt" id="agent-import-btn" title="让 Agent 辅助检查、适配刚导入的旧简历：校对识别出的模块、改写要点、选模板、压到一页">复制旧简历适配指令</button>
           <button type="button" class="btn btn--sm" data-agent="copy-skill-url">复制 Skill 地址</button>
@@ -188,6 +188,7 @@
       <div class="group">
         <h3>三种接入方式</h3>
         <ol class="agentways">
+          <li><b>DeepSeek Harness（免下载直连）</b>：点上面的「一键交托给 AI」→「交给 DeepSeek Harness（免下载）」，复制 Harness 专用待命指令并粘贴到 DeepSeek Harness 对话即可。Harness 自带电脑控制（CUA）与浏览器控制，会直接操作你当前打开的 Chrome 页见编辑器，不需要下载或运行本地交托助手，也不使用本地通道。</li>
           <li><b>能操作浏览器的 Agent（推荐）</b>：粘贴「接入指令」。它会打开本站、调用 <code>Qingjian.connect()</code>，然后就能实时调用本站全部接口修改当前简历，你在预览栏能看到「Agent 已接入」，改动会立即显示在编辑界面里。</li>
           <li><b>只能聊天的 Agent（没有浏览器）</b>：同样粘贴「接入指令」，它用指令第五节的离线快照工作，把修改结果写成 JSON / <code>applyOps</code> 操作数组；你把结果粘贴到下面「当前简历数据」点「应用修改」即可（照片与原简历模板会自动保留）。</li>
           <li><b>支持 Skill 的 Agent</b>：把 Skill 地址发给它或放进技能目录；它读完完整手册后按同样的接口工作。</li>
@@ -348,25 +349,36 @@
     <div class="ho__head">
       <div>
         <h3 id="handoff-title">一键交托给 AI</h3>
-        <p class="ho__sub">只做准备、进入待命：不修改简历、不写任何文件，等你的下一句指令；Agent 可直接接管当前打开的页见页面。</p>
+        <p class="ho__sub">只做准备、进入待命：不修改简历、不写任何文件。DeepSeek Harness 用自带的电脑 / 浏览器控制免下载直连；其他 Agent 可用本地交托助手。</p>
       </div>
       <button type="button" class="hist__close" id="handoff-close" aria-label="关闭" title="关闭">×</button>
     </div>
     <div class="ho__body">
-      <div class="ho__line"><span class="ho__label">本地交托助手</span><span class="ho__val" id="ho-local-text">正在检测…</span></div>
-      <div class="ho__setup" id="ho-setup" hidden>
-        <p>还没有检测到本地交托助手（它让 Agent 直接接管你当前打开的页见页面，不用找浏览器、不写任何文件）：</p>
-        <ol>
-          <li>下载并双击 <a class="btn btn--sm btn--primary" id="ho-download" href="handoff/start-handoff.bat" download>start-handoff.bat</a> 启动（需要 Node.js 18+，弹出的黑色窗口保持开着）；</li>
-          <li>启动后点 <button type="button" class="btn btn--sm" data-ho="retry">重新检测</button></li>
-        </ol>
-        <p class="ho__mini">也可以在项目目录手动运行：<code>node handoff/yejian-handoff.mjs</code></p>
+      <div class="ho__harness" id="ho-harness">
+        <div class="ho__harness-t">
+          <span class="ho__badge ho__badge--on" id="ho-harness-tag">DeepSeek Harness · 免下载直连</span>
+          <b>用 Harness 自带的电脑 / 浏览器控制</b>
+        </div>
+        <p class="ho__harness-desc">不需要下载或启动本地交托助手，也不用 127.0.0.1 通道。点一下复制 Harness 专用待命指令，粘贴到当前 DeepSeek Harness 的对话框即可。</p>
+        <button type="button" class="btn btn--sm btn--primary" data-ho="copy-harness" id="ho-harness-btn">交给 DeepSeek Harness（免下载）</button>
+        <p class="ho__mini" id="ho-harness-note">不需要下载或运行任何文件；点上方按钮复制 Harness 专用待命指令，粘贴到 DeepSeek Harness 对话框即可。下方的本地交托助手只用于其他 Agent。</p>
       </div>
-      <div class="ho__line" id="ho-page-line"><span class="ho__label">当前页面</span><span class="ho__val" id="ho-page-text">等待本地助手…</span></div>
-      <div class="ho__agents-wrap" id="ho-agents-wrap" hidden>
-        <div class="ho__sub2">选择要交托的 Agent（自动检测本机正在运行 / 已安装的）</div>
-        <div class="ho__agents" id="ho-agents" role="radiogroup" aria-label="选择 Agent"></div>
-        <p class="ho__tip">交托只做准备工作：待命指令放进剪贴板（CLI Agent 还会打开终端），你粘贴发送即可。Agent 通过本机通道读取当前页面，第一次执行时本页亮起「Agent 已接入」。</p>
+      <div class="ho__helper" id="ho-helper-area">
+        <div class="ho__line"><span class="ho__label">本地交托助手</span><span class="ho__val" id="ho-local-text">正在检测…</span></div>
+        <div class="ho__setup" id="ho-setup" hidden>
+          <p>没有检测到本地交托助手。如果你用的是 DeepSeek Harness，不需要它，直接用上面的「交给 DeepSeek Harness（免下载）」；其他 Agent 才需要下面的本地助手（它让 Agent 直接接管你当前打开的页见页面，不写任何文件）：</p>
+          <ol>
+            <li>下载并双击 <a class="btn btn--sm btn--primary" id="ho-download" href="handoff/start-handoff.bat" download>start-handoff.bat</a> 启动（需要 Node.js 18+，弹出的黑色窗口保持开着）；</li>
+            <li>启动后点 <button type="button" class="btn btn--sm" data-ho="retry">重新检测</button></li>
+          </ol>
+          <p class="ho__mini">也可以在项目目录手动运行：<code>node handoff/yejian-handoff.mjs</code></p>
+        </div>
+        <div class="ho__line" id="ho-page-line"><span class="ho__label">当前页面</span><span class="ho__val" id="ho-page-text">等待本地助手…</span></div>
+        <div class="ho__agents-wrap" id="ho-agents-wrap" hidden>
+          <div class="ho__sub2">选择要交托的 Agent（自动检测本机正在运行 / 已安装的）</div>
+          <div class="ho__agents" id="ho-agents" role="radiogroup" aria-label="选择 Agent"></div>
+          <p class="ho__tip">交托只做准备工作：待命指令放进剪贴板（非 Harness 的 CLI Agent 还会打开终端），你粘贴发送即可。Agent 通过本机通道读取当前页面，第一次执行时本页亮起「Agent 已接入」。</p>
+        </div>
       </div>
       <div class="ho__done" id="ho-done" hidden>
         <div class="ho__done-t" id="ho-done-title"></div>
@@ -374,6 +386,14 @@
         <div class="row">
           <button type="button" class="btn btn--sm btn--primary" data-ho="copy-brief">复制待命指令</button>
           <button type="button" class="btn btn--sm" data-ho="retry">重新检测</button>
+          <button type="button" class="btn btn--sm" data-ho="close">完成</button>
+        </div>
+      </div>
+      <div class="ho__done ho__done--harness" id="ho-harness-done" hidden>
+        <div class="ho__done-t" id="ho-harness-done-title"></div>
+        <ol class="ho__steps" id="ho-harness-done-steps"></ol>
+        <div class="row">
+          <button type="button" class="btn btn--sm btn--primary" data-ho="copy-harness">复制 Harness 待命指令</button>
           <button type="button" class="btn btn--sm" data-ho="close">完成</button>
         </div>
       </div>

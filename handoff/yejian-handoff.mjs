@@ -6,7 +6,7 @@
  *      直接读取并操作用户浏览器里当前打开的页见编辑器（不需要找浏览器、不需要登录、不写任何文件）。
  * 只监听 127.0.0.1，不依赖任何第三方包（Node.js 18+）。
  *
- * 用法：node handoff/yejian-handoff.mjs [--port 17898] [--no-clipboard] [--test-agents]
+ * 用法：node handoff/yejian-handoff.mjs [--port 17898] [--no-clipboard] [--test-agents] [--test-harness]
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -20,7 +20,8 @@ const argVal = (k, def) => { const i = argv.indexOf(k); return i >= 0 && argv[i 
 const PORT = Number(argVal('--port', process.env.YEJIAN_HANDOFF_PORT || 17898)) || 17898;
 const NO_CLIPBOARD = argv.includes('--no-clipboard');
 const TEST_AGENTS = argv.includes('--test-agents');
-const VERSION = '1.0.0';
+const TEST_HARNESS = argv.includes('--test-harness');
+const VERSION = '1.1.0';
 const IS_WIN = process.platform === 'win32';
 
 /* ---------- 已支持的本地 Agent ---------- */
@@ -29,7 +30,7 @@ const KNOWN_AGENTS = [
   { id: 'codex', name: 'Codex', proc: /^(codex|openai[._-]?codex|chatgpt)/i, clis: ['codex'] },
   { id: 'claude', name: 'Claude Code', proc: /^claude/i, clis: ['claude'] },
   { id: 'cursor', name: 'Cursor', proc: /^cursor/i, clis: ['cursor'] },
-  { id: 'dsh', name: 'DeepSeek Harness', proc: /^dsh/i, clis: ['dsh'] },
+  { id: 'dsh', name: 'DeepSeek Harness', proc: /^(dsh|deepseek[ _-]?harness)/i, clis: ['dsh'] },
   { id: 'trae', name: 'Trae', proc: /^trae/i, clis: ['trae'] },
   { id: 'windsurf', name: 'Windsurf', proc: /^windsurf/i, clis: ['windsurf'] },
   { id: 'qwen', name: 'Qwen Code', proc: /^qwen[-_]?code/i, clis: ['qwen'] },
@@ -82,8 +83,12 @@ function detectAgents(force) {
     list.push({
       id: def.id, name: def.name, kind: kind, running: running, installed: installed,
       where: installed ? [cliPath] : [], procHits: hits.length, launchCmd: installed ? def.clis[0] : '',
-      launchable: installed && kind === 'cli'
+      native: def.id === 'dsh',
+      launchable: installed && kind === 'cli' && def.id !== 'dsh'
     });
+  }
+  if (TEST_HARNESS && !list.some((a) => a.id === 'dsh')) {
+    list.push({ id: 'dsh', name: 'DeepSeek Harness', kind: 'native', native: true, running: true, installed: false, launchable: false, where: ['（内置测试）'], procHits: 1, launchCmd: '' });
   }
   list.sort((a, b) => (Number(b.running) - Number(a.running)) || (Number(b.installed) - Number(a.installed)));
   agentCache = { at: Date.now(), list: list };
@@ -106,7 +111,7 @@ function copyToClipboard(text) {
 }
 
 function launchCli(agent) {
-  if (!IS_WIN || !agent || !agent.launchable || !agent.launchCmd) return false;
+  if (!IS_WIN || !agent || agent.native || !agent.launchable || !agent.launchCmd) return false;
   try {
     const child = spawn('cmd.exe', ['/c', 'start', '', 'cmd.exe', '/k', agent.launchCmd], { detached: true, stdio: 'ignore', windowsHide: false });
     child.unref();

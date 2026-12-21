@@ -22,6 +22,7 @@ description: 用「页见」在线简历编排工坊制作、导入、修改、�
 | --- | --- |
 | 你能操作浏览器（推荐） | 打开 `{工具}`，等 `window.Qingjian && window.Qingjian.ready`，先调用 `Qingjian.connect({ name: "你的名字" })`（预览栏会出现「Agent 已接入」），再用下面的 JS API 修改，最后提示用户点顶栏「导出 PDF」或按 `Ctrl+P` 打开导出窗口另存为 PDF |
 | 用户**复制并粘贴了「接入指令」**给你 | 这段指令来自工具页「接口」页「复制接入指令」，已包含站点地址、Skill / llms / Schema 链接、接口速查、当前简历概况和一份**离线快照**（友好 JSON，不含照片 base64 与画布元素）。按指令第二、六节工作：能操作浏览器就直接打开/接管编辑器并 `connect`；看不到用户那份简历或不能操作浏览器，就用离线快照工作（`setResume(快照)` 载入，或直接在快照上改），把结果写成 `patch` / `applyOps` / 完整友好 JSON 交回，用户粘贴回「接口」页「应用修改」即可（同名简历缺失的照片、原简历模板与原版还原画布会自动保留）。 |
+| 用户用了「一键交托给 AI → 交给 DeepSeek Harness（免下载）」 | 这是 **DeepSeek Harness 专用免下载直连**指令（只会在页面检测到 Harness 或用户主动点击时生成）：不要下载或运行 `handoff/start-handoff.bat` / `handoff/yejian-handoff.mjs`，不要访问 `127.0.0.1:17898`。请用 DeepSeek Harness 自带的电脑控制（CUA / `cua_run_code`）与浏览器控制直接接管用户当前打开的 Chrome 页见编辑器标签页：等 `window.Qingjian && window.Qingjian.ready` → `Qingjian.connect({ name: "DeepSeek Harness" })` → `Qingjian.getState()` / `getFriendly()`。先只读汇报并待命；如果只能操作隔离浏览器、看不到用户那份简历，就退回离线快照，把结果写成 `patch` / `applyOps` / 完整友好 JSON 交回。 |
 | 用户**复制了「旧简历适配指令」**给你（刚导入旧简历 PDF） | 这是旧简历适配任务：① 用 `getState()` / `getResume()`（或离线快照）核对自动识别出的模块、标题与条目是否归错类或拆错，用 `setEntry` / `addEntry` / `removeEntry` / `moveBlock` / `setBlock` / `patch` 修正；② 把口语化描述改写成 STAR 量化要点（不编造，缺数据问用户）；③ 用 `applyTemplate(id)` 选一套合适的站内模板（会自动丢弃旧版元素与色块、同名技能标签去重、超一页自动压缩间距/字号保持一页），想保留原版式就 `applyTemplate("origin")`；④ 收尾 `setMode("blocks")` 并确认 1 页内，汇报改了什么。 |
 | 你只能输出文本/JSON | 输出严格符合 Schema 的友好 JSON，或给用户一条 `#r=` 直达链接（见「六、交付方式」） |
 | 用户已有简历（PDF/文本） | 用 `Qingjian.importText(text)` 或 `await Qingjian.importPdf(arrayBuffer)` 自动识别版式并新增一份简历；不能操作浏览器时，按本文的识别规则把文本整理成友好 JSON |
@@ -32,6 +33,8 @@ description: 用「页见」在线简历编排工坊制作、导入、修改、�
 > 隔离浏览器（看不到用户 localStorage 里的简历）时：先 `Qingjian.listResumes()` 确认有没有同名简历；没有就 `Qingjian.setResume(离线快照)` 载入后再编辑，完成后用 `Qingjian.getFriendly()` 把结果交回用户。
 >
 > **用户用了「一键交托给 AI」（本地交托通道）**：你在自己机器上能访问 `http://127.0.0.1:17898`（端口以用户发来的待命指令为准）时，不需要浏览器也能直接操作用户当前打开的页见页面：`GET /api/agent/state` 看连接状态，`GET /api/agent/brief` 读待命说明，`POST /api/agent/eval`（body `{"code":"Qingjian.getState()","agent":"你的名字"}`）在用户页面里执行 JS 并拿回结果——单个表达式直接写（返回值即 `data`），多语句自己 `return`。第一次执行时页面会自动 `Qingjian.connect({ name })`。**用户要求「只做准备、进入待命」时：先只读确认连接并汇报，不要修改简历、不要写任何文件，等用户第一句明确要求再调用写操作。**（本地交托助手：页面「接口」页「一键交托给 AI」，或 `handoff/start-handoff.bat` / `node handoff/yejian-handoff.mjs`。）
+>
+> **用户用了「一键交托给 AI → 交给 DeepSeek Harness（免下载）」**：这条指令是 Harness 专用版，直接用你自己的电脑 / 浏览器控制接管用户当前打开的标签页，**不要下载或运行本地交托助手，也不走 `127.0.0.1` 本地通道**。页面会检测本机 Harness（本地助手 Agent 列表里的 `dsh`，或当前已接入会话是 DeepSeek Harness）并高亮提示；即使本地助手没启动，该入口也始终可用。第一次 `Qingjian.connect({ name: "DeepSeek Harness" })` 后预览栏亮起「Agent 已接入：DeepSeek Harness」。只做准备时不要修改简历、不要写任何文件；拿不到当前标签页、只能操作隔离浏览器时，退回离线快照并把修改 JSON 交回。
 
 ## 二、设计原则（简历设计通用建议，必须遵守）
 

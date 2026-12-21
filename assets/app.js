@@ -3488,6 +3488,53 @@
     return L.join('\n');
   }
 
+  /* DeepSeek Harness 专用免下载待命指令：用 Harness 自带的电脑 / 浏览器控制直接接管当前页面，
+   * 不下载、不运行本地交托助手，也不走 127.0.0.1:17898 通道。 */
+  function buildHarnessPrompt() {
+    const urls = agentUrlInfo();
+    const st = apiGetState();
+    const snap = agentSnapshot();
+    const mods = (st.modules || []).map((m) => m.title).join('、') || '（暂无）';
+    const tplNames = TEMPLATES.map((t) => t.id + ' ' + t.name).join('、');
+    const L = [];
+    L.push('你是我的「页见简历」编排助手（DeepSeek Harness）。你已经准备好，现在处于【待命状态】。');
+    L.push('');
+    L.push('⚠️ 现在只做准备、待命：在我说出第一句具体修改要求之前，不要修改简历、不要调用任何写操作（setStyle / applyTemplate / patch / setResume 等）、不要写任何文件。可以先读取当前状态并向我汇报。');
+    L.push('');
+    L.push('【DeepSeek Harness 专用交托 · 免下载直连】');
+    L.push('- 不要下载或运行 handoff/start-handoff.bat、handoff/yejian-handoff.mjs，不要使用 127.0.0.1:17898 的本地交托通道，也不要要求我下载任何文件。请直接用 DeepSeek Harness 自带的电脑控制（CUA / cua_run_code）与浏览器控制来操作我已打开的 Chrome 窗口。');
+    L.push('- 我当前打开的页见编辑器：' + urls.app + '（简历「' + st.name + '」· 模板 ' + st.template + ' · 模式 ' + st.mode + ' · 约 ' + st.pages + ' 页 · 模块：' + mods + '）。');
+    L.push('- 接入步骤：1) 用你的电脑 / 浏览器控制找到我 Chrome 里已打开的页见编辑器标签页（不要关闭或刷新它，不要打开隔离浏览器来代替）；2) 在页面里等 `window.Qingjian && window.Qingjian.ready === true`；3) 在当前标签页调用 `Qingjian.connect({ name: "DeepSeek Harness" })`，预览栏会亮起「Agent 已接入」；4) 调用 `Qingjian.getState()` 和 `Qingjian.getFriendly()`（或 getResume()）读取当前简历；5) 先只读汇报简历名、模板、模块、页数，然后待命。');
+    L.push('- 如果你的浏览器控制工具能直接执行页面 JS，就在当前标签页执行上面的调用。如果只能操作桌面界面：用 CUA 观察 Chrome 当前窗口，在地址栏打开 DevTools 控制台或在页面内执行同一段 JS；也可以先用下面的离线快照了解当前简历。不要要求我下载任何文件。');
+    L.push('- 如果 CUA / 浏览器控制不可用，只能打开隔离浏览器而看不到「' + st.name + '」：退回离线模式——用下面的离线快照工作，把修改结果写成 `Qingjian.patch({...})`、`Qingjian.applyOps([...])` 或完整友好 JSON 交给我粘贴；不要直接改我的其他简历。');
+    L.push('');
+    L.push('【站点与文档】');
+    L.push('- 编辑器：' + urls.app + ' ｜ 首页：' + urls.home);
+    L.push('- Skill 完整手册：' + urls.skill + ' ｜ 接口说明 llms.txt：' + urls.llms + ' ｜ JSON Schema：' + urls.schema);
+    L.push('- 完整接口说明也可以在页面里调 `Qingjian.getSpec()` 读取，或直接看 llms.txt。');
+    L.push('');
+    L.push('【站点能力速览（必须遵守）】');
+    L.push('- 一份简历 = { name, style, blocks, canvas?, origin? }；友好 JSON 里 blocks 是对象（按模块类型作键）：profile（基本信息：姓名 name、求职意向 headline、电话 phone、邮箱 email、照片 photo、附加信息 extras、页眉标签 badge、求职意向标签 headlineLabel…）、education、internship、project、campus、skills、awards、summary、custom（自定义模块数组）。多条目模块用 entries: [{...}]；要点写在 bullets，每行一条；日期写「2025.06」「至今」。');
+    L.push('- style 常用字段：template（模板 id）、layout（one | two | timeline | grid | free）、headerStyle、titleStyle、accent（主色 #rrggbb）、ink（正文色）、font（sans | serif | kai | mono）、fontSize（12–16）、lineHeight（1.35–1.9）、marginX（28–64）、marginY（24–64）、blockGap（8–28）、entryGap（4–18）、bullet、entryStyle、skillTag、watermark、deco 等；未知字段会被忽略并给出 warnings。');
+    L.push('- 模板（applyTemplate 的 id，共 ' + TEMPLATES.length + ' 套）：' + tplNames + '。PDF 导入的旧简历另有 "origin"（原简历模板）。');
+    L.push('- 常用接口：getState、getResume、getFriendly、setResume、patch、setStyle、applyTemplate(id)、setBlock、addBlock、removeBlock、moveBlock、addEntry、setEntry、removeEntry、moveEntry、applyOps([...])、undo、redo、setMode("canvas"|"blocks")、importText、importPdf、shareLink、saveVersion、getHistory、getSiteInfo、connect、disconnect。完整说明见 llms.txt 或 `Qingjian.getSpec()`。');
+    L.push('- 旧简历适配规则（PDF 导入的简历）：默认先进「原版还原」画布（resume.canvas 逐元素，可逐元素改字、拖动），`setMode("blocks")` 切到模块编辑；套用任意站内模板时只保留旧简历的文字与模块，旧版元素与色块（「个人简历」标签、无值分组前缀、原 customCss、原标题色带）全部丢弃并按新模板重排，同名重复技能标签去重，超过一页会自动压缩间距 / 字号保持一页；切回 applyTemplate("origin") 才恢复原版式。');
+    L.push('- 导出：我点顶栏「导出 PDF」在导出窗口里选纸张（A4 / Letter / 16开 / B5 / A3）与彩色 / 灰度后另存 PDF；你改完后提醒我导出即可。');
+    L.push('- 写作与排版原则：一页 A4 优先；要点动词开头、带数字结果（STAR）；不要编造经历，缺信息先问我；默认模块顺序 基本信息 → 教育背景 → 项目 / 实习 → 技能 → 校园 / 荣誉 → 自我评价。');
+    L.push('');
+    L.push('【当前简历概况（离线快照，不含照片 base64 与画布元素；实时数据用 getState() / getResume() 读取）】');
+    L.push('- 简历名：' + st.name + '；模板：' + st.template + '；版式：' + st.layout + '；模式：' + st.mode + '；页数：' + st.pages + '；共 ' + st.resumes + ' 份简历');
+    L.push('- 模块（' + (st.modules || []).length + ' 个）：' + mods + agentOriginLine());
+    L.push('```json');
+    L.push(JSON.stringify(snap, null, 1));
+    L.push('```');
+    L.push('');
+    L.push('【工作方式】');
+    L.push('- 第一步（只读）：接管当前页面并读取状态确认连接，回复我「已就绪」并概述你看到的简历（简历名、模板、模块、页数），然后待命，不要做任何修改。');
+    L.push('- 等我在对话里给出第一句要求后再开始修改；每次改完用一句话说明改了什么；大改前先 `Qingjian.saveVersion("改前备份")`；只改当前简历，不删我的其他简历；数据只在本机，不要外传。');
+    return L.join('\n');
+  }
+
   /* 旧简历适配指令：实时导入旧简历后复制，让 Agent 校对模块、改写要点、选模板并压到一页 */
   function buildImportAdaptPrompt() {
     const urls = agentUrlInfo();
@@ -3627,6 +3674,26 @@
   let hoFails = 0;
   let hoSelected = '';
   let hoLastBrief = '';
+  let hoAgents = [];
+
+  /* DeepSeek Harness 专用交托：不依赖本地交托助手 / 本地通道，用 Harness 自带的电脑与浏览器控制直接接管。
+   * 检测到 Harness（本地助手 Agent 列表里的 dsh，或当前已接入会话就是 Harness）时高亮并切换这套逻辑。 */
+  function isHarnessAgent(a) {
+    return !!(a && (a.id === 'dsh' || a.native === true || /deepseek\s*harness/i.test(String(a.name || ''))));
+  }
+  function isHarnessSession() {
+    return !!(agentSession && /deepseek\s*harness|harness|^dsh\b/i.test(String(agentSession.name || '')));
+  }
+  function hoSyncHarness(detectedByHelper) {
+    const box = $('#ho-harness'), note = $('#ho-harness-note');
+    if (!box || !note) return;
+    const active = isHarnessSession();
+    const detected = !!detectedByHelper || active;
+    box.classList.toggle('is-detected', detected);
+    if (active) note.textContent = 'DeepSeek Harness 已接入并直接控制中：不需要本地交托助手，也不用下载任何文件。';
+    else if (detectedByHelper) note.textContent = '已检测到本机 DeepSeek Harness：已切换为 Harness 专用逻辑——用自带的电脑 / 浏览器控制直接接管，不需要本地通道、终端或下载文件。';
+    else note.textContent = '不需要下载或运行任何文件；点上方按钮复制 Harness 专用待命指令，粘贴到 DeepSeek Harness 对话框即可。下方的本地交托助手只用于其他 Agent。';
+  }
 
   async function hoFetch(url, opts, ms) {
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -3718,22 +3785,28 @@
   function hoRenderAgents(agents) {
     const wrap = $('#ho-agents-wrap'), host = $('#ho-agents'), go = $('#ho-go');
     if (!wrap || !host) return;
+    hoAgents = Array.isArray(agents) ? agents : [];
+    hoSyncHarness(hoAgents.some(isHarnessAgent));
     wrap.hidden = false;
-    if (!agents || !agents.length) {
-      host.innerHTML = '<div class="ho__empty">没有检测到本机正在运行或已安装的 Agent。可以先用上方的「复制接入指令」粘贴给任意 AI。</div>';
+    if (!hoAgents.length) {
+      host.innerHTML = '<div class="ho__empty">没有检测到本机正在运行或已安装的 Agent。DeepSeek Harness 可直接用上方的「交给 DeepSeek Harness（免下载）」；其他 AI 可先用「复制接入指令」。</div>';
       if (go) go.disabled = true;
       return;
     }
-    if (!agents.some((a) => a.id === hoSelected)) hoSelected = agents[0].id;
+    if (!hoAgents.some((a) => a.id === hoSelected)) hoSelected = hoAgents[0].id;
     const isWin = /win/i.test((navigator.platform || '') + ' ' + (navigator.userAgent || ''));
-    host.innerHTML = agents.map((a) => {
+    host.innerHTML = hoAgents.map((a) => {
       const on = a.id === hoSelected;
+      const harness = isHarnessAgent(a);
       const badges = [];
       if (a.running) badges.push('<span class="ho__badge ho__badge--on">正在运行</span>');
-      if (a.installed) badges.push('<span class="ho__badge">已安装 CLI</span>');
-      const how = a.kind === 'cli'
-        ? '交托后：待命指令复制到剪贴板' + (a.launchable && isWin ? '，并打开终端等待粘贴' : '')
-        : '交托后：待命指令复制到剪贴板，粘贴到它的对话框发送';
+      if (harness) badges.push('<span class="ho__badge ho__badge--on">免下载直连</span>');
+      else if (a.installed) badges.push('<span class="ho__badge">已安装 CLI</span>');
+      const how = harness
+        ? '已识别为 DeepSeek Harness：用自带的电脑 / 浏览器控制直接接管，不需要本地通道、终端或下载；点「交托并待命」会复制 Harness 专用待命指令'
+        : (a.kind === 'cli'
+          ? '交托后：待命指令复制到剪贴板' + (a.launchable && isWin ? '，并打开终端等待粘贴' : '')
+          : '交托后：待命指令复制到剪贴板，粘贴到它的对话框发送');
       return '<button type="button" class="ho__agent' + (on ? ' is-on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-ho-agent="' + esc(a.id) + '">' +
         '<span class="ho__radio"></span><span class="ho__agent-main"><b>' + esc(a.name) + '</b>' + badges.join('') + '<em>' + esc(how) + '</em></span></button>';
     }).join('');
@@ -3742,7 +3815,7 @@
 
   function hoResetUI(probing) {
     const show = (sel, on) => { const el = $(sel); if (el) el.hidden = !on; };
-    show('#ho-setup', false); show('#ho-agents-wrap', false); show('#ho-done', false); show('#ho-foot', true);
+    show('#ho-helper-area', true); show('#ho-setup', false); show('#ho-agents-wrap', false); show('#ho-done', false); show('#ho-harness-done', false); show('#ho-foot', true);
     const lt = $('#ho-local-text'); if (lt) { lt.textContent = probing ? '正在检测…' : ''; lt.className = 'ho__val'; }
     const pt = $('#ho-page-text'); if (pt) { pt.textContent = '等待本地助手…'; pt.className = 'ho__val'; }
     const go = $('#ho-go'); if (go) go.disabled = true;
@@ -3759,6 +3832,7 @@
       if (lt) { lt.textContent = '未检测到（需要先启动本地交托助手）'; lt.className = 'ho__val is-bad'; }
       if (pt) { pt.textContent = '等待本地助手…'; pt.className = 'ho__val'; }
       if (setup) setup.hidden = false;
+      hoSyncHarness(false);
       return;
     }
     if (lt) { lt.textContent = '已连接 · 端口 ' + (st.port || ''); lt.className = 'ho__val is-ok'; }
@@ -3786,11 +3860,46 @@
     const host = $('#ho-done-steps'); if (host) host.innerHTML = steps.map((x) => '<li>' + esc(x) + '</li>').join('');
   }
 
+  function hoRenderHarnessDone(copied) {
+    const helper = $('#ho-helper-area'), done = $('#ho-harness-done'), foot = $('#ho-foot');
+    if (helper) helper.hidden = true;
+    if (foot) foot.hidden = true;
+    const helperDone = $('#ho-done'); if (helperDone) helperDone.hidden = true;
+    if (!done) return;
+    done.hidden = false;
+    const title = $('#ho-harness-done-title');
+    if (title) title.innerHTML = (copied ? '已复制 ' : '已生成 ') + '<b>DeepSeek Harness</b> 专用待命指令 · 待命中（尚未修改任何内容）';
+    const steps = [];
+    steps.push(copied ? 'Harness 专用待命指令已复制到剪贴板（不需要下载任何文件）' : '待命指令已生成：点下方「复制 Harness 待命指令」（不需要下载任何文件）');
+    steps.push('把指令粘贴到当前 DeepSeek Harness 对话框并发送');
+    steps.push('Harness 会用它自带的电脑 / 浏览器控制观察你已打开的 Chrome 页见编辑器，不需要本地交托助手或 127.0.0.1 通道');
+    steps.push('第一次读取时本页会自动亮起「Agent 已接入：DeepSeek Harness」；它只做准备并回复「已就绪」后待命');
+    steps.push('之后你在 DeepSeek Harness 里输入修改要求即可，本页实时生效');
+    const host = $('#ho-harness-done-steps'); if (host) host.innerHTML = steps.map((x) => '<li>' + esc(x) + '</li>').join('');
+  }
+
+  async function hoHarnessHandoff() {
+    if (hoBusy) return;
+    hoBusy = true;
+    try {
+      const prompt = buildHarnessPrompt();
+      hoLastBrief = prompt;
+      const copied = await copyText(prompt);
+      hoStopPoll(); // Harness 用自己页面里的电脑 / 浏览器控制，不再依赖本地交托通道
+      hoRenderHarnessDone(copied);
+      toast(copied ? '已复制 DeepSeek Harness 免下载待命指令' : 'Harness 待命指令已生成，请点「复制 Harness 待命指令」');
+    } finally {
+      hoBusy = false;
+    }
+  }
+
   function hoOpen() {
     const m = $('#handoff-modal'); if (!m) return;
     hoSelected = '';
+    hoAgents = [];
     m.hidden = false;
     hoResetUI(true);
+    hoSyncHarness(false);
     hoRefresh();
     const c = $('#handoff-close'); if (c) c.focus();
   }
@@ -3803,7 +3912,10 @@
   }
 
   async function hoGo() {
-    if (hoBusy || !hoBase || !hoSelected) return;
+    if (hoBusy) return;
+    const sel = (hoAgents || []).find((a) => a.id === hoSelected);
+    if (isHarnessAgent(sel)) { await hoHarnessHandoff(); return; }
+    if (!hoBase || !hoSelected) return;
     hoBusy = true;
     const go = $('#ho-go'); if (go) go.disabled = true;
     try {
@@ -5651,7 +5763,8 @@
       '',
       '- 最省事的方式：用户打开工具页「接口」页点「复制接入指令」，把整段内容粘贴给任何 Agent。指令里已经带好站点地址、Skill / llms / Schema 链接、接口与数据结构速查、当前简历概况与一份「离线快照」（友好 JSON，去掉照片 base64 与画布元素）。能操作浏览器的 Agent 会打开编辑器、调用 Qingjian.connect({ name }) 接入并用 window.Qingjian.* 或 postMessage 实时修改（预览栏出现「Agent 已接入」）；只能聊天的 Agent 用离线快照工作并把 patch / applyOps / 友好 JSON 交回，用户粘贴到「接口」页点「应用修改」即可（同名简历缺失的照片、原简历模板与原版画布会自动保留）。',
       '- 刚导入旧简历后：「接口」页还有「复制旧简历适配指令」——让 Agent 校对自动识别的模块、把口语化描述改写成 STAR 量化要点、套用合适模板并压到一页；同时会自动出现原简历模板与原版画布统计。',
-      '- 一键交托给 AI（推荐）：工具页「接口」页点「一键交托给 AI」会检测本机 127.0.0.1:17898 上的「本地交托助手」（handoff/start-handoff.bat 一键启动，源码 handoff/yejian-handoff.mjs，Node 18+ 无依赖），列出本机正在运行 / 已安装的 Agent（QwenWork、Codex、Claude Code、DeepSeek Harness、Cursor…）。选定并交托后：待命指令复制到剪贴板（CLI Agent 还会打开终端），只做准备、不修改简历、不写任何文件；Agent 通过本地通道 `POST http://127.0.0.1:17898/api/agent/eval {"code":"Qingjian.getState()"}` 直接在用户当前打开的页见页面里执行 JS 并拿回 JSON（GET /api/agent/state 看连接状态，GET /api/agent/brief 读待命说明），首次执行时页面自动 `Qingjian.connect({ name })` 亮起「Agent 已接入」，不需要自己找浏览器。',
+      '- 如果用户用的是 DeepSeek Harness：工具页「接口」页点「一键交托给 AI」→「交给 DeepSeek Harness（免下载）」，把复制的 Harness 专用待命指令粘贴到 DeepSeek Harness 对话框即可。页面检测到本机 Harness（本地助手 Agent 列表里有 dsh，或当前已接入会话就是 Harness）时会高亮提示并切换到这套专用逻辑。Harness 自带电脑控制（CUA）与浏览器控制，直接操作当前 Chrome 里已打开的页见页面：等 `window.Qingjian && window.Qingjian.ready === true` → `Qingjian.connect({ name: "DeepSeek Harness" })` → `Qingjian.getState()` / `getFriendly()`；不需要下载或运行 handoff/start-handoff.bat / handoff/yejian-handoff.mjs，不使用 127.0.0.1:17898 本地通道，只做准备、不修改简历、不写任何文件。',
+      '- 一键交托给 AI（其他 Agent 可用本地交托助手）：工具页「接口」页点「一键交托给 AI」会检测本机 127.0.0.1:17898 上的「本地交托助手」（handoff/start-handoff.bat 一键启动，源码 handoff/yejian-handoff.mjs，Node 18+ 无依赖），列出本机正在运行 / 已安装的 Agent（QwenWork、Codex、Claude Code、DeepSeek Harness、Cursor…）。选定并交托后：待命指令复制到剪贴板（非 Harness 的 CLI Agent 还会打开终端），只做准备、不修改简历、不写任何文件；Agent 通过本地通道 `POST http://127.0.0.1:17898/api/agent/eval {"code":"Qingjian.getState()"}` 直接在用户当前打开的页见页面里执行 JS 并拿回 JSON（GET /api/agent/state 看连接状态，GET /api/agent/brief 读待命说明），首次执行时页面自动 `Qingjian.connect({ name })` 亮起「Agent 已接入」，不需要自己找浏览器。',
       '- 操作记录的「改动明细」：接入后「接口」页的「操作记录」下面会自动列出每一步人看得懂的编辑事项（如「删减了「校园经历」」「增加了「项目经历」中的「校园二手书循环平台」」「修改了「自我评价」」「调整了主题色：#1f3a8a → #b91c1c」「把模板换成了「卡片网格」」），用户点开任意一条就会弹出窗口看具体改动——改前 / 改后的文字，或排版项的旧值 → 新值。它由页面在每次最外层接口调用前后自动对比简历得出（文本类只显示真正变动的内容，要点按行对比），接口名后面不需要你自己写说明；applyOps 内部的多个操作合并成一步，只读接口（getState / getResume / validate…）不产生条目。请把修改拆成有意义的调用、一次只动一类内容（例如先删减、再增加、最后调排版），并保留合适的操作名称，用户才能在操作记录里一条条看清你改了什么。',
       '- Skill 地址：' + apiGetSkillUrl() + '（把网址发给支持导入 Skill 的 Agent，或下载 SKILL.md 放进技能目录）。',
       '- 工具页面：' + pageBaseUrl() + 'app.html（首页在站点根目录，只做功能介绍；API、直达链接与面板参数都在工具页面）。',
@@ -7500,6 +7613,7 @@
         const what = act.dataset.ho;
         if (what === 'retry') { hoResetUI(true); hoRefresh(); }
         else if (what === 'copy-brief') copyText(hoLastBrief || '').then((done) => toast(done ? '已复制待命指令' : '复制失败，请手动选择文本复制'));
+        else if (what === 'copy-harness') hoHarnessHandoff();
         else if (what === 'close') hoClose();
       });
     }
