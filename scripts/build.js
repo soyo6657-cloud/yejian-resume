@@ -27,8 +27,19 @@ if (missing.length) {
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
+/* 不用 fs.cpSync(recursive)：部分 Node 22 构建（如 22.23.4）在 Windows 上递归复制目录会直接崩溃（0xC0000409） */
+function copyRecursive(from, to) {
+  const st = fs.statSync(from);
+  if (st.isDirectory()) {
+    fs.mkdirSync(to, { recursive: true });
+    for (const name of fs.readdirSync(from)) copyRecursive(path.join(from, name), path.join(to, name));
+  } else {
+    fs.copyFileSync(from, to);
+  }
+}
+
 for (const name of ITEMS) {
-  fs.cpSync(path.join(ROOT, name), path.join(OUT, name), { recursive: true });
+  copyRecursive(path.join(ROOT, name), path.join(OUT, name));
 }
 // 阻止 GitHub Pages 走 Jekyll 处理，避免静态文件被改写
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');

@@ -6,7 +6,7 @@
  *      直接读取并操作用户浏览器里当前打开的页见编辑器（不需要找浏览器、不需要登录、不写任何文件）。
  * 只监听 127.0.0.1，不依赖任何第三方包（Node.js 18+）。
  *
- * 用法：node handoff/yejian-handoff.mjs [--port 17898] [--no-clipboard] [--test-agents] [--test-harness]
+ * 用法：node handoff/yejian-handoff.mjs [--port 17898] [--no-clipboard] [--test-agents] [--test-harness] [--test-codex]
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -21,13 +21,15 @@ const PORT = Number(argVal('--port', process.env.YEJIAN_HANDOFF_PORT || 17898)) 
 const NO_CLIPBOARD = argv.includes('--no-clipboard');
 const TEST_AGENTS = argv.includes('--test-agents');
 const TEST_HARNESS = argv.includes('--test-harness');
-const VERSION = '1.1.0';
+const TEST_CODEX = argv.includes('--test-codex');
+const VERSION = '1.2.0';
 const IS_WIN = process.platform === 'win32';
 
 /* ---------- 已支持的本地 Agent ---------- */
 const KNOWN_AGENTS = [
   { id: 'qwenwork', name: 'QwenWork 千问办公', proc: /^qwenwork/i, clis: [] },
-  { id: 'codex', name: 'Codex', proc: /^(codex|openai[._-]?codex|chatgpt)/i, clis: ['codex'] },
+  // Codex：桌面端把 CLI 内置在 %LOCALAPPDATA%\OpenAI\Codex\bin\<build>\codex.exe（不在 PATH 里），由 findCodexCli 专门查找
+  { id: 'codex', name: 'Codex', proc: /^(codex|openai[._-]?codex)/i, clis: ['codex'] },
   { id: 'claude', name: 'Claude Code', proc: /^claude/i, clis: ['claude'] },
   { id: 'cursor', name: 'Cursor', proc: /^cursor/i, clis: ['cursor'] },
   { id: 'dsh', name: 'DeepSeek Harness', proc: /^(dsh|deepseek[ _-]?harness)/i, clis: ['dsh'] },
@@ -39,6 +41,8 @@ const KNOWN_AGENTS = [
   { id: 'aider', name: 'Aider', proc: /^aider/i, clis: ['aider'] },
   { id: 'copilot', name: 'GitHub Copilot', proc: /^copilot/i, clis: ['copilot'] }
 ];
+/* 自带浏览器 / 电脑控制、可以「免下载直连」的 Agent：DeepSeek Harness 与 Codex */
+const DIRECT_AGENT_IDS = ['dsh', 'codex'];
 
 function listProcessNames() {
   try {
@@ -66,6 +70,29 @@ function findCli(name) {
   return '';
 }
 
+/* Codex 桌面端把 CLI 内置在 %LOCALAPPDATA%\OpenAI\Codex\bin\<build>\codex.exe（不在 PATH 里），
+ * 所以单靠 where codex 找不到；这里专门扫一遍，取最新（mtime 最大）的那个可执行文件。 */
+function findCodexCli() {
+  const cands = [];
+  const seen = new Set();
+  const push = (p) => {
+    if (!p || seen.has(p)) return;
+    try { const st = fs.statSync(p); if (st.isFile()) { seen.add(p); cands.push({ p: p, m: st.mtimeMs }); } } catch (e) { /* 忽略 */ }
+  };
+  const localApp = process.env.LOCALAPPDATA || (IS_WIN ? path.join(os.homedir(), 'AppData', 'Local') : '');
+  if (localApp) {
+    const binDir = path.join(localApp, 'OpenAI', 'Codex', 'bin');
+    for (const name of ['codex.exe', 'codex.cmd']) push(path.join(binDir, name));
+    try {
+      for (const d of fs.readdirSync(binDir)) {
+        for (const name of ['codex.exe', 'codex.cmd']) push(path.join(binDir, d, name));
+      }
+    } catch (e) { /* 没装 Codex 桌面端 */ }
+  }
+  if (cands.length) { cands.sort((a, b) => b.m - a.m); return cands[0].p; }
+  return findCli('codex');
+}
+
 let agentCache = { at: 0, list: [] };
 function detectAgents(force) {
   if (!force && Date.now() - agentCache.at < 1500) return agentCache.list;
@@ -75,20 +102,26 @@ function detectAgents(force) {
   for (const def of KNOWN_AGENTS) {
     const hits = procNames.filter((n) => def.proc.test(n));
     let cliPath = '';
-    for (const c of def.clis) { cliPath = findCli(c); if (cliPath) break; }
+    if (def.id === 'codex') cliPath = findCodexCli();
+    else { for (const c of def.clis) { cliPath = findCli(c); if (cliPath) break; } }
     const running = hits.length > 0;
     const installed = !!cliPath;
     if (!running && !installed) continue;
     const kind = installed ? 'cli' : 'app';
+    const isDirect = DIRECT_AGENT_IDS.includes(def.id);
     list.push({
       id: def.id, name: def.name, kind: kind, running: running, installed: installed,
-      where: installed ? [cliPath] : [], procHits: hits.length, launchCmd: installed ? def.clis[0] : '',
-      native: def.id === 'dsh',
-      launchable: installed && kind === 'cli' && def.id !== 'dsh'
+      where: installed ? [cliPath] : [], procHits: hits.length,
+      launchCmd: installed ? (def.id === 'codex' ? 'codex' : def.clis[0]) : '',
+      native: isDirect,
+      launchable: installed && kind === 'cli' && !isDirect
     });
   }
   if (TEST_HARNESS && !list.some((a) => a.id === 'dsh')) {
     list.push({ id: 'dsh', name: 'DeepSeek Harness', kind: 'native', native: true, running: true, installed: false, launchable: false, where: ['（内置测试）'], procHits: 1, launchCmd: '' });
+  }
+  if (TEST_CODEX && !list.some((a) => a.id === 'codex')) {
+    list.push({ id: 'codex', name: 'Codex', kind: 'native', native: true, running: true, installed: false, launchable: false, where: ['（内置测试）'], procHits: 1, launchCmd: '' });
   }
   list.sort((a, b) => (Number(b.running) - Number(a.running)) || (Number(b.installed) - Number(a.installed)));
   agentCache = { at: Date.now(), list: list };
