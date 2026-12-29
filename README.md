@@ -10,14 +10,14 @@
 
 ## English Summary
 
-**Yejian Resume** is a free, open-source resume builder for university students — a pure static site with no backend and no dependencies. Everything you type stays in your browser's local storage.
+**Yejian Resume** is a free, open-source resume builder for university students applying for internships and first jobs. It is a pure static website — no backend, no build step, no runtime dependencies — and everything you type stays in your browser's local storage.
 
-- **Bilingual by default**: the interface is available in Simplified Chinese and English, and picks the language automatically from your browser (`zh*` → Chinese, anything else → English). You can switch manually at any time with the 中文 / EN toggle; the choice is remembered, and `<html lang>`, the page title and meta description follow along. Resume content you type is never translated or overwritten, and switching language never clears your data.
-- **29 templates**: one-column, two-column, timeline, card grid and more, each designed to stay out of the way.
-- **Live editing & free positioning**: drag blocks on the page, snap to guides, resize with handles.
-- **PDF import**: drop in an old resume PDF and Yejian restores the original layout element by element, detects semantic blocks and builds an editable resume — parsing happens entirely in your browser.
-- **Clean PDF export**: print-ready output with no watermark, badge or site footer.
-- **AI-friendly API**: a built-in `window.Qingjian` API, Agent Skill and one-click hand-off to coding agents such as DeepSeek Harness and Codex.
+- **Core features**: 29 print-style templates, live editing of every section, drag-to-position blocks, PDF import that restores the original layout element by element, local auto-save history (5 versions), and clean one-page PDF export with no watermark.
+- **Language**: Simplified Chinese and English, detected automatically from the browser (`zh*` → Chinese, anything else → English) and switchable at any time with the 中文 / EN toggle. The choice is remembered; `<html lang>`, page title and meta description follow along. User-entered resume content is never translated or overwritten, and switching language never clears saved data.
+- **Tech stack**: vanilla HTML / CSS / JavaScript, a small in-house bilingual layer (`assets/i18n/`), an in-browser PDF parser, and an optional zero-dependency local hand-off helper. Nothing to install, nothing to compile.
+- **Privacy by design**: no accounts, no analytics, no server, no third-party fonts or CDNs; resume data lives only in `localStorage`.
+- **Easy to maintain with Codex / API agents**: the app exposes a documented `window.Qingjian` API (v3.2) with JSON Schema, `llms.txt`, an Agent Skill and a built-in operation log, so an agent can read, edit, restyle and export a resume through stable calls instead of fragile UI automation. The editor even ships a one-click hand-off that lets Codex or DeepSeek Harness take over the open tab.
+- **License**: MIT. See [CHANGELOG.md](CHANGELOG.md) for recent updates in English.
 
 Suggested GitHub repo description / About: *Open-source resume builder for university students with automatic Chinese/English language adaptation, privacy-friendly and lightweight.*
 
@@ -98,6 +98,9 @@ yejian-resume/
 │  ├─ build.js             # 生成可部署的 dist/
 │  └─ deploy.js            # 通过 GitHub API 发布站点 + 完整仓库
 ├─ docs/preview/           # README 预览图
+├─ .github/                # Issue / PR 模板（英文）
+├─ CHANGELOG.md            # 英文更新记录
+├─ LICENSE                 # MIT
 ├─ package.json
 └─ README.md
 ```
@@ -137,6 +140,7 @@ npm run deploy          # 发布到 GitHub Pages，并同步完整仓库内容
 
 ## 更新记录
 
+- **2026-12-29** · **GitHub 英文可见性**：新增 MIT `LICENSE`、英文 `CHANGELOG.md`（3.2.0 → 1.0.0 里程碑）与 `.github/` 英文 Issue / PR 模板；README 顶部 English Summary 扩充为「核心功能 / 语言 / 技术栈 / 隐私 / 为何适合 Codex·API 维护 / 协议」；`package.json` 元数据改为英文并补 `license`、`repository`、`bugs`、`homepage`、`keywords`；仓库 About 与后续新 commit 标题使用英文。
 - **2026-12-29** · **中英双语 + 按浏览器语言自动适配**：新增 `assets/i18n/`（`zh.js` / `en.js` 词典约 1580 条 + `core.js` 内核）——首次访问按 `navigator.languages` 判断（`zh*` → 中文，其他 → 英文），顶栏 / 工具页顶栏新增「中文 / EN」切换按钮；手动选择写入 `localStorage`（`qingjian.lang`）并优先于浏览器语言；切换时同步 `<html lang>`、`data-lang`、`document.title`、`description`、`og:*` 与 `twitter:*`，并派发 `yj:langchange` 让编辑器重绘。翻译覆盖首页、工具页、弹窗、提示、空状态、表单标签与占位符、`title` / `aria-label` 等属性、示例简历（未改动的示例会随语言整份切换，用户输入与已编辑内容保持原样）、导出窗口与文件名、PDF / TXT 导入摘要与错误提示、Agent 接入指令与接口说明；不翻译简历纸张、用户输入与本地存储数据，切换语言不清空任何内容。新增 `_dev/i18n-test.js`（20 项，模拟中 / 英文浏览器首访、手动切换、刷新记忆、数据保留与中文字符残留扫描）、`_dev/i18n-probe.js`（英文模式遍历工具页各面板 / 弹窗 / 状态查中文残留）、`_dev/i18n-import-probe.js`，`test:browser` 增至 20 个套件；`README.md` 顶部增加 English Summary 与英文 About 建议。
 - **2026-12-29** · 「一键交托给 AI」新增 **Codex 免下载直连**：交托弹窗新增常驻的「Codex · 免下载直连」面板（`#ho-codex`，按钮「交给 Codex（免下载）」）——复制一条 Codex 专用待命指令，Codex 用自带的浏览器控制（`browser` / `chrome` 插件列出标签页、`claimTab` 认领已打开的页见标签页）或电脑控制（`computer-use`）直接接管当前页面；不需要下载或运行本地交托助手，也不走 127.0.0.1:17898 本地通道。检测到本机 Codex 时面板高亮并切换专用逻辑，Codex 卡片标「免下载直连」，手动选到 Codex 再点「交托并待命」也走直连；本地助手没启动时 Codex 入口仍可用。`handoff/yejian-handoff.mjs` 升到 1.2.0：新增 `findCodexCli()` 扫描 `%LOCALAPPDATA%\OpenAI\Codex\bin\*\codex.exe`（桌面端内置 CLI，不在 PATH 里），Codex 带 `native: true`、`launchable: false`，不再为它打开终端；新增 `--test-codex`；`_dev/handoff-test.js` 17 → 21 项，`_dev/gen.js` 加 Codex 断言；`buildSpec()`、`llms.txt`、`skill/SKILL.md`、`README.md` 同步。
 - **2026-12-21** · 「一键交托给 AI」新增 **DeepSeek Harness 免下载直连**：交托弹窗顶部常驻「交给 DeepSeek Harness（免下载）」——复制一条 Harness 专用待命指令，粘贴到 DeepSeek Harness 后由它用自带的电脑控制（CUA）与浏览器控制直接接管当前 Chrome 里已打开的页见编辑器；不需要下载或运行本地交托助手，也不走 127.0.0.1:17898 本地通道。检测到本机 Harness（本地助手 Agent 列表里的 `dsh`，或当前已接入会话为 DeepSeek Harness）时面板自动高亮并切换专用逻辑，Agent 卡片标「免下载直连」，手动选到 Harness 再点「交托并待命」也走直连；本地助手没启动时 Harness 入口仍可用，「下载 start-handoff.bat」只留给其他 Agent。`handoff/yejian-handoff.mjs` 识别 `DeepSeek Harness` 进程并标记 `native`、不再为 Harness 打开终端，新增 `--test-harness`；`_dev/handoff-test.js` 增至 17 项，`_dev/gen.js` 加断言；`npm test` 与 19 个浏览器套件全量回归通过（export-test / history-test 首轮偶发时序失败，单独重跑分别 22/22、29/29）。
@@ -165,6 +169,10 @@ npm run deploy          # 发布到 GitHub Pages，并同步完整仓库内容
 - **2026-12-19** · 首页视觉收敛：恢复透明磨砂导航，去掉多余装饰，回归纯色块与印刷校样台的克制风格。
 - **2026-12-19** · 首页新增「一格一屏」分页滚动与每次滑入重播动画。
 - **2026-12-19** · 发布到 GitHub Pages：https://soyo6657-cloud.github.io/yejian-resume/
+
+## 开源协议
+
+本项目采用 [MIT License](LICENSE) 开源。
 
 ## 关于
 

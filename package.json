@@ -1,8 +1,31 @@
 {
   "name": "yejian-resume",
-  "version": "3.1.0",
-  "private": true,
-  "description": "页见 · 大学生简历编排工坊：纯静态站点，零依赖，内容只保存在本机浏览器",
+  "version": "3.2.0",
+  "description": "Yejian Resume — a free, privacy-friendly, bilingual (Chinese / English) resume builder for university students. Pure static site, zero dependencies, all data stays in the browser.",
+  "license": "MIT",
+  "author": "soyo6657-cloud",
+  "homepage": "https://soyo6657-cloud.github.io/yejian-resume/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/soyo6657-cloud/yejian-resume.git"
+  },
+  "bugs": {
+    "url": "https://github.com/soyo6657-cloud/yejian-resume/issues"
+  },
+  "keywords": [
+    "resume",
+    "resume-builder",
+    "resume-template",
+    "pdf",
+    "i18n",
+    "bilingual",
+    "static-site",
+    "vanilla-js",
+    "local-first",
+    "privacy",
+    "agent-skill",
+    "ai"
+  ],
   "scripts": {
     "start": "node server.js",
     "build": "node scripts/build.js",

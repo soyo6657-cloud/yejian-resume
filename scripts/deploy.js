@@ -17,7 +17,10 @@ const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 
 /* 公开仓库里除站点外的「完整作品」文件（相对项目根，白名单；不存在则跳过） */
-const PROJECT_ITEMS = ['README.md', '.gitignore', 'package.json', 'server.js', 'scripts', 'docs'];
+const PROJECT_ITEMS = ['README.md', 'CHANGELOG.md', 'LICENSE', '.gitignore', 'package.json', 'server.js', 'scripts', 'docs', '.github'];
+
+/* 仓库 About 的英文描述（与 README 的 English Summary 保持一致） */
+const REPO_DESC = 'Open-source resume builder for university students with automatic Chinese/English language adaptation, privacy-friendly and lightweight.';
 
 function argValue(name, fallback) {
   const i = args.indexOf(name);
@@ -146,13 +149,16 @@ async function main() {
   // 3. 仓库不存在就创建为公开仓库
   if (tryGhApi('GET', 'repos/' + fullName) === null) {
     console.log('创建公开仓库 ' + fullName + ' ...');
-    exec('gh', ['repo', 'create', fullName, '--public', '--description', '页见 · 大学生简历编排工坊（纯静态站点，GitHub Pages 托管）']);
+    exec('gh', ['repo', 'create', fullName, '--public', '--description', REPO_DESC]);
   }
 
-  // 3.5 仓库主页指向线上地址（新建或尚未设置时）
+  // 3.5 仓库 About：描述统一为英文、主页指向线上地址（与当前不一致时才改）
   const repoInfo = tryGhApi('GET', 'repos/' + fullName);
-  if (repoInfo && !repoInfo.homepage) {
-    try { ghApi('PATCH', 'repos/' + fullName, { homepage: pagesUrl }); console.log('已把仓库 Homepage 设为：' + pagesUrl); } catch (e) { /* 非关键，忽略 */ }
+  if (repoInfo && (repoInfo.description !== REPO_DESC || repoInfo.homepage !== pagesUrl)) {
+    try {
+      ghApi('PATCH', 'repos/' + fullName, { description: REPO_DESC, homepage: pagesUrl });
+      console.log('已同步仓库 About：' + REPO_DESC);
+    } catch (e) { /* 非关键，忽略 */ }
   }
 
   // 4. 确保仓库里已有提交（空仓库不能直接创建 blob，先用 Contents API 初始化一个分支）
@@ -192,7 +198,7 @@ async function main() {
   const parentSha = oldRef && oldRef.object && oldRef.object.sha ? oldRef.object.sha : null;
   const tree = ghApi('POST', 'repos/' + fullName + '/git/trees', { tree: treeEntries });
   if (!tree || !tree.sha) throw new Error('创建 tree 失败');
-  const commitBody = { message: argValue('--message', 'deploy: 更新页见站点'), tree: tree.sha };
+  const commitBody = { message: argValue('--message', 'chore: deploy Yejian Resume site'), tree: tree.sha };
   if (parentSha) commitBody.parents = [parentSha];
   const commit = ghApi('POST', 'repos/' + fullName + '/git/commits', commitBody);
   if (!commit || !commit.sha) throw new Error('创建 commit 失败');

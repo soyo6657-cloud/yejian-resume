@@ -1,0 +1,41 @@
+name: Bug report
+description: Something is broken or does not look right
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve Yejian Resume. Please do **not** paste real personal resume data — use the built-in sample or dummy text.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open app.html
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser and version, operating system, interface language (中文 / EN), and whether the resume was imported from a PDF.
+      placeholder: "Chrome 131 on Windows 11, English UI, fresh resume"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or console output
+      description: Optional. Drag in screenshots or paste any console errors.
+    validations:
+      required: false
