@@ -2288,3 +2288,17 @@ html[data-theme="dark"] .exp__segbtn.is-on { background: #f0f0f0; color: #111; }
   .r-block { break-inside: auto; }
   .r-profile { break-inside: avoid; }
 }
+
+/* ---------- 语言切换（中文 / EN） ---------- */
+.langbtn { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #9a9a9a; font: 500 12px/1 var(--font-ui); letter-spacing: .02em; flex: none; }
+.langbtn i { font-style: normal; color: #d6d6d6; }
+.langbtn span { padding: 3px 4px; border-radius: 999px; transition: color .15s ease; }
+.langbtn span.is-on { color: #111; font-weight: 600; }
+.langbtn:hover { border-color: #c9c9c9; }
+.langbtn--sm { height: 30px; }
+html[data-theme="dark"] .langbtn { background: #1b1b1b; border-color: #333; color: #8a8a8a; }
+html[data-theme="dark"] .langbtn span.is-on { color: #f5f5f5; }
+@media (max-width: 760px) { .langbtn { height: 28px; padding: 0 7px; font-size: 11px; } }
+
+/* 英文界面：模板卡片角标「导入原版」 */
+html[data-lang="en"] .tpl--origin strong::after { content: "Imported"; }

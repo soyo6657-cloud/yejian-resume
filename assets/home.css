@@ -1361,3 +1361,10 @@ html.has-waapi .marquee:hover .marquee__track { animation-play-state: running; }
   .wb__cursor, .wb__ripple, .importer__cursor, .importer__ripple { display: none; }
   .js .importer .filecard { opacity: 1; transform: none; }
 }
+
+/* ---------- 语言切换（中文 / EN） ---------- */
+.langbtn { display: inline-flex; align-items: center; gap: 2px; height: 34px; padding: 0 11px; border: 1px solid var(--line, #e3e3e3); border-radius: 999px; background: transparent; color: var(--mute, #8a8a8a); font: 500 12px/1 var(--font-ui, sans-serif); letter-spacing: .02em; }
+.langbtn i { font-style: normal; color: #d6d6d6; }
+.langbtn span { padding: 3px 4px; transition: color .2s ease; }
+.langbtn span.is-on { color: var(--ink, #111); font-weight: 600; }
+.langbtn:hover { border-color: var(--ink, #111); }

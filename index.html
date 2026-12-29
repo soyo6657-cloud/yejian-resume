@@ -24,6 +24,9 @@
 <link rel="shortcut icon" href="assets/favicon.svg?v=3" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3" sizes="180x180">
 <link rel="stylesheet" href="assets/home.css">
+<script src="assets/i18n/zh.js"></script>
+<script src="assets/i18n/en.js"></script>
+<script src="assets/i18n/core.js"></script>
 <script>
 /* 旧链接兼容：#r= 直达简历、?tab= / #tab= 面板参数一律转到工具页 */
 (function () {
@@ -39,7 +42,7 @@
 })();
 </script>
 </head>
-<body>
+<body data-page="home">
 
 <div class="progress" aria-hidden="true"><i></i></div>
 
@@ -58,6 +61,7 @@
     <a href="#templates">模板</a>
     <a href="#aesthetic">美学</a>
   </nav>
+  <button type="button" class="langbtn" data-lang-toggle aria-label="切换界面语言" title="切换界面语言 / Switch language"><span data-lang-label="zh">中文</span><i>/</i><span data-lang-label="en">EN</span></button>
   <a class="btn btn--ink nav__cta" href="app.html">开始制作简历</a>
 </header>
 

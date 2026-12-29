@@ -22,6 +22,19 @@
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const pad2 = (n) => String(n).padStart(2, '0');
 
+  /* ---------- 国际化快捷方式：界面文案随语言切换（zh / en），简历正文里的用户内容不翻译 ---------- */
+const YJ_I18N = window.YJ_I18N || null;
+const YJ_FILL = (s, v) => {
+  if (v == null) return String(s == null ? '' : s);
+  return String(s).replace(/\{(\d+)\}/g, (m, d) => {
+    const x = Array.isArray(v) ? v[Number(d)] : (v && typeof v === 'object' ? v[d] : undefined);
+    return x == null ? m : String(x);
+  });
+};
+const YJ_T = (s, v) => (YJ_I18N ? YJ_I18N.t(s, v) : YJ_FILL(s, v));
+const YJ_BLOCK = (s) => (YJ_I18N ? YJ_I18N.block(s) : s);
+const YJ_EN = () => !!(YJ_I18N && YJ_I18N.isEn());
+
   const svg = (d) => '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   const ICON = {
     grip: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="3.5" r="1.2"/><circle cx="10.5" cy="3.5" r="1.2"/><circle cx="5.5" cy="8" r="1.2"/><circle cx="10.5" cy="8" r="1.2"/><circle cx="5.5" cy="12.5" r="1.2"/><circle cx="10.5" cy="12.5" r="1.2"/></svg>',
@@ -564,58 +577,60 @@
   }
 
   function sampleResume() {
-    const r = blankResume('示例简历');
+    /* 示例内容跟随界面语言：英文界面用英文示例；用户改过任何字段后 sample 标记会被清掉，不再自动替换 */
+    const E = (zh, en) => (YJ_EN() ? en : zh);
+    const r = blankResume(E('示例简历', 'Sample resume'));
     r.sample = true;
     const set = (type, entries) => {
       const b = r.blocks.find((x) => x.type === type);
       if (b) b.entries = entries;
     };
     set('profile', [{
-      name: '林夏',
-      headline: '产品运营实习生（可实习 4 个月 · 每周 4 天）',
+      name: E('林夏', 'Lin Xia'),
+      headline: E('产品运营实习生（可实习 4 个月 · 每周 4 天）', 'Product Operations Intern (available 4 months · 4 days/week)'),
       phone: '138 0000 0000',
       email: 'linxia@example.com',
-      city: '杭州',
+      city: E('杭州', 'Hangzhou'),
       birth: '2005.06',
-      politics: '共青团员',
-      degree: '本科在读（大三）',
+      politics: E('共青团员', 'CYL Member'),
+      degree: E('本科在读（大三）', 'Undergraduate (junior year)'),
       wechat: 'linxia_0606',
       github: 'github.com/linxia-demo',
       website: '',
       photo: ''
     }]);
     set('education', [{
-      school: '示例大学', major: '市场营销', start: '2023.09', end: '2027.06',
-      degree: '本科 · 管理学学士', gpa: 'GPA 3.8/4.0，专业前 10%',
-      courses: '消费者行为学、市场调研与预测、数据分析基础、品牌管理',
-      bullets: '获国家奖学金（专业前 2%）\n担任《市场调研》课程助教，协助 60 名同学完成课题'
+      school: E('示例大学', 'Sample University'), major: E('市场营销', 'Marketing'), start: '2023.09', end: '2027.06',
+      degree: E('本科 · 管理学学士', 'B.A. in Management'), gpa: E('GPA 3.8/4.0，专业前 10%', 'GPA 3.8/4.0, top 10%'),
+      courses: E('消费者行为学、市场调研与预测、数据分析基础、品牌管理', 'Consumer Behavior, Market Research & Forecasting, Data Analysis, Brand Management'),
+      bullets: E('获国家奖学金（专业前 2%）\n担任《市场调研》课程助教，协助 60 名同学完成课题', 'National Scholarship (top 2%)\nTeaching Assistant for Market Research, supported 60 students')
     }]);
     set('internship', [{
-      company: '云帆科技有限公司（示例）', city: '上海', start: '2026.06', end: '2026.09',
-      role: '用户运营实习生', dept: '社区增长组',
-      bullets: '负责 3 个校园社群的内容排期与活动通知，日均触达 1.2 万名用户\n策划「开学季打卡」活动，7 天新增活跃用户 8600 人，活动参与率提升 18%\n整理用户反馈 300 余条，输出 2 份需求文档并推动 3 项功能上线'
+      company: E('云帆科技有限公司（示例）', 'Yunfan Technology (Sample)'), city: E('上海', 'Shanghai'), start: '2026.06', end: '2026.09',
+      role: E('用户运营实习生', 'User Operations Intern'), dept: E('社区增长组', 'Community Growth'),
+      bullets: E('负责 3 个校园社群的内容排期与活动通知，日均触达 1.2 万名用户\n策划「开学季打卡」活动，7 天新增活跃用户 8600 人，活动参与率提升 18%\n整理用户反馈 300 余条，输出 2 份需求文档并推动 3 项功能上线', 'Ran content calendars and event notices for 3 campus communities, reaching 12,000 users a day\nPlanned a back-to-school check-in campaign that added 8,600 active users in 7 days and lifted participation by 18%\nTriaged 300+ pieces of user feedback, wrote 2 requirement docs, and helped ship 3 features')
     }]);
     set('project', [{
-      name: '校园二手书循环平台', role: '发起人 / 产品负责人', start: '2025.03', end: '2025.12',
-      tech: '问卷星、Figma、Excel', link: '',
-      bullets: '调研 420 名同学的书本处理痛点，确定「按课程码匹配」的核心流程\n设计并上线小程序原型，学期内促成 1200 余本教材流转，减少浪费约 1.8 万元\n带领 5 人小组完成推广，单学期注册用户突破 3000 人'
+      name: E('校园二手书循环平台', 'Campus Used-Book Exchange'), role: E('发起人 / 产品负责人', 'Founder / Product Lead'), start: '2025.03', end: '2025.12',
+      tech: E('问卷星、Figma、Excel', 'Wenjuanxing, Figma, Excel'), link: '',
+      bullets: E('调研 420 名同学的书本处理痛点，确定「按课程码匹配」的核心流程\n设计并上线小程序原型，学期内促成 1200 余本教材流转，减少浪费约 1.8 万元\n带领 5 人小组完成推广，单学期注册用户突破 3000 人', 'Surveyed 420 students on how they handle used textbooks and defined a course-code matching flow\nDesigned and launched a mini-program prototype that moved 1,200+ textbooks in one semester, cutting waste by about ¥18,000\nLed a team of 5 on promotion; sign-ups passed 3,000 in a single semester')
     }]);
     set('campus', [{
-      org: '校学生会', role: '宣传部部长', start: '2024.09', end: '2025.06',
-      dept: '宣传部', scale: '统筹 30 人团队',
-      bullets: '统筹迎新晚会、歌手大赛等 6 场校级活动的宣传物料与推文排期\n改版官方公众号栏目，单篇平均阅读量由 1800 提升至 4200'
+      org: E('校学生会', 'Student Union'), role: E('宣传部部长', 'Head of Publicity'), start: '2024.09', end: '2025.06',
+      dept: E('宣传部', 'Publicity Department'), scale: E('统筹 30 人团队', 'Led a 30-person team'),
+      bullets: E('统筹迎新晚会、歌手大赛等 6 场校级活动的宣传物料与推文排期\n改版官方公众号栏目，单篇平均阅读量由 1800 提升至 4200', 'Coordinated promo materials and post schedules for 6 university events, including the welcome gala and singing contest\nRevamped the official WeChat account columns, lifting average reads per post from 1,800 to 4,200')
     }]);
     set('skills', [
-      { label: '语言', detail: '英语 CET-6（586 分），可流畅读写英文文档' },
-      { label: '工具', detail: 'Excel（数据透视表）、PPT、Figma、剪映' },
-      { label: '证书', detail: '普通话二级甲等、全国计算机二级' }
+      { label: E('语言', 'Language'), detail: E('英语 CET-6（586 分），可流畅读写英文文档', 'English CET-6 (586), reads and writes technical docs fluently') },
+      { label: E('工具', 'Tools'), detail: E('Excel（数据透视表）、PPT、Figma、剪映', 'Excel (pivot tables), PowerPoint, Figma, CapCut') },
+      { label: E('证书', 'Certificates'), detail: E('普通话二级甲等、全国计算机二级', 'Mandarin Grade 2A, NCRE Level 2') }
     ]);
     set('awards', [
-      { title: '国家奖学金', date: '2025.11', issuer: '教育部', level: '国家级 · 专业前 2%' },
-      { title: '「挑战杯」创业计划竞赛省级金奖', date: '2025.05', issuer: '省教育厅', level: '省级 · 团队负责人' }
+      { title: E('国家奖学金', 'National Scholarship'), date: '2025.11', issuer: E('教育部', 'Ministry of Education'), level: E('国家级 · 专业前 2%', 'National · Top 2%') },
+      { title: E('「挑战杯」创业计划竞赛省级金奖', '"Challenge Cup" Business Plan Contest, Provincial Gold'), date: '2025.05', issuer: E('省教育厅', 'Provincial Education Department'), level: E('省级 · 团队负责人', 'Provincial · Team Lead') }
     ]);
     set('summary', [{
-      text: '有 1 段互联网用户运营实习和 1 个从 0 到 1 的校园项目经历，习惯用数据衡量效果；沟通推进能力强，能快速上手内容排期、活动策划与用户反馈整理。'
+      text: E('有 1 段互联网用户运营实习和 1 个从 0 到 1 的校园项目经历，习惯用数据衡量效果；沟通推进能力强，能快速上手内容排期、活动策划与用户反馈整理。', 'One user-operations internship in tech and one campus project built from scratch; used to measuring results with data, strong at coordinating, and quick to pick up content scheduling, campaign planning, and user-feedback triage.')
     }]);
     return r;
   }
@@ -999,33 +1014,33 @@
   }
 
   function blockNameOf(b) {
-    if (!b) return '模块';
-    if (b.type === 'custom') return txt(b.title) || '自定义模块';
-    return (TYPES[b.type] && TYPES[b.type].label) || txt(b.title) || '模块';
+    if (!b) return YJ_T('模块');
+    if (b.type === 'custom') return txt(b.title) || YJ_T('自定义模块');
+    return (TYPES[b.type] && TYPES[b.type].label ? YJ_T(TYPES[b.type].label) : '') || txt(b.title) || YJ_T('模块');
   }
 
   /* 对比两个版本，用一句话说明改了什么 */
   function describeChange(prevDoc, curDoc) {
-    if (!prevDoc) return '当前保留的最早版本';
+    if (!prevDoc) return YJ_T('当前保留的最早版本');
     const pRes = (prevDoc.resumes || []), cRes = (curDoc.resumes || []);
     const parts = [];
     if (cRes.length > pRes.length) {
       const added = cRes.filter((r) => !pRes.some((x) => x.id === r.id));
-      parts.push(added.length ? '新增简历「' + (added[0].name || '未命名') + '」' : '新增简历');
+      parts.push(added.length ? YJ_T('新增简历「{0}」', [added[0].name || YJ_T('未命名')]) : YJ_T('新增简历'));
     } else if (cRes.length < pRes.length) {
-      parts.push('删除简历');
+      parts.push(YJ_T('删除简历'));
     }
     const pA = activeResumeOf(prevDoc), cA = activeResumeOf(curDoc);
     if (pA && cA) {
       if (pA.id !== cA.id) {
-        parts.push('切换到「' + (cA.name || '未命名') + '」');
+        parts.push(YJ_T('切换到「{0}」', [cA.name || YJ_T('未命名')]));
       } else {
-        if ((pA.name || '') !== (cA.name || '')) parts.push('重命名为「' + (cA.name || '未命名') + '」');
+        if ((pA.name || '') !== (cA.name || '')) parts.push(YJ_T('重命名为「{0}」', [cA.name || YJ_T('未命名')]));
         const ps = pA.style || {}, cs = cA.style || {};
         if (JSON.stringify(ps) !== JSON.stringify(cs)) {
-          if (ps.template !== cs.template) parts.push('切换模板');
-          else if (ps.layout !== cs.layout) parts.push('切换版式');
-          else parts.push('调整样式');
+          if (ps.template !== cs.template) parts.push(YJ_T('切换模板'));
+          else if (ps.layout !== cs.layout) parts.push(YJ_T('切换版式'));
+          else parts.push(YJ_T('调整样式'));
         }
         const pb = pA.blocks || [], cb = cA.blocks || [];
         const ids = pb.map((b) => b.id);
@@ -1033,33 +1048,40 @@
         const changed = [];
         ids.forEach((id) => {
           const x = pb.find((b) => b.id === id), y = cb.find((b) => b.id === id);
-          if (!x && y) changed.push('新增' + blockNameOf(y));
-          else if (x && !y) changed.push('移除' + blockNameOf(x));
+          if (!x && y) changed.push(YJ_T('新增{0}', [blockNameOf(y)]));
+          else if (x && !y) changed.push(YJ_T('移除{0}', [blockNameOf(x)]));
           else if (x && y && JSON.stringify(x) !== JSON.stringify(y)) changed.push(blockNameOf(y));
         });
-        if (pb.map((b) => b.id).join(',') !== cb.map((b) => b.id).join(',')) changed.push('模块排序');
-        if (changed.length) parts.push('修改 ' + changed.slice(0, 3).join('、') + (changed.length > 3 ? ' 等' : ''));
+        if (pb.map((b) => b.id).join(',') !== cb.map((b) => b.id).join(',')) changed.push(YJ_T('模块排序'));
+        if (changed.length) {
+          const list = changed.slice(0, 3).join(YJ_EN() ? ', ' : '、');
+          parts.push(changed.length > 3 ? YJ_T('修改 {0} 等', [list]) : YJ_T('修改 {0}', [list]));
+        }
       }
     }
-    if (!parts.length) return '更新内容';
+    if (!parts.length) return YJ_T('更新内容');
     return parts.slice(0, 3).join(' · ');
   }
 
   function histTime(ts) {
     const d = new Date(ts), now = new Date();
     const hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
-    if (d.toDateString() === now.toDateString()) return '今天 ' + hm;
+    if (d.toDateString() === now.toDateString()) return YJ_T('今天 {0}', [hm]);
     const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-    if (d.toDateString() === y.toDateString()) return '昨天 ' + hm;
+    if (d.toDateString() === y.toDateString()) return YJ_T('昨天 {0}', [hm]);
+    if (YJ_EN()) {
+      const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
+      return (d.getFullYear() === now.getFullYear() ? '' : d.getFullYear() + ' ') + mon + ' ' + d.getDate() + ' ' + hm;
+    }
     return (d.getFullYear() === now.getFullYear() ? '' : d.getFullYear() + '年') + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm;
   }
 
   function histRel(ts) {
     const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
-    if (s < 60) return '刚刚';
-    if (s < 3600) return Math.floor(s / 60) + ' 分钟前';
-    if (s < 86400) return Math.floor(s / 3600) + ' 小时前';
-    return Math.floor(s / 86400) + ' 天前';
+    if (s < 60) return YJ_T('刚刚');
+    if (s < 3600) return YJ_T('{0} 分钟前', [Math.floor(s / 60)]);
+    if (s < 86400) return YJ_T('{0} 小时前', [Math.floor(s / 3600)]);
+    return YJ_T('{0} 天前', [Math.floor(s / 86400)]);
   }
 
   function currentHistoryId() {
@@ -1079,15 +1101,15 @@
       const cur = it.id === curId;
       const a = activeResumeOf(it.doc);
       const meta = [];
-      if (a) meta.push('简历「' + (a.name || '未命名') + '」');
-      meta.push('模板 ' + templateNameOf(it.doc));
-      meta.push('模块 ' + ((a && a.blocks) ? a.blocks.filter((b) => b.visible !== false).length : 0) + ' 个');
-      if ((it.doc.resumes || []).length > 1) meta.push('共 ' + it.doc.resumes.length + ' 份简历');
+      if (a) meta.push(YJ_T('简历「{0}」', [a.name || YJ_T('未命名')]));
+      meta.push(YJ_T('模板 {0}', [YJ_T(templateNameOf(it.doc))]));
+      meta.push(YJ_T('模块 {0} 个', [(a && a.blocks) ? a.blocks.filter((b) => b.visible !== false).length : 0]));
+      if ((it.doc.resumes || []).length > 1) meta.push(YJ_T('共 {0} 份简历', [it.doc.resumes.length]));
       const tags = [];
       if (cur) tags.push('<span class="hist__tag hist__tag--current">当前</span>');
       if (it.label) tags.push('<span class="hist__tag">' + esc(it.label) + '</span>');
-      else if (!cur) tags.push('<span class="hist__tag">' + (it.kind === 'manual' ? '手动保存' : '自动存档') + '</span>');
-      const act = cur ? '' : '<button type="button" class="btn btn--sm hist__act" data-hist-restore="' + esc(it.id) + '" title="恢复到该版本前，会先把当前内容存为一版">恢复</button>';
+      else if (!cur) tags.push('<span class="hist__tag">' + YJ_T(it.kind === 'manual' ? '手动保存' : '自动存档') + '</span>');
+      const act = cur ? '' : '<button type="button" class="btn btn--sm hist__act" data-hist-restore="' + esc(it.id) + '" title="' + YJ_T('恢复到该版本前，会先把当前内容存为一版') + '">' + YJ_T('恢复') + '</button>';
       return '<div class="hist__item' + (cur ? ' is-current' : '') + '" data-hist-id="' + esc(it.id) + '">' +
         '<div class="hist__rail"><span class="hist__dot"></span></div>' +
         '<div class="hist__body">' +
@@ -1098,7 +1120,7 @@
     }).join('');
     historyList.innerHTML = rows || '<div class="hist__empty">还没有版本记录。修改简历后会自动留存，最多保留最近 5 份；也可以点「立即存一版」手动存档。</div>';
     if (historyCount) {
-      historyCount.textContent = '已保留 ' + histItems.length + ' / ' + HIST_MAX + ' 份自动存档' + (histItems.length >= HIST_MAX ? '（再存会覆盖最早的一版）' : '');
+      historyCount.textContent = YJ_T('已保留 {0} / {1} 份自动存档', [histItems.length, HIST_MAX]) + (histItems.length >= HIST_MAX ? YJ_T('（再存会覆盖最早的一版）') : '');
     }
     syncHistoryBadge();
   }
@@ -1120,7 +1142,7 @@
     if (!historyBadge) return;
     historyBadge.textContent = histItems.length + ' / ' + HIST_MAX;
     const btn = $('#btn-history');
-    if (btn) btn.title = '自动存档 · 修改时间线（已保留 ' + histItems.length + ' / ' + HIST_MAX + ' 份），可回档';
+    if (btn) btn.title = YJ_T('自动存档 · 修改时间线（已保留 {0} / {1} 份），可回档', [histItems.length, HIST_MAX]);
   }
 
   function saveVersionNow(label) {
@@ -1262,7 +1284,7 @@
     if (!list) return;
     list.innerHTML = doc.resumes.map((x) => {
       const on = x.id === r.id;
-      const meta = (x.blocks ? x.blocks.length + ' 个模块' : '') + (x.updatedAt ? ' · ' + new Date(x.updatedAt).toLocaleDateString('zh-CN') : '');
+      const meta = (x.blocks ? YJ_T('{0} 个模块', [x.blocks.length]) : '') + (x.updatedAt ? ' · ' + new Date(x.updatedAt).toLocaleDateString(YJ_EN() ? 'en-US' : 'zh-CN') : '');
       return '<button type="button" class="docitem' + (on ? ' is-on' : '') + '" role="option" aria-selected="' + (on ? 'true' : 'false') + '" data-doc-id="' + esc(x.id) + '">' +
         '<span class="docitem__main"><span class="docitem__name">' + esc(x.name) + '</span>' +
         '<span class="docitem__meta">' + esc(meta.replace(/^ · /, '')) + '</span></span>' +
@@ -1290,11 +1312,11 @@
       html += '<div class="outline-note">当前是<b>原版还原</b>：逐元素可拖动、双击改字；已识别 <b>' + mods.length + ' 个模块</b>。点任意模块或拖动排序会切到<b>模块编辑</b>，也可点顶部「模块编辑」拖模块、换模板。</div>';
     }
     ZONES.forEach((zone) => {
-      const note = zone === 'side' && r.style.layout !== 'two' ? '<em>排在主栏之后</em>' : '';
-      html += '<div class="zone"><div class="zone__label"><span>' + ZONE_LABEL[zone] + '</span>' + note + '</div><div class="zone__items" data-sort-zone="' + zone + '">';
+      const note = zone === 'side' && r.style.layout !== 'two' ? '<em>' + YJ_T('排在主栏之后') + '</em>' : '';
+      html += '<div class="zone"><div class="zone__label"><span>' + YJ_T(ZONE_LABEL[zone]) + '</span>' + note + '</div><div class="zone__items" data-sort-zone="' + zone + '">';
       r.blocks.filter((b) => b.zone === zone).forEach((b) => {
         const t = TYPES[b.type];
-        const name = b.title || t.label;
+        const name = b.title || YJ_T(t.label);
         const on = selected.indexOf(b.id) >= 0;
         html += '<div class="item' + (on ? ' is-selected' : '') + (b.visible ? '' : ' is-hidden') + (selMode ? ' is-picking' : '') + '" data-sort-id="' + esc(b.id) + '" draggable="true" title="' + esc(name) + '">' +
           '<span class="item__grip">' + ICON.grip + '</span>' +
@@ -1313,7 +1335,7 @@
     const used = new Set(r.blocks.map((b) => b.type));
     addChips.innerHTML = Object.keys(TYPES)
       .filter((k) => k !== 'profile' && (TYPES[k].multiple || !used.has(k)))
-      .map((k) => '<button type="button" class="chip" data-add="' + k + '">+ ' + TYPES[k].label + '</button>')
+      .map((k) => '<button type="button" class="chip" data-add="' + k + '">+ ' + YJ_T(TYPES[k].label) + '</button>')
       .join('');
     updateSelbar();
   }
@@ -1327,13 +1349,14 @@
     const off = !!(f.prefix && b && Array.isArray(b.labelOff) && b.labelOff.indexOf(f.k) >= 0);
     const prefix = f.prefix && b ? profilePrefix(b, f) : '';
     const tag = prefix && prefix !== f.prefix ? '<span class="field__tag" title="简历里显示的自定义小标题">' + esc(prefix) + '</span>' : '';
+    const prefixT = YJ_T(prefix);
     const eye = f.prefix
       ? '<button type="button" class="ibtn field__eye' + (off ? ' is-off' : '') + '" data-act="label-toggle" data-key="' + f.k + '"' +
-        ' aria-pressed="' + (off ? 'false' : 'true') + '" title="' + (off ? '在简历中显示「' + esc(prefix) + '：」' : '在简历中隐藏「' + esc(prefix) + '：」') + '">' +
+        ' aria-pressed="' + (off ? 'false' : 'true') + '" title="' + esc(off ? YJ_T('在简历中显示「{0}：」', [prefixT]) : YJ_T('在简历中隐藏「{0}：」', [prefixT])) + '">' +
         (off ? ICON.eyeOff : ICON.eye) + '</button>'
       : '';
     const pen = f.prefix
-      ? '<button type="button" class="ibtn field__act" data-act="label-edit" data-key="' + f.k + '" title="修改简历里的小标题（如把「' + esc(prefix) + '」改成「手机」）">' + ICON.edit + '</button>'
+      ? '<button type="button" class="ibtn field__act" data-act="label-edit" data-key="' + f.k + '" title="' + esc(YJ_T('修改简历里的小标题（如把「{0}」改成「{1}」）', [prefixT, YJ_T('手机')])) + '">' + ICON.edit + '</button>'
       : '';
     const head = '<span class="field__label"><span class="field__label-text">' + esc(f.label) + '</span>' + tag + eye + pen + '</span>';
     if (f.type === 'photo') {
@@ -1359,7 +1382,7 @@
   }
 
   function entryTitle(t, e) {
-    return t.fields.filter((f) => f.role === 'title').map((f) => txt(e[f.k])).filter(Boolean)[0] || '未填写';
+    return t.fields.filter((f) => f.role === 'title').map((f) => txt(e[f.k])).filter(Boolean)[0] || YJ_T('未填写');
   }
 
   function entryCardHtml(b, e, i) {
@@ -1393,7 +1416,7 @@
     const picked = selectedIds();
     let html = '';
     if (picked.length > 1) {
-      html += '<div class="notice"><span>已选择 ' + picked.length + ' 个模块：拖动任意一个即可整体移动，也可一起删除</span>' +
+      html += '<div class="notice"><span>' + YJ_T('已选择 {0} 个模块：拖动任意一个即可整体移动，也可一起删除', [picked.length]) + '</span>' +
         '<span class="notice__acts"><button type="button" class="btn btn--sm" data-act="sel-clear">取消选择</button>' +
         '<button type="button" class="btn btn--sm btn--danger" data-act="sel-del">删除所选</button></span></div>';
     }
@@ -1402,17 +1425,17 @@
     }
     const ef = !!(ui.efold && ui.efold[b.type]);
     html += '<div class="ehead' + (ef ? ' is-folded' : '') + '"><div class="ehead__top">' +
-      '<button type="button" class="ehead__title" data-act="efold" aria-expanded="' + (ef ? 'false' : 'true') + '" title="点击收起 / 展开模块设置">' + esc(b.title || t.label) + '</button>' +
-      '<span class="ehead__type">' + esc(t.label) + '</span><span class="ehead__chev" aria-hidden="true"></span></div><div class="fields">';
-    html += '<label class="field"><span class="field__label">模块标题</span><input type="text" data-block-title value="' + esc(b.title) + '" placeholder="' + esc(t.label) + '"' + (t.noTitle ? ' disabled' : '') + '></label>';
+      '<button type="button" class="ehead__title" data-act="efold" aria-expanded="' + (ef ? 'false' : 'true') + '" title="' + YJ_T('点击收起 / 展开模块设置') + '">' + esc(b.title || YJ_T(t.label)) + '</button>' +
+      '<span class="ehead__type">' + esc(YJ_T(t.label)) + '</span><span class="ehead__chev" aria-hidden="true"></span></div><div class="fields">';
+    html += '<label class="field"><span class="field__label">模块标题</span><input type="text" data-block-title value="' + esc(b.title) + '" placeholder="' + esc(YJ_T(t.label)) + '"' + (t.noTitle ? ' disabled' : '') + '></label>';
     if (r.style.layout === 'grid') {
       html += '<div class="field"><span class="field__label">卡片宽度</span><div class="seg"><button type="button" class="seg__btn' + (bs.span === 2 ? '' : ' is-on') + '" data-act="span-1">半宽</button><button type="button" class="seg__btn' + (bs.span === 2 ? ' is-on' : '') + '" data-act="span-2">整宽</button></div></div>';
     } else if (r.style.layout !== 'timeline') {
-      html += '<label class="field"><span class="field__label">所在位置</span><select data-block-zone>' + ZONES.map((z) => '<option value="' + z + '"' + (b.zone === z ? ' selected' : '') + '>' + ZONE_LABEL[z] + '</option>').join('') + '</select></label>';
+      html += '<label class="field"><span class="field__label">所在位置</span><select data-block-zone>' + ZONES.map((z) => '<option value="' + z + '"' + (b.zone === z ? ' selected' : '') + '>' + YJ_T(ZONE_LABEL[z]) + '</option>').join('') + '</select></label>';
     }
     html += '<div class="field field--wide"><span class="field__label">显示</span><div class="seg"><button type="button" class="seg__btn' + (b.visible ? ' is-on' : '') + '" data-act="show">显示</button><button type="button" class="seg__btn' + (b.visible ? '' : ' is-on') + '" data-act="hide">隐藏</button></div></div>';
     if (!t.noTitle) {
-      html += '<label class="field"><span class="field__label">标题样式</span><select data-block-style="title">' + BLOCK_TITLE_STYLES.map((v) => '<option value="' + v + '"' + (bs.title === v ? ' selected' : '') + '>' + (v === 'inherit' ? '跟随全局' : TITLE_LABEL[v]) + '</option>').join('') + '</select></label>';
+      html += '<label class="field"><span class="field__label">标题样式</span><select data-block-style="title">' + BLOCK_TITLE_STYLES.map((v) => '<option value="' + v + '"' + (bs.title === v ? ' selected' : '') + '>' + (v === 'inherit' ? YJ_T('跟随全局') : YJ_T(TITLE_LABEL[v])) + '</option>').join('') + '</select></label>';
     }
     html += '<label class="field"><span class="field__label">上方间距</span><input type="range" min="0" max="32" step="2" value="' + bs.gapTop + '" data-block-style="gapTop"></label>';
     html += '<div class="field field--wide"><span class="field__label">模块底色</span><div class="seg"><button type="button" class="seg__btn' + (bs.tint ? '' : ' is-on') + '" data-act="tint-off">无</button><button type="button" class="seg__btn' + (bs.tint ? ' is-on' : '') + '" data-act="tint-on">浅色底</button></div></div>';
@@ -1433,13 +1456,13 @@
           '</div><p class="hint">导入 PDF 时，年龄、性别等没进固定字段的头部信息会保留在这里；删掉对应行即可移除。</p></div>';
       }
     } else {
-      html += '<div class="entries-bar"><span>' + b.entries.length + ' 个' + esc(t.entryName || '条目') + '</span>' +
+      html += '<div class="entries-bar"><span>' + esc(YJ_T('{0} 个{1}', [b.entries.length, YJ_T(t.entryName || '条目')])) + '</span>' +
         '<span class="entries-bar__acts"><button type="button" class="chip chip--mini" data-act="fold-all">全部收起</button>' +
         '<button type="button" class="chip chip--mini" data-act="unfold-all">全部展开</button></span></div>';
       html += '<div class="entries" data-sort-zone="entries:' + esc(b.id) + '">';
       b.entries.forEach((e, i) => { html += entryCardHtml(b, e, i); });
       html += '</div>';
-      html += '<button type="button" class="btn btn--block" data-act="add-entry">+ 添加' + esc(t.entryName || '条目') + '</button>';
+      html += '<button type="button" class="btn btn--block" data-act="add-entry">' + esc(YJ_T('+ 添加{0}', [YJ_T(t.entryName || '条目')])) + '</button>';
     }
     if (b.type === 'profile') {
       html += '<p class="hint hint--line">字段右侧的眼睛控制简历里是否显示「电话：」这类小标题；姓名、求职意向和照片不加小标题。</p>';
@@ -1563,9 +1586,12 @@
       return '<label class="field field--wide"><span class="field__label">' + label + '<output data-out="' + k + '">' + rangeText(k, s[k], unit) + '</output></span>' +
         '<input type="range" min="' + r[0] + '" max="' + r[1] + '" step="' + r[2] + '" value="' + s[k] + '" data-style="' + k + '" data-unit="' + (unit || '') + '"></label>';
     };
-    const colors = (k, label, presets) => '<div class="field field--wide"><span class="field__label">' + label + '</span><div class="swatches">' +
-      presets.map((c) => '<button type="button" class="swatch' + (String(s[k]).toLowerCase() === c ? ' is-on' : '') + '" style="background:' + c + '" data-color-key="' + k + '" data-color="' + c + '" aria-label="' + label + ' ' + c + '"></button>').join('') +
-      '<input type="color" value="' + esc(s[k]) + '" data-style="' + k + '" aria-label="' + label + '"></div></div>';
+    const colors = (k, label, presets) => {
+      const lab = YJ_T(label);
+      return '<div class="field field--wide"><span class="field__label">' + esc(lab) + '</span><div class="swatches">' +
+        presets.map((c) => '<button type="button" class="swatch' + (String(s[k]).toLowerCase() === c ? ' is-on' : '') + '" style="background:' + c + '" data-color-key="' + k + '" data-color="' + c + '" aria-label="' + esc(lab + ' ' + c) + '"></button>').join('') +
+        '<input type="color" value="' + esc(s[k]) + '" data-style="' + k + '" aria-label="' + esc(lab) + '"></div></div>';
+    };
     const pairs = (obj) => Object.keys(obj).map((k) => [k, obj[k]]);
     const decoRange = (d, key, label) => {
       const r = DECO_RANGES[key];
@@ -1576,12 +1602,12 @@
       opts.map((o) => '<button type="button" class="seg__btn' + (String(d[key]) === String(o[0]) ? ' is-on' : '') + '" data-deco="' + esc(d.id) + '" data-deco-act="set" data-deco-key="' + key + '" data-value="' + o[0] + '">' + o[1] + '</button>').join('') + '</div></div>';
     const decoSummary = (d) => {
       const bits = [];
-      if (d.kind === 'band') bits.push(d.at === 'bottom' ? '底部' : '顶部', d.height + 'px');
-      else if (d.kind === 'bar') bits.push(d.at === 'right' ? '右侧' : '左侧', d.width + 'px');
+      if (d.kind === 'band') bits.push(YJ_T(d.at === 'bottom' ? '底部' : '顶部'), d.height + 'px');
+      else if (d.kind === 'bar') bits.push(YJ_T(d.at === 'right' ? '右侧' : '左侧'), d.width + 'px');
       else if (d.kind === 'block') bits.push(d.w + '%×' + d.h + '%');
-      else if (d.kind === 'side') bits.push('自动到底');
-      else if (d.kind === 'header') bits.push('铺满页眉');
-      bits.push('不透明 ' + d.alpha + '%', '圆角 ' + d.radius + 'px');
+      else if (d.kind === 'side') bits.push(YJ_T('自动到底'));
+      else if (d.kind === 'header') bits.push(YJ_T('铺满页眉'));
+      bits.push(YJ_T('不透明 {0}%', [d.alpha]), YJ_T('圆角 {0}px', [d.radius]));
       return bits.join(' · ');
     };
     const decoInkRow = (d) => '<div class="deco__field deco__field--wide"><span class="deco__k">文字颜色</span>' +
@@ -1598,16 +1624,16 @@
       return '<div class="dx' + (d.on ? '' : ' is-off') + (open ? ' is-open' : '') + '" data-deco="' + esc(d.id) + '">' +
         '<div class="dx__row" data-deco-open="' + esc(d.id) + '" role="button" tabindex="0" aria-expanded="' + (open ? 'true' : 'false') + '">' +
         '<i class="dx__chip" style="background:' + esc(d.color) + '"></i>' +
-        '<b class="dx__name">' + meta.label + '</b>' +
+        '<b class="dx__name">' + YJ_T(meta.label) + '</b>' +
         '<span class="dx__sum">' + decoSummary(d) + '</span>' +
         '<button type="button" class="deco__btn" data-deco-act="on" aria-pressed="' + (d.on ? 'true' : 'false') + '" title="' + (d.on ? '隐藏这个装饰' : '显示这个装饰') + '">' + (d.on ? ICON.eye : ICON.eyeOff) + '</button>' +
-        '<button type="button" class="deco__btn deco__btn--del" data-deco-act="del" title="删除这个装饰">' + ICON.trash + '</button>' +
+        '<button type="button" class="deco__btn deco__btn--del" data-deco-act="del" title="' + YJ_T('删除这个装饰') + '">' + ICON.trash + '</button>' +
         '<i class="dx__chev" aria-hidden="true"></i>' +
         '</div>' +
         (open ? '<div class="dx__panel">' +
           '<div class="deco__field deco__field--wide"><span class="deco__k">颜色</span><div class="swatches swatches--sm">' +
-          ACCENTS.map((c) => '<button type="button" class="swatch swatch--sm' + (d.color.toLowerCase() === c ? ' is-on' : '') + '" style="background:' + c + '" data-deco-color="' + c + '" aria-label="色块颜色 ' + c + '"></button>').join('') +
-          '<input type="color" value="' + esc(d.color) + '" data-deco="' + esc(d.id) + '" data-deco-key="color" aria-label="自定义色块颜色"></div></div>' +
+          ACCENTS.map((c) => '<button type="button" class="swatch swatch--sm' + (d.color.toLowerCase() === c ? ' is-on' : '') + '" style="background:' + c + '" data-deco-color="' + c + '" aria-label="' + esc(YJ_T('色块颜色 {0}', [c])) + '"></button>').join('') +
+          '<input type="color" value="' + esc(d.color) + '" data-deco="' + esc(d.id) + '" data-deco-key="color" aria-label="' + YJ_T('自定义色块颜色') + '"></div></div>' +
           '<div class="deco__grid">' + decoRange(d, 'alpha', '不透明度') + decoRange(d, 'radius', '圆角') + extra + '</div>' +
           ((d.kind === 'side' || d.kind === 'header') ? decoInkRow(d) : '') +
           '<p class="deco__hint">' + hint + '</p>' +
@@ -1618,11 +1644,11 @@
       '<p class="hint hint--line">点一行展开调整颜色、尺寸与文字颜色；右侧图标可隐藏或删除。侧栏 / 页眉色块会自动反白文字，避免看不清。</p>' +
       ((s.decos || []).length ? '<div class="decos">' + s.decos.map(decoCard).join('') + '</div>' : '<div class="deco__empty">还没有装饰。需要底色或色带时从下面添加。</div>') +
       '<div class="deco__add"><span class="deco__add-label">添加装饰</span><div class="chips">' +
-      DECO_ORDER.map((k) => '<button type="button" class="chip chip--mini" data-deco-add="' + k + '">＋ ' + DECO_KINDS[k].label + '</button>').join('') +
+      DECO_ORDER.map((k) => '<button type="button" class="chip chip--mini" data-deco-add="' + k + '">＋ ' + YJ_T(DECO_KINDS[k].label) + '</button>').join('') +
       '</div></div></div>';
 
     const sp = ui.sp === 'element' ? 'element' : 'layout';
-    const subnav = '<div class="subnav" role="tablist" aria-label="样式分类">' +
+    const subnav = '<div class="subnav" role="tablist" aria-label="' + YJ_T('样式分类') + '">' +
       [['layout', '版型'], ['element', '元素排布']].map((o) => '<button type="button" class="subnav__btn' + (sp === o[0] ? ' is-on' : '') + '" role="tab" aria-selected="' + (sp === o[0] ? 'true' : 'false') + '" data-sp="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
 
     const og = originOf(current());
@@ -1633,16 +1659,16 @@
       ? '<button type="button" class="tpl tpl--origin' + (s.template === ORIGIN_ID ? ' is-on' : '') + '" data-tpl="origin" title="导入时识别出的原版式，随时可以切回来">' + thumbHtml(ogStyle) + '<strong>' + esc(og.name) + '</strong><small>' + esc(og.desc) + '</small></button>'
       : '';
     const ogNote = og && s.template !== ORIGIN_ID
-      ? '<p class="tpl-origin-note">已保留导入时的原版式（' + esc(og.desc) + '）。<button type="button" data-tpl="origin">切回原简历模板</button></p>'
+      ? '<p class="tpl-origin-note">' + YJ_T('已保留导入时的原版式（{0}）。', [esc(og.desc)]) + '<button type="button" data-tpl="origin">切回原简历模板</button></p>'
       : '';
     const tplGroup = '<div class="group"><h3>模板</h3>' +
-      '<div class="tpl-cats" role="tablist" aria-label="按结构筛选模板">' + TPL_CATS.map((c) => {
+      '<div class="tpl-cats" role="tablist" aria-label="' + YJ_T('按结构筛选模板') + '">' + TPL_CATS.map((c) => {
         const n = TEMPLATES.filter((t) => c[0] === 'all' || structureOf(templateStyle(t)).cat === c[0]).length + (og && (c[0] === 'all' || structureOf(ogStyle).cat === c[0]) ? 1 : 0);
         const on = tplCat === c[0];
         return '<button type="button" class="tpl-cat' + (on ? ' is-on' : '') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-tpl-cat="' + c[0] + '">' + c[1] + '<i>' + n + '</i></button>';
       }).join('') + '</div>' + ogNote +
       '<div class="tpl-grid">' + ogCard +
-      TEMPLATES.filter((t) => tplCat === 'all' || structureOf(templateStyle(t)).cat === tplCat).map((t) => '<button type="button" class="tpl' + (s.template === t.id ? ' is-on' : '') + '" data-tpl="' + t.id + '">' + thumbHtml(templateStyle(t)) + '<strong>' + t.name + '</strong><small>' + t.desc + '</small></button>').join('') +
+      TEMPLATES.filter((t) => tplCat === 'all' || structureOf(templateStyle(t)).cat === tplCat).map((t) => '<button type="button" class="tpl' + (s.template === t.id ? ' is-on' : '') + '" data-tpl="' + t.id + '">' + thumbHtml(templateStyle(t)) + '<strong>' + esc(YJ_T(t.name)) + '</strong><small>' + esc(YJ_T(t.desc)) + '</small></button>').join('') +
       '</div>' + '</div>';
 
     const layoutGroup = '<div class="group"><h3>版式</h3><div class="fields">' +
@@ -1709,9 +1735,9 @@
     const modsForStyle = moduleTitles(current());
     const ogForNote = originOf(current());
     const modeNote = canvasOn()
-      ? '<div class="style-mode-note">当前是<b>原版还原</b>（' + current().canvas.elements.length + ' 个元素）。' +
-        (ogForNote ? '已按导入版式识别出<b>「' + esc(ogForNote.name) + '」</b>（' + esc(ogForNote.desc) + '），切到模块编辑会先按它呈现，之后换任何模板都能随时切回。' : '改版式、模板或颜色会自动切到<b>模块编辑</b>，把识别出的 ' + modsForStyle.length + ' 个模块套用新样式，内容保持不变。') +
-        '<br><button type="button" class="btn btn--sm btn--primary" data-style-to-blocks="1">切到模块编辑</button></div>'
+      ? '<div class="style-mode-note">' + YJ_T('当前是<b>原版还原</b>（{0} 个元素）。', [current().canvas.elements.length]) +
+        (ogForNote ? YJ_T('已按导入版式识别出<b>「{0}」</b>（{1}），切到模块编辑会先按它呈现，之后换任何模板都能随时切回。', [esc(ogForNote.name), esc(ogForNote.desc)]) : YJ_T('改版式、模板或颜色会自动切到<b>模块编辑</b>，把识别出的 {0} 个模块套用新样式，内容保持不变。', [modsForStyle.length])) +
+        '<br><button type="button" class="btn btn--sm btn--primary" data-style-to-blocks="1">' + YJ_T('切到模块编辑') + '</button></div>'
       : '';
     paneStyle.innerHTML = modeNote + subnav + (sp === 'layout'
       ? tplGroup + layoutGroup + typeGroup + texGroup + spaceGroup + cssGroup
@@ -1779,7 +1805,7 @@
     add('技能与证书', sk && sk.entries.some((e) => txt(e.label) || txt(e.detail)) ? 'ok' : 'warn', sk ? sk.id : pid, '写清工具、语言与证书名称');
 
     const n = wordCount(allText(r));
-    add('篇幅在 350–900 字', n >= 350 && n <= 900 ? 'ok' : 'warn', '', '当前约 ' + n + ' 字；一页简历通常 400–800 字');
+    add('篇幅在 350–900 字', n >= 350 && n <= 900 ? 'ok' : 'warn', '', YJ_T('当前约 {0} 字；一页简历通常 400–800 字', [n]));
 
     const score = Math.round(items.filter((i) => i.state === 'ok').length / items.length * 100);
     const summary = score >= 90 ? '可以放心投递了。' : score >= 70 ? '基础完整，再补几处会更稳。' : '还有不少关键信息没填完。';
@@ -1816,15 +1842,16 @@
 
   function renderEntry(t, e, mode, index) {
     const v = (k) => txt(e[k]);
+    const endText = (x) => (x === '至今' ? YJ_T('至今') : x);
     const byRole = (role) => t.fields.filter((f) => f.role === role);
     const tl = mode.tl;
     let title = byRole('title').map((f) => v(f.k)).filter(Boolean).join('');
     if (mode.dropTitle) title = '';
     const title2 = byRole('title2').filter((f) => !(tl && f.k === 'date')).map((f) => v(f.k)).filter(Boolean).join(' · ');
-    const period = [v('start'), v('end')].filter(Boolean).join(' – ');
+    const period = [v('start'), endText(v('end'))].filter(Boolean).join(' – ');
     const sub = byRole('sub').concat(byRole('detail')).map((f) => v(f.k)).filter(Boolean).join(' · ');
     const sub2 = byRole('sub2').map((f) => v(f.k)).filter(Boolean).join(' · ');
-    const meta = byRole('meta').map((f) => (v(f.k) ? '<div class="r-meta"><span>' + esc(f.label) + '：</span>' + esc(v(f.k)) + '</div>' : '')).join('');
+    const meta = byRole('meta').map((f) => (v(f.k) ? '<div class="r-meta"><span>' + esc(YJ_T(f.label)) + (YJ_EN() ? ': ' : '：') + '</span>' + esc(v(f.k)) + '</div>' : '')).join('');
     const text = byRole('text').map((f) => (v(f.k) ? '<p class="r-text">' + esc(v(f.k)) + '</p>' : '')).join('');
     const bullets = lines(e.bullets);
     const dateOnly = tl ? byRole('title2').filter((f) => f.k === 'date').map((f) => v(f.k)).filter(Boolean).join('') : '';
@@ -1841,7 +1868,7 @@
     let html = '<div class="r-entry' + (tl ? ' r-tl' : '') + '"' + (index == null ? '' : ' data-entry="' + index + '"') + '>';
     if (tl) {
       const start = v('start');
-      const end = v('end');
+      const end = endText(v('end'));
       const date = period
         ? (start ? '<span>' + esc(start) + '</span>' : '') + (end ? '<span>– ' + esc(end) + '</span>' : '')
         : (dateOnly ? '<span>' + esc(dateOnly) + '</span>' : '');
@@ -1870,7 +1897,7 @@
       .filter((c) => c.v)
       .map((c) => {
         const icon = iconMode && CONTACT_ICON[c.f.k] ? '<i class="r-contact__i">' + svg(CONTACT_ICON[c.f.k]) + '</i>' : '';
-        const label = c.f.prefix && off.indexOf(c.f.k) < 0 && iconMode !== 1 ? '<em class="r-contact__k">' + esc(profilePrefix(b, c.f)) + '：</em>' : '';
+        const label = c.f.prefix && off.indexOf(c.f.k) < 0 && iconMode !== 1 ? '<em class="r-contact__k">' + esc(YJ_T(profilePrefix(b, c.f))) + (YJ_EN() ? ': ' : '：') + '</em>' : '';
         return '<span>' + icon + label + esc(c.v) + '</span>';
       });
     /* 头部附加信息（基本信息 / 年龄 / 性别 …）排在联系方式前面，保证导入时这些文字不丢。
@@ -1927,9 +1954,9 @@
       body = parts.join('');
     }
     const empty = !body;
-    if (empty) body = '<div class="r-empty">点击填写「' + esc(b.title || t.label) + '」</div>';
+    if (empty) body = '<div class="r-empty">' + esc(YJ_T('点击填写「{0}」', [b.title || YJ_T(t.label)])) + '</div>';
     const bs = b.style || defaultBlockStyle();
-    const name = b.title || t.label;
+    const name = b.title || YJ_T(t.label);
     const freeMode = s.layout === 'free';
     const fp = freeMode ? sanitizeFree(b.free) : null;
     const cls = 'r-block r-block--' + b.type + (bs.tint ? ' r-block--tint' : '') + (count >= 2 ? ' is-timeline' : '') + (empty ? ' is-empty' : '') + (freeMode ? ' is-free' : '');
@@ -3077,12 +3104,12 @@
       const r0 = current();
       const mods = moduleTitles(r0);
       const modHtml = mods.length
-        ? '<br><br>已自动识别 <b>' + mods.length + ' 个模块</b>：<div class="cv-insp__mods">' + mods.map((n) => '<span>' + esc(n) + '</span>').join('') + '</div>' +
+        ? '<br><br>' + YJ_T('已自动识别 {0} 个模块', ['<b>' + mods.length + '</b>']) + '：<div class="cv-insp__mods">' + mods.map((n) => '<span>' + esc(n) + '</span>').join('') + '</div>' +
           '点左侧任意模块、顶部「模块编辑」或下面按钮，即可像原生简历一样拖动排序，并到「样式」页一键换模板（内容保持不变）。<br><br>' +
           '<button type="button" class="btn btn--sm btn--primary cv-insp__switch" data-mode-switch="blocks">切到模块编辑</button>'
         : '<br><br>没能从这份 PDF 的文字里识别出模块，可继续逐元素编辑；也可以把文字复制出来用「导入 TXT」生成模块化简历。';
       host.innerHTML = '<div class="cv-insp"><div class="cv-insp__empty">' +
-        '这份简历按原 PDF 版式还原，共 ' + r0.canvas.elements.length + ' 个可编辑元素。<br><br>' +
+        YJ_T('这份简历按原 PDF 版式还原，共 {0} 个可编辑元素。', [r0.canvas.elements.length]) + '<br><br>' +
         '<b>单击</b>选中并拖动，<b>双击文字</b>直接改内容，<b>拖右下角手柄</b>缩放（按住 Shift 等比）。<br><br>' +
         '<b>Shift / Ctrl 点击</b>可选中多个元素一起拖动、复制或删除；拖动时会吸附到纸张中线与其他元素的边缘。<br><br>' +
         '选中后在这里可以精调字号、颜色、坐标和层级。' + modHtml + '</div></div>';
@@ -3092,8 +3119,8 @@
     if (ids.length > 1) {
       const counts = {};
       ids.forEach((id) => { const e = canvasEl(id); if (e) counts[e.type] = (counts[e.type] || 0) + 1; });
-      const summary = Object.keys(counts).map((k) => (typeName[k] || k) + ' ' + counts[k]).join(' · ');
-      host.innerHTML = '<div class="cv-insp"><div class="cv-insp__row"><span>已选</span><b>' + ids.length + ' 个元素</b></div>' +
+      const summary = Object.keys(counts).map((k) => YJ_T(typeName[k] || k) + ' ' + counts[k]).join(' · ');
+      host.innerHTML = '<div class="cv-insp"><div class="cv-insp__row"><span>' + YJ_T('已选') + '</span><b>' + YJ_T('{0} 个元素', [ids.length]) + '</b></div>' +
         '<div class="cv-insp__multi">' + esc(summary) + '<br>拖动任意一个可整组移动；按住 Shift / Ctrl 点击可增减选中。</div>' +
         '<div class="cv-insp__acts"><button type="button" class="btn btn--sm" data-cv-act="dup-sel">复制所选</button>' +
         '<button type="button" class="btn btn--sm" data-cv-act="del-sel">删除所选</button>' +
@@ -3130,7 +3157,7 @@
     rows += numRow('Y', 'y', -400, 3000, 1);
     rows += '<div class="cv-insp__row"><span>层级</span><div class="cv-insp__acts"><button type="button" class="btn btn--sm" data-cv-act="up">上移一层</button>' +
       '<button type="button" class="btn btn--sm" data-cv-act="down">下移一层</button></div></div>';
-    host.innerHTML = '<div class="cv-insp"><div class="cv-insp__row"><span>类型</span><b>' + (typeName[ce.type] || '元素') + '</b></div>' + rows +
+    host.innerHTML = '<div class="cv-insp"><div class="cv-insp__row"><span>类型</span><b>' + YJ_T(typeName[ce.type] || '元素') + '</b></div>' + rows +
       '<div class="cv-insp__acts"><button type="button" class="btn btn--sm" data-cv-act="dup">复制一份</button>' +
       '<button type="button" class="btn btn--sm" data-cv-act="del">删除</button></div></div>';
   }
@@ -3332,7 +3359,7 @@
     sheetWrap.style.height = Math.round(paper.offsetHeight * z) + 'px';
     zoomLabel.textContent = Math.round(z * 100) + '%';
     const pages = Math.max(1, Math.ceil((paper.offsetHeight - 2 * m) / pageH - 0.001));
-    pageInfo.textContent = '约 ' + pages + ' 页';
+    pageInfo.textContent = pages === 1 ? YJ_T('约 1 页') : YJ_T('约 {0} 页', [pages]);
     if (breaks.childElementCount !== pages - 1) {
       breaks.innerHTML = '';
       for (let i = 1; i < pages; i++) {
@@ -3340,7 +3367,7 @@
         line.className = 'breaks__line';
         const tag = document.createElement('span');
         tag.className = 'breaks__tag';
-        tag.textContent = '分页';
+        tag.textContent = YJ_T('分页');
         breaks.appendChild(line);
         breaks.appendChild(tag);
       }
@@ -3433,7 +3460,7 @@
 
   function agentOriginLine() {
     const st = apiGetState();
-    return st.hasOrigin ? '\n- 旧简历信息：这份简历由 PDF 导入，带「原简历模板」（' + st.originName + '：' + st.originDesc + '）。套用站内模板后原模板仍保留，可用 applyTemplate("origin") 切回。' : '';
+    return st.hasOrigin ? '\n' + YJ_T('- 旧简历信息：这份简历由 PDF 导入，带「原简历模板」（{0}：{1}）。套用站内模板后原模板仍保留，可用 applyTemplate("origin") 切回。', [st.originName, st.originDesc]) : '';
   }
 
   /* 一键接入指令：复制后粘贴给任何 Agent，它就知道站点、接口、当前简历与离线快照，并能实时接管编辑器 */
@@ -3441,38 +3468,38 @@
     const urls = agentUrlInfo();
     const st = apiGetState();
     const snap = agentSnapshot();
-    const mods = (st.modules || []).map((m) => m.title).join('、') || '（暂无）';
-    const tplNames = TEMPLATES.map((t) => t.id + ' ' + t.name).join('、');
+    const mods = (st.modules || []).map((m) => m.title).join(YJ_EN() ? ', ' : '、') || YJ_T('（暂无）');
+    const tplNames = TEMPLATES.map((t) => t.id + ' ' + YJ_T(t.name)).join(YJ_EN() ? ', ' : '、');
     const L = [];
     L.push('你是我的「页见简历」编排助手，已经接入我的在线简历编辑器。请读完本指令直接开始工作，不需要再问我要网址、接口或简历内容。');
     L.push('');
     L.push('一、站点与文档');
-    L.push('- 编辑器：' + urls.app);
-    L.push('- 首页：' + urls.home);
-    L.push('- Skill 完整手册：' + urls.skill);
-    L.push('- 接口说明（llms.txt）：' + urls.llms);
-    L.push('- JSON Schema：' + urls.schema);
+    L.push(YJ_T('- 编辑器：{0}', [urls.app]));
+    L.push(YJ_T('- 首页：{0}', [urls.home]));
+    L.push(YJ_T('- Skill 完整手册：{0}', [urls.skill]));
+    L.push(YJ_T('- 接口说明（llms.txt）：{0}', [urls.llms]));
+    L.push(YJ_T('- JSON Schema：{0}', [urls.schema]));
     L.push('');
     L.push('二、第一步：接入（能操作浏览器的 Agent 必做）');
     L.push('1. 在我的浏览器里打开编辑器（如果我已打开本页，直接在当前标签页操作），等 `window.Qingjian && window.Qingjian.ready === true`。');
     L.push('2. 调用 `Qingjian.connect({ name: "你的名字" })`；页面预览栏会出现「Agent 已接入」。');
-    L.push('3. 调用 `Qingjian.getState()` 和 `Qingjian.getResume()` 读取我当前的简历（名字应为「' + st.name + '」）；之后每次修改都直接调用接口，页面和我的编辑界面会实时刷新。');
+    L.push(YJ_T('3. 调用 `Qingjian.getState()` 和 `Qingjian.getResume()` 读取我当前的简历（名字应为「{0}」）；之后每次修改都直接调用接口，页面和我的编辑界面会实时刷新。', [st.name]));
     L.push('   - 也可用 postMessage：`{ source: "qingjian-agent", id: "1", action: "getState", payload: [] }`，页面回复 `{ source: "qingjian", id, ok, ... }`。');
-    L.push('   - 如果你打开的是隔离的浏览器、看不到名为「' + st.name + '」的简历：用第五节离线快照 `Qingjian.setResume(快照)` 载入后再编辑，完成后按第六节把结果交回给我。');
+    L.push('   - ' + YJ_T('如果你打开的是隔离的浏览器、看不到名为「{0}」的简历：用第五节离线快照 `Qingjian.setResume(快照)` 载入后再编辑，完成后按第六节把结果交回给我。', [st.name]));
     L.push('4. 如果你不能操作浏览器：走「离线模式」——用第五节的离线快照工作，把修改结果写成 `Qingjian.patch({...})` 或 `Qingjian.applyOps([...])` 形式的 JSON 代码块（或完整友好 JSON）交给我，我会粘贴回本站「接口」页点「应用修改」。');
     L.push('');
     L.push('三、站点能力与数据结构（必须遵守）');
     L.push('- 一份简历 = { name, style, blocks, canvas?, origin? }；友好 JSON 里 blocks 是对象（按模块类型作键）：profile（基本信息：姓名 name、求职意向 headline、电话 phone、邮箱 email、照片 photo、附加信息 extras、页眉标签 badge、求职意向标签 headlineLabel…）、education、internship、project、campus、skills、awards、summary、custom（自定义模块数组）。多条目模块用 entries: [{...}]；要点写在 bullets，每行一条；日期写「2025.06」「至今」。');
     L.push('- style 常用字段：template（模板 id）、layout（one | two | timeline | grid | free）、headerStyle、titleStyle、accent（主色 #rrggbb）、ink（正文色）、font（sans | serif | kai | mono）、fontSize（12–16）、lineHeight（1.35–1.9）、marginX（28–64）、marginY（24–64）、blockGap（8–28）、entryGap（4–18）、bullet、entryStyle、skillTag、watermark、deco 等；未知字段会被忽略并给出 warnings。');
-    L.push('- 模板（applyTemplate 的 id，共 ' + TEMPLATES.length + ' 套）：' + tplNames + '。PDF 导入的旧简历另有 "origin"（原简历模板）。');
+    L.push(YJ_T('- 模板（applyTemplate 的 id，共 {0} 套）：{1}。PDF 导入的旧简历另有 "origin"（原简历模板）。', [TEMPLATES.length, tplNames]));
     L.push('- 常用接口：getState、getResume、getFriendly、setResume、patch、setStyle、applyTemplate(id)、setBlock、addBlock、removeBlock、moveBlock、addEntry、setEntry、removeEntry、moveEntry、applyOps([...])、undo、redo、setMode("canvas"|"blocks")、importText、importPdf、shareLink、saveVersion、getHistory、getSiteInfo、connect、disconnect。完整说明见 llms.txt 或 `Qingjian.getSpec()`。');
     L.push('- 旧简历适配规则（PDF 导入的简历）：默认先进「原版还原」画布（resume.canvas 逐元素，可逐元素改字、拖动），`setMode("blocks")` 切到模块编辑；套用任意站内模板时只保留旧简历的文字与模块，旧版元素与色块（「个人简历」标签、无值分组前缀、原 customCss、原标题色带）全部丢弃并按新模板重排，同名重复技能标签去重，超过一页会自动压缩间距 / 字号保持一页；切回 applyTemplate("origin") 才恢复原版式。');
     L.push('- 导出：我点顶栏「导出 PDF」在导出窗口里选纸张（A4 / Letter / 16开 / B5 / A3）与彩色 / 灰度后另存 PDF；你改完后提醒我导出即可。');
     L.push('- 写作与排版原则：一页 A4 优先；要点动词开头、带数字结果（STAR）；不要编造经历，缺信息先问我；默认模块顺序 基本信息 → 教育背景 → 项目 / 实习 → 技能 → 校园 / 荣誉 → 自我评价。');
     L.push('');
     L.push('四、当前简历概况（实时以 getState() / getResume() 为准）');
-    L.push('- 简历名：' + st.name + '；模板：' + st.template + '；版式：' + st.layout + '；模式：' + st.mode + '；页数：' + st.pages + '；共 ' + st.resumes + ' 份简历');
-    L.push('- 模块（' + (st.modules || []).length + ' 个）：' + mods + agentOriginLine());
+    L.push(YJ_T('- 简历名：{0}；模板：{1}；版式：{2}；模式：{3}；页数：{4}；共 {5} 份简历', [st.name, st.template, st.layout, st.mode, st.pages, st.resumes]));
+    L.push(YJ_T('- 模块（{0} 个）：{1}', [(st.modules || []).length, mods]) + YJ_BLOCK(agentOriginLine()));
     L.push('');
     L.push('五、离线快照（不含照片 base64 与原版画布元素；供离线模式 / 隔离浏览器载入用）');
     L.push('```json');
@@ -3485,7 +3512,7 @@
     L.push('- 大改前先 `Qingjian.saveVersion("改前备份")`；只改当前简历，不删我的其他简历；数据只在本机浏览器，不要上传外传。');
     L.push('- 交回给我的 JSON 可以是完整友好 JSON，也可以是 patch / applyOps；我会粘贴到「接口」页应用。');
     L.push('- 接入成功后请先告诉我「已接入页见简历编辑器」，并报出当前简历名与模板名。');
-    return L.join('\n');
+    return YJ_BLOCK(L.join('\n'));
   }
 
   /* DeepSeek Harness 专用免下载待命指令：用 Harness 自带的电脑 / 浏览器控制直接接管当前页面，
@@ -3494,8 +3521,8 @@
     const urls = agentUrlInfo();
     const st = apiGetState();
     const snap = agentSnapshot();
-    const mods = (st.modules || []).map((m) => m.title).join('、') || '（暂无）';
-    const tplNames = TEMPLATES.map((t) => t.id + ' ' + t.name).join('、');
+    const mods = (st.modules || []).map((m) => m.title).join(YJ_EN() ? ', ' : '、') || YJ_T('（暂无）');
+    const tplNames = TEMPLATES.map((t) => t.id + ' ' + YJ_T(t.name)).join(YJ_EN() ? ', ' : '、');
     const L = [];
     L.push('你是我的「页见简历」编排助手（DeepSeek Harness）。你已经准备好，现在处于【待命状态】。');
     L.push('');
@@ -3503,28 +3530,28 @@
     L.push('');
     L.push('【DeepSeek Harness 专用交托 · 免下载直连】');
     L.push('- 不要下载或运行 handoff/start-handoff.bat、handoff/yejian-handoff.mjs，不要使用 127.0.0.1:17898 的本地交托通道，也不要要求我下载任何文件。请直接用 DeepSeek Harness 自带的电脑控制（CUA / cua_run_code）与浏览器控制来操作我已打开的 Chrome 窗口。');
-    L.push('- 我当前打开的页见编辑器：' + urls.app + '（简历「' + st.name + '」· 模板 ' + st.template + ' · 模式 ' + st.mode + ' · 约 ' + st.pages + ' 页 · 模块：' + mods + '）。');
+    L.push(YJ_T('- 我当前打开的页见编辑器：{0}（简历「{1}」· 模板 {2} · 模式 {3} · 约 {4} 页 · 模块：{5}）。', [urls.app, st.name, st.template, st.mode, st.pages, mods]));
     L.push('- 接入步骤：1) 用你的电脑 / 浏览器控制找到我 Chrome 里已打开的页见编辑器标签页（不要关闭或刷新它，不要打开隔离浏览器来代替）；2) 在页面里等 `window.Qingjian && window.Qingjian.ready === true`；3) 在当前标签页调用 `Qingjian.connect({ name: "DeepSeek Harness" })`，预览栏会亮起「Agent 已接入」；4) 调用 `Qingjian.getState()` 和 `Qingjian.getFriendly()`（或 getResume()）读取当前简历；5) 先只读汇报简历名、模板、模块、页数，然后待命。');
     L.push('- 如果你的浏览器控制工具能直接执行页面 JS，就在当前标签页执行上面的调用。如果只能操作桌面界面：用 CUA 观察 Chrome 当前窗口，在地址栏打开 DevTools 控制台或在页面内执行同一段 JS；也可以先用下面的离线快照了解当前简历。不要要求我下载任何文件。');
-    L.push('- 如果 CUA / 浏览器控制不可用，只能打开隔离浏览器而看不到「' + st.name + '」：退回离线模式——用下面的离线快照工作，把修改结果写成 `Qingjian.patch({...})`、`Qingjian.applyOps([...])` 或完整友好 JSON 交给我粘贴；不要直接改我的其他简历。');
+    L.push(YJ_T('- 如果 CUA / 浏览器控制不可用，只能打开隔离浏览器而看不到「{0}」：退回离线模式——用下面的离线快照工作，把修改结果写成 `Qingjian.patch({...})`、`Qingjian.applyOps([...])` 或完整友好 JSON 交给我粘贴；不要直接改我的其他简历。', [st.name]));
     L.push('');
     L.push('【站点与文档】');
-    L.push('- 编辑器：' + urls.app + ' ｜ 首页：' + urls.home);
-    L.push('- Skill 完整手册：' + urls.skill + ' ｜ 接口说明 llms.txt：' + urls.llms + ' ｜ JSON Schema：' + urls.schema);
+    L.push(YJ_T('- 编辑器：{0} ｜ 首页：{1}', [urls.app, urls.home]));
+    L.push(YJ_T('- Skill 完整手册：{0} ｜ 接口说明 llms.txt：{1} ｜ JSON Schema：{2}', [urls.skill, urls.llms, urls.schema]));
     L.push('- 完整接口说明也可以在页面里调 `Qingjian.getSpec()` 读取，或直接看 llms.txt。');
     L.push('');
     L.push('【站点能力速览（必须遵守）】');
     L.push('- 一份简历 = { name, style, blocks, canvas?, origin? }；友好 JSON 里 blocks 是对象（按模块类型作键）：profile（基本信息：姓名 name、求职意向 headline、电话 phone、邮箱 email、照片 photo、附加信息 extras、页眉标签 badge、求职意向标签 headlineLabel…）、education、internship、project、campus、skills、awards、summary、custom（自定义模块数组）。多条目模块用 entries: [{...}]；要点写在 bullets，每行一条；日期写「2025.06」「至今」。');
     L.push('- style 常用字段：template（模板 id）、layout（one | two | timeline | grid | free）、headerStyle、titleStyle、accent（主色 #rrggbb）、ink（正文色）、font（sans | serif | kai | mono）、fontSize（12–16）、lineHeight（1.35–1.9）、marginX（28–64）、marginY（24–64）、blockGap（8–28）、entryGap（4–18）、bullet、entryStyle、skillTag、watermark、deco 等；未知字段会被忽略并给出 warnings。');
-    L.push('- 模板（applyTemplate 的 id，共 ' + TEMPLATES.length + ' 套）：' + tplNames + '。PDF 导入的旧简历另有 "origin"（原简历模板）。');
+    L.push(YJ_T('- 模板（applyTemplate 的 id，共 {0} 套）：{1}。PDF 导入的旧简历另有 "origin"（原简历模板）。', [TEMPLATES.length, tplNames]));
     L.push('- 常用接口：getState、getResume、getFriendly、setResume、patch、setStyle、applyTemplate(id)、setBlock、addBlock、removeBlock、moveBlock、addEntry、setEntry、removeEntry、moveEntry、applyOps([...])、undo、redo、setMode("canvas"|"blocks")、importText、importPdf、shareLink、saveVersion、getHistory、getSiteInfo、connect、disconnect。完整说明见 llms.txt 或 `Qingjian.getSpec()`。');
     L.push('- 旧简历适配规则（PDF 导入的简历）：默认先进「原版还原」画布（resume.canvas 逐元素，可逐元素改字、拖动），`setMode("blocks")` 切到模块编辑；套用任意站内模板时只保留旧简历的文字与模块，旧版元素与色块（「个人简历」标签、无值分组前缀、原 customCss、原标题色带）全部丢弃并按新模板重排，同名重复技能标签去重，超过一页会自动压缩间距 / 字号保持一页；切回 applyTemplate("origin") 才恢复原版式。');
     L.push('- 导出：我点顶栏「导出 PDF」在导出窗口里选纸张（A4 / Letter / 16开 / B5 / A3）与彩色 / 灰度后另存 PDF；你改完后提醒我导出即可。');
     L.push('- 写作与排版原则：一页 A4 优先；要点动词开头、带数字结果（STAR）；不要编造经历，缺信息先问我；默认模块顺序 基本信息 → 教育背景 → 项目 / 实习 → 技能 → 校园 / 荣誉 → 自我评价。');
     L.push('');
     L.push('【当前简历概况（离线快照，不含照片 base64 与画布元素；实时数据用 getState() / getResume() 读取）】');
-    L.push('- 简历名：' + st.name + '；模板：' + st.template + '；版式：' + st.layout + '；模式：' + st.mode + '；页数：' + st.pages + '；共 ' + st.resumes + ' 份简历');
-    L.push('- 模块（' + (st.modules || []).length + ' 个）：' + mods + agentOriginLine());
+    L.push(YJ_T('- 简历名：{0}；模板：{1}；版式：{2}；模式：{3}；页数：{4}；共 {5} 份简历', [st.name, st.template, st.layout, st.mode, st.pages, st.resumes]));
+    L.push(YJ_T('- 模块（{0} 个）：{1}', [(st.modules || []).length, mods]) + YJ_BLOCK(agentOriginLine()));
     L.push('```json');
     L.push(JSON.stringify(snap, null, 1));
     L.push('```');
@@ -3532,7 +3559,7 @@
     L.push('【工作方式】');
     L.push('- 第一步（只读）：接管当前页面并读取状态确认连接，回复我「已就绪」并概述你看到的简历（简历名、模板、模块、页数），然后待命，不要做任何修改。');
     L.push('- 等我在对话里给出第一句要求后再开始修改；每次改完用一句话说明改了什么；大改前先 `Qingjian.saveVersion("改前备份")`；只改当前简历，不删我的其他简历；数据只在本机，不要外传。');
-    return L.join('\n');
+    return YJ_BLOCK(L.join('\n'));
   }
 
   /* Codex 专用免下载待命指令：用 Codex 自带的浏览器 / 电脑控制（browser / chrome / computer-use 插件）
@@ -3541,8 +3568,8 @@
     const urls = agentUrlInfo();
     const st = apiGetState();
     const snap = agentSnapshot();
-    const mods = (st.modules || []).map((m) => m.title).join('、') || '（暂无）';
-    const tplNames = TEMPLATES.map((t) => t.id + ' ' + t.name).join('、');
+    const mods = (st.modules || []).map((m) => m.title).join(YJ_EN() ? ', ' : '、') || YJ_T('（暂无）');
+    const tplNames = TEMPLATES.map((t) => t.id + ' ' + YJ_T(t.name)).join(YJ_EN() ? ', ' : '、');
     const L = [];
     L.push('你是我的「页见简历」编排助手（Codex）。你已经准备好，现在处于【待命状态】。');
     L.push('');
@@ -3550,28 +3577,28 @@
     L.push('');
     L.push('【Codex 专用交托 · 免下载直连】');
     L.push('- 不要下载或运行 handoff/start-handoff.bat、handoff/yejian-handoff.mjs，不要使用 127.0.0.1:17898 的本地交托通道，也不要要求我下载任何文件。请直接用 Codex 自带的浏览器控制（browser / chrome 插件）或电脑控制（computer-use 插件）来操作我已打开的 Chrome 窗口。');
-    L.push('- 我当前打开的页见编辑器：' + urls.app + '（简历「' + st.name + '」· 模板 ' + st.template + ' · 模式 ' + st.mode + ' · 约 ' + st.pages + ' 页 · 模块：' + mods + '）。');
-    L.push('- 接入步骤：1) 先用你的浏览器工具列出现有标签页（如 browser 插件的 openTabs / 列出用户标签页），找到 URL 以「' + urls.app + '」开头、或标题里带「页见」的那个标签页；2) 认领 / 接管这个已打开的标签页（如 browser.user.claimTab(tab)），不要新开窗口、不要关闭或刷新它、不要改用隔离浏览器；3) 在页面里等 `window.Qingjian && window.Qingjian.ready === true`；4) 在当前标签页执行 `Qingjian.connect({ name: "Codex" })`，预览栏会亮起「Agent 已接入」；5) 执行 `Qingjian.getState()` 和 `Qingjian.getFriendly()`（或 getResume()）读取当前简历；6) 先只读汇报简历名、模板、模块、页数，然后待命。');
+    L.push(YJ_T('- 我当前打开的页见编辑器：{0}（简历「{1}」· 模板 {2} · 模式 {3} · 约 {4} 页 · 模块：{5}）。', [urls.app, st.name, st.template, st.mode, st.pages, mods]));
+    L.push(YJ_T('接入步骤：1) 先用你的浏览器工具列出现有标签页（如 browser 插件的 openTabs / 列出用户标签页），找到 URL 以「{0}」开头、或标题里带「页见」的那个标签页；2) 认领 / 接管这个已打开的标签页（如 browser.user.claimTab(tab)），不要新开窗口、不要关闭或刷新它、不要改用隔离浏览器；3) 在页面里等 `window.Qingjian && window.Qingjian.ready === true`；4) 在当前标签页执行 `Qingjian.connect({ name: "Codex" })`，预览栏会亮起「Agent 已接入」；5) 执行 `Qingjian.getState()` 和 `Qingjian.getFriendly()`（或 getResume()）读取当前简历；6) 先只读汇报简历名、模板、模块、页数，然后待命。', [urls.app]).replace(/^/, '- '));
     L.push('- 如果你的浏览器工具能直接执行页面 JS，就在认领后的当前标签页执行上面的调用。如果只能操作桌面界面：用电脑控制观察 Chrome 当前窗口，在地址栏打开 DevTools 控制台或在页面内执行同一段 JS；也可以先用下面的离线快照了解当前简历。不要要求我下载任何文件。');
-    L.push('- 如果你当前是只读沙箱 / 没有浏览器或电脑控制工具（例如命令行 codex exec 的默认沙箱）而看不到「' + st.name + '」：退回离线模式——用下面的离线快照工作，把修改结果写成 `Qingjian.patch({...})`、`Qingjian.applyOps([...])` 或完整友好 JSON 交给我粘贴；不要直接改我的其他简历。');
+    L.push(YJ_T('- 如果你当前是只读沙箱 / 没有浏览器或电脑控制工具（例如命令行 codex exec 的默认沙箱）而看不到「{0}」：退回离线模式——用下面的离线快照工作，把修改结果写成 `Qingjian.patch({...})`、`Qingjian.applyOps([...])` 或完整友好 JSON 交给我粘贴；不要直接改我的其他简历。', [st.name]));
     L.push('');
     L.push('【站点与文档】');
-    L.push('- 编辑器：' + urls.app + ' ｜ 首页：' + urls.home);
-    L.push('- Skill 完整手册：' + urls.skill + ' ｜ 接口说明 llms.txt：' + urls.llms + ' ｜ JSON Schema：' + urls.schema);
+    L.push(YJ_T('- 编辑器：{0} ｜ 首页：{1}', [urls.app, urls.home]));
+    L.push(YJ_T('- Skill 完整手册：{0} ｜ 接口说明 llms.txt：{1} ｜ JSON Schema：{2}', [urls.skill, urls.llms, urls.schema]));
     L.push('- 完整接口说明也可以在页面里调 `Qingjian.getSpec()` 读取，或直接看 llms.txt。');
     L.push('');
     L.push('【站点能力速览（必须遵守）】');
     L.push('- 一份简历 = { name, style, blocks, canvas?, origin? }；友好 JSON 里 blocks 是对象（按模块类型作键）：profile（基本信息：姓名 name、求职意向 headline、电话 phone、邮箱 email、照片 photo、附加信息 extras、页眉标签 badge、求职意向标签 headlineLabel…）、education、internship、project、campus、skills、awards、summary、custom（自定义模块数组）。多条目模块用 entries: [{...}]；要点写在 bullets，每行一条；日期写「2025.06」「至今」。');
     L.push('- style 常用字段：template（模板 id）、layout（one | two | timeline | grid | free）、headerStyle、titleStyle、accent（主色 #rrggbb）、ink（正文色）、font（sans | serif | kai | mono）、fontSize（12–16）、lineHeight（1.35–1.9）、marginX（28–64）、marginY（24–64）、blockGap（8–28）、entryGap（4–18）、bullet、entryStyle、skillTag、watermark、deco 等；未知字段会被忽略并给出 warnings。');
-    L.push('- 模板（applyTemplate 的 id，共 ' + TEMPLATES.length + ' 套）：' + tplNames + '。PDF 导入的旧简历另有 "origin"（原简历模板）。');
+    L.push(YJ_T('- 模板（applyTemplate 的 id，共 {0} 套）：{1}。PDF 导入的旧简历另有 "origin"（原简历模板）。', [TEMPLATES.length, tplNames]));
     L.push('- 常用接口：getState、getResume、getFriendly、setResume、patch、setStyle、applyTemplate(id)、setBlock、addBlock、removeBlock、moveBlock、addEntry、setEntry、removeEntry、moveEntry、applyOps([...])、undo、redo、setMode("canvas"|"blocks")、importText、importPdf、shareLink、saveVersion、getHistory、getSiteInfo、connect、disconnect。完整说明见 llms.txt 或 `Qingjian.getSpec()`。');
     L.push('- 旧简历适配规则（PDF 导入的简历）：默认先进「原版还原」画布（resume.canvas 逐元素，可逐元素改字、拖动），`setMode("blocks")` 切到模块编辑；套用任意站内模板时只保留旧简历的文字与模块，旧版元素与色块（「个人简历」标签、无值分组前缀、原 customCss、原标题色带）全部丢弃并按新模板重排，同名重复技能标签去重，超过一页会自动压缩间距 / 字号保持一页；切回 applyTemplate("origin") 才恢复原版式。');
     L.push('- 导出：我点顶栏「导出 PDF」在导出窗口里选纸张（A4 / Letter / 16开 / B5 / A3）与彩色 / 灰度后另存 PDF；你改完后提醒我导出即可。');
     L.push('- 写作与排版原则：一页 A4 优先；要点动词开头、带数字结果（STAR）；不要编造经历，缺信息先问我；默认模块顺序 基本信息 → 教育背景 → 项目 / 实习 → 技能 → 校园 / 荣誉 → 自我评价。');
     L.push('');
     L.push('【当前简历概况（离线快照，不含照片 base64 与画布元素；实时数据用 getState() / getResume() 读取）】');
-    L.push('- 简历名：' + st.name + '；模板：' + st.template + '；版式：' + st.layout + '；模式：' + st.mode + '；页数：' + st.pages + '；共 ' + st.resumes + ' 份简历');
-    L.push('- 模块（' + (st.modules || []).length + ' 个）：' + mods + agentOriginLine());
+    L.push(YJ_T('- 简历名：{0}；模板：{1}；版式：{2}；模式：{3}；页数：{4}；共 {5} 份简历', [st.name, st.template, st.layout, st.mode, st.pages, st.resumes]));
+    L.push(YJ_T('- 模块（{0} 个）：{1}', [(st.modules || []).length, mods]) + YJ_BLOCK(agentOriginLine()));
     L.push('```json');
     L.push(JSON.stringify(snap, null, 1));
     L.push('```');
@@ -3579,7 +3606,7 @@
     L.push('【工作方式】');
     L.push('- 第一步（只读）：认领当前标签页并读取状态确认连接，回复我「已就绪」并概述你看到的简历（简历名、模板、模块、页数），然后待命，不要做任何修改。');
     L.push('- 等我在对话里给出第一句要求后再开始修改；每次改完用一句话说明改了什么；大改前先 `Qingjian.saveVersion("改前备份")`；只改当前简历，不删我的其他简历；数据只在本机，不要外传。');
-    return L.join('\n');
+    return YJ_BLOCK(L.join('\n'));
   }
 
   /* 旧简历适配指令：实时导入旧简历后复制，让 Agent 校对模块、改写要点、选模板并压到一页 */
@@ -3588,29 +3615,29 @@
     const st = apiGetState();
     const r = current();
     const snap = agentSnapshot();
-    const mods = (st.modules || []).map((m) => m.title).join('、') || '（未识别出模块）';
+    const mods = (st.modules || []).map((m) => m.title).join(YJ_EN() ? ', ' : '、') || YJ_T('（未识别出模块）');
     const els = (r.canvas && r.canvas.elements) || [];
     const kinds = { text: 0, rect: 0, path: 0, image: 0 };
     els.forEach((e) => { if (e.type in kinds) kinds[e.type]++; });
-    const tplNames = TEMPLATES.map((t) => t.id + ' ' + t.name).join('、');
+    const tplNames = TEMPLATES.map((t) => t.id + ' ' + YJ_T(t.name)).join(YJ_EN() ? ', ' : '、');
     const L = [];
     L.push('你是我的「页见简历」旧简历适配助手。我刚把旧简历 PDF 导入页见，请帮我把自动识别结果校对、改写并适配成一份更好的简历。');
     L.push('');
     L.push('一、接入方式');
-    L.push('- 编辑器：' + urls.app + '；Skill：' + urls.skill + '；接口说明：' + urls.llms + '；Schema：' + urls.schema);
-    L.push('- 能操作浏览器：打开编辑器 → 等 `window.Qingjian && window.Qingjian.ready` → 调用 `Qingjian.connect({ name: "你的名字" })` → `Qingjian.getState()` / `Qingjian.getResume()` 读取我的当前简历（名字应为「' + st.name + '」；看不到时用第四节离线快照 `Qingjian.setResume(快照)` 载入）。之后直接用接口修改，页面实时刷新。');
+    L.push(YJ_T('- 编辑器：{0}；Skill：{1}；接口说明：{2}；Schema：{3}', [urls.app, urls.skill, urls.llms, urls.schema]));
+    L.push(YJ_T('- 能操作浏览器：打开编辑器 → 等 `window.Qingjian && window.Qingjian.ready` → 调用 `Qingjian.connect({ name: "你的名字" })` → `Qingjian.getState()` / `Qingjian.getResume()` 读取我的当前简历（名字应为「{0}」；看不到时用第四节离线快照 `Qingjian.setResume(快照)` 载入）。之后直接用接口修改，页面实时刷新。', [st.name]));
     L.push('- 只能聊天（不能操作浏览器）：按第四节离线快照工作，把结果写成 `Qingjian.patch({...})` / `Qingjian.applyOps([...])` 或完整友好 JSON 代码块交给我，我粘贴回「接口」页应用（缺失的照片、原简历模板与原版画布会自动保留）。');
     L.push('');
     L.push('二、这次导入的现状');
-    L.push('- 简历名：' + st.name + '；当前模板：' + st.template + '；模式：' + st.mode + '；页数：' + st.pages);
-    L.push('- 原简历模板：' + (st.hasOrigin ? st.originName + '（' + st.originDesc + '）' : '无'));
-    L.push('- 自动识别出的模块（' + (st.modules || []).length + ' 个）：' + mods);
-    if (els.length) L.push('- 原版还原画布：' + els.length + ' 个元素（文字 ' + kinds.text + ' · 色块 ' + kinds.rect + ' · 图形 ' + kinds.path + ' · 图片 ' + kinds.image + '）；原始文字按 y、x 排序可从 `Qingjian.getResume().canvas.elements`（type=text）里读到。');
+    L.push(YJ_T('- 简历名：{0}；当前模板：{1}；模式：{2}；页数：{3}', [st.name, st.template, st.mode, st.pages]));
+    L.push('- ' + YJ_T('原简历模板：{0}', [st.hasOrigin ? st.originName + '（' + st.originDesc + '）' : YJ_T('无')]));
+    L.push(YJ_T('- 自动识别出的模块（{0} 个）：{1}', [(st.modules || []).length, mods]));
+    if (els.length) L.push(YJ_T('- 原版还原画布：{0} 个元素（文字 {1} · 色块 {2} · 图形 {3} · 图片 {4}）；原始文字按 y、x 排序可从 `Qingjian.getResume().canvas.elements`（type=text）里读到。', [els.length, kinds.text, kinds.rect, kinds.path, kinds.image]));
     L.push('');
     L.push('三、请你依次完成');
     L.push('1. 校对模块：检查自动识别的模块、标题、条目有没有归错类或拆错（例如把项目写进实习、技能写进自我评价、要点混进标题）；用 setEntry / addEntry / removeEntry / moveBlock / setBlock / patch 修正结构，缺的字段先留空或问我，不要编造。');
     L.push('2. 改写文字：把口语化、堆砌的描述改成 STAR 量化要点（动词开头、带数字或结果）；没有数据的地方保留原意并标出来让我补。');
-    L.push('3. 选模板：从以下站内模板挑一套适合这份简历、能放进一页的（applyTemplate(id)：套用时会只保留文字与模块、丢弃旧版元素与色块并按新模板重排，内容过长会自动压缩间距 / 字号保持一页；想保留原版式就用 applyTemplate("origin") 切回）：' + tplNames + '。');
+    L.push(YJ_T('3. 选模板：从以下站内模板挑一套适合这份简历、能放进一页的（applyTemplate(id)：套用时会只保留文字与模块、丢弃旧版元素与色块并按新模板重排，内容过长会自动压缩间距 / 字号保持一页；想保留原版式就用 applyTemplate("origin") 切回）：{0}。', [tplNames]));
     L.push('4. 收尾：切到模块编辑 setMode("blocks")（或保留原版式 canvas），确认页数不超过 1 页，然后用一句话总结你改了哪些模块、选了哪套模板、当前几页。');
     L.push('- 规则：数据只在本机浏览器；不删我的其它简历；大改前先 `Qingjian.saveVersion("改前备份")`；每次修改我都会在页面上实时看到。');
     L.push('');
@@ -3618,7 +3645,7 @@
     L.push('```json');
     L.push(JSON.stringify(snap, null, 1));
     L.push('```');
-    return L.join('\n');
+    return YJ_BLOCK(L.join('\n'));
   }
 
   function renderAgentSummary() {
@@ -3627,20 +3654,23 @@
     const r = current();
     const st = apiGetState();
     const t = TEMPLATES.find((x) => x.id === st.template);
-    const tplName = st.template === ORIGIN_ID ? (ORIGIN_NAME + (st.originName && st.originName !== ORIGIN_NAME ? '（' + st.originName + '）' : '')) : (t ? t.name : st.template) + ' · ' + st.template;
+    const tplName = st.template === ORIGIN_ID
+      ? (YJ_T(ORIGIN_NAME) + (st.originName && st.originName !== ORIGIN_NAME ? '（' + st.originName + '）' : ''))
+      : ((t ? YJ_T(t.name) : st.template) + ' · ' + st.template);
     const els = (r.canvas && r.canvas.elements) || [];
     const kinds = { text: 0, rect: 0, path: 0, image: 0, other: 0 };
     els.forEach((e) => { kinds[e.type in kinds ? e.type : 'other']++; });
-    const mods = (st.modules || []).map((m) => '<span>' + esc(m.title) + '</span>').join('') || '<span>暂无模块</span>';
+    const mods = (st.modules || []).map((m) => '<span>' + esc(m.title) + '</span>').join('') || '<span>' + YJ_T('暂无模块') + '</span>';
+    const modeText = st.mode === 'canvas' ? YJ_T('原版还原') : YJ_T('模块编辑');
     let rows = '';
-    rows += '<div class="agentsum__row"><span>简历</span><span><b>' + esc(st.name) + '</b>（共 ' + st.resumes + ' 份 · ' + (st.mode === 'canvas' ? '原版还原' : '模块编辑') + '）</span></div>';
-    rows += '<div class="agentsum__row"><span>模板</span><span><b>' + esc(tplName) + '</b> · 版式 ' + esc(st.layout) + ' · 约 ' + st.pages + ' 页</span></div>';
-    rows += '<div class="agentsum__row"><span>模块</span><span class="agentsum__mods">' + mods + '</span></div>';
+    rows += '<div class="agentsum__row"><span>' + YJ_T('简历') + '</span><span><b>' + esc(st.name) + '</b>' + YJ_T('（共 {0} 份 · {1}）', [st.resumes, modeText]) + '</span></div>';
+    rows += '<div class="agentsum__row"><span>' + YJ_T('模板') + '</span><span><b>' + esc(tplName) + '</b> · ' + YJ_T('版式 {0} · 约 {1} 页', [esc(st.layout), st.pages]) + '</span></div>';
+    rows += '<div class="agentsum__row"><span>' + YJ_T('模块') + '</span><span class="agentsum__mods">' + mods + '</span></div>';
     if (st.hasOrigin) {
-      rows += '<div class="agentsum__row"><span>旧简历</span><span>原简历模板「<b>' + esc(st.originName) + '</b>」：' + esc(st.originDesc) + '</span></div>';
-      if (els.length) rows += '<div class="agentsum__row"><span>原版画布</span><span>' + els.length + ' 个元素（文字 ' + kinds.text + ' · 色块 ' + kinds.rect + ' · 图形 ' + kinds.path + ' · 图片 ' + kinds.image + '）' + (st.mode === 'canvas' ? '，当前处于原版还原' : '，已保留可随时切回') + '</span></div>';
+      rows += '<div class="agentsum__row"><span>' + YJ_T('旧简历') + '</span><span>' + YJ_T('原简历模板「{0}」：{1}', [esc(st.originName || ''), esc(st.originDesc || '')]) + '</span></div>';
+      if (els.length) rows += '<div class="agentsum__row"><span>' + YJ_T('原版画布') + '</span><span>' + YJ_T('{0} 个元素（文字 {1} · 色块 {2} · 图形 {3} · 图片 {4}）{5}', [els.length, kinds.text, kinds.rect, kinds.path, kinds.image, st.mode === 'canvas' ? YJ_T('，当前处于原版还原') : YJ_T('，已保留可随时切回')]) + '</span></div>';
     } else {
-      rows += '<div class="agentsum__row"><span>旧简历</span><span>—（普通简历，不是 PDF 导入的旧简历）</span></div>';
+      rows += '<div class="agentsum__row"><span>' + YJ_T('旧简历') + '</span><span>' + YJ_T('—（普通简历，不是 PDF 导入的旧简历）') + '</span></div>';
     }
     host.innerHTML = rows;
   }
@@ -3649,16 +3679,16 @@
     const pill = $('#agent-pill'), ptext = $('#agent-pill-text');
     if (pill) {
       pill.hidden = !agentSession;
-      if (agentSession && ptext) ptext.textContent = 'Agent 已接入：' + agentSession.name;
+      if (agentSession && ptext) ptext.textContent = YJ_T('Agent 已接入：{0}', [agentSession.name]);
     }
     const box = $('#agent-state'), stEl = $('#agent-state-text'), logEl = $('#agent-log');
     if (box) box.classList.toggle('is-on', !!agentSession);
     if (stEl) {
       if (agentSession) {
         const last = agentLog[agentLog.length - 1];
-        stEl.textContent = '已接入：' + agentSession.name + '（' + new Date(agentSession.at).toTimeString().slice(0, 8) + ' 接入，已操作 ' + Math.max(0, agentLog.length - 1) + ' 步' + (last && last.name !== 'connect' ? '，最近 ' + last.name : '') + '）';
+        stEl.textContent = YJ_T('已接入：{0}（{1} 接入，已操作 {2} 步{3}）', [agentSession.name, new Date(agentSession.at).toTimeString().slice(0, 8), Math.max(0, agentLog.length - 1), last && last.name !== 'connect' ? YJ_T('，最近 {0}', [last.name]) : '']);
       } else {
-        stEl.textContent = '等待 Agent 接入…' + (agentLog.length ? '（上次会话共 ' + Math.max(0, agentLog.length - 1) + ' 步）' : '');
+        stEl.textContent = YJ_T('等待 Agent 接入…') + (agentLog.length ? YJ_T('（上次会话共 {0} 步）', [Math.max(0, agentLog.length - 1)]) : '');
       }
     }
     if (logEl) {
@@ -3669,13 +3699,13 @@
         const recent = [];
         agentLog.slice().reverse().forEach((en) => { (en.edits || []).forEach((ed) => { recent.push({ ed: ed, entry: en }); }); });
         const show = recent.slice(0, 12);
-        let html = '<b>操作记录</b>：' + esc(names.join(' → '));
+        let html = '<b>' + YJ_T('操作记录') + '</b>：' + esc(names.join(' → '));
         if (show.length) {
-          html += '<div class="elog"><div class="elog__title">这次改了什么<small>点一下看具体改动的文字 / 排版</small></div>';
+          html += '<div class="elog"><div class="elog__title">' + YJ_T('这次改了什么') + '<small>' + YJ_T('点一下看具体改动的文字 / 排版') + '</small></div>';
           show.forEach((row, i) => {
             editlogShown.push(row);
             const k = row.ed.kind || 'edit';
-            html += '<button type="button" class="elog__item" data-elog="' + i + '" title="点击查看具体改动"><span class="elog__tag elog__tag--' + esc(k) + '">' + esc(editTagOf(k)) + '</span><span class="elog__text">' + esc(row.ed.text || '') + '</span></button>';
+            html += '<button type="button" class="elog__item" data-elog="' + i + '" title="' + YJ_T('点击查看具体改动') + '"><span class="elog__tag elog__tag--' + esc(k) + '">' + esc(YJ_T(editTagOf(k))) + '</span><span class="elog__text">' + esc(row.ed.text || '') + '</span></button>';
           });
           html += '</div>';
         }
@@ -4338,7 +4368,7 @@
     changed(true);
     setTab('content');
     paneContent.scrollTop = 0;
-    toast('已添加「' + TYPES[type].label + '」');
+    toast(YJ_T('已添加「{0}」', [YJ_T(TYPES[type].label)]));
   }
 
   function afterElement(zone, y) {
@@ -4822,7 +4852,7 @@
     if (!src.entries.length) src.entries.push({});
     dst.entries.splice(Math.max(0, Math.min(at, dst.entries.length)), 0, moved);
     if (src !== dst) {
-      toast('已移到「' + (dst.title || TYPES[dst.type].label) + '」' + (current().style.timelineSort === 'date' ? '，位置按时间自动排列' : ''));
+      toast(YJ_T('已移到「{0}」{1}', [YJ_T(dst.title || TYPES[dst.type].label), current().style.timelineSort === 'date' ? YJ_T('，位置按时间自动排列') : '']));
     }
     return true;
   }
@@ -5206,7 +5236,7 @@
 
   function exportJson() {
     const r = current();
-    downloadText((r.name || '简历').replace(/[\\/:*?"<>|]/g, '_') + '.json', JSON.stringify(r, null, 2), 'application/json');
+    downloadText((r.name || YJ_T('简历')).replace(/[\\/:*?"<>|]/g, '_') + '.json', JSON.stringify(r, null, 2), 'application/json');
     toast('已导出 JSON 备份');
   }
 
@@ -5214,7 +5244,7 @@
     const reader = new FileReader();
     reader.onload = () => {
       let res;
-      try { res = inputToResume(String(reader.result)); } catch (e) { toast('导入失败：' + e.message); return; }
+      try { res = inputToResume(String(reader.result)); } catch (e) { toast(YJ_T('导入失败：{0}', [YJ_T(e.message)])); return; }
       const r = res.resume;
       r.name = r.name + '（导入）';
       r.sample = false;
@@ -5255,19 +5285,19 @@
   function detectionSummary(det, r) {
     const bits = [];
     const st = (det && det.stats) || {};
-    const add = (n, label) => { if (n) bits.push(label + ' ' + n); };
+    const add = (n, label) => { if (n) bits.push(YJ_T(label) + ' ' + n); };
     add(st.education, '教育经历');
     add(st.internship, '实习/工作');
     add(st.project, '项目');
     add(st.campus, '校园经历');
     add(st.skills, '技能分组');
     add(st.awards, '奖项');
-    if (det && det.layout === 'two') bits.push('识别为' + (det.columns && det.columns.side === 'right' ? '右侧栏' : '左侧栏') + '双栏');
-    else if (det && det.layout === 'timeline') bits.push('识别为时间线版式');
-    else bits.push('识别为单栏版式');
+    if (det && det.layout === 'two') bits.push(YJ_T('识别为{0}双栏', [YJ_T(det.columns && det.columns.side === 'right' ? '右侧栏' : '左侧栏')]));
+    else if (det && det.layout === 'timeline') bits.push(YJ_T('识别为时间线版式'));
+    else bits.push(YJ_T('识别为单栏版式'));
     const contact = ['phone', 'email', 'wechat', 'city', 'github', 'website'].filter((k) => r && r.blocks && r.blocks.profile && txt(r.blocks.profile[k])).length;
-    if (contact) bits.push('联系方式 ' + contact + ' 项');
-    return bits.join(' · ') || '已按文本内容结构化';
+    if (contact) bits.push(YJ_T('联系方式 {0} 项', [contact]));
+    return bits.join(YJ_EN() ? ' · ' : ' · ') || YJ_T('已按文本内容结构化');
   }
 
   function addImportedResume(parsed, name) {
@@ -5377,8 +5407,8 @@
       try {
         const parsed = parseTextWithModule(String(reader.result || ''), { source: 'text' });
         const res = importParsedResume(parsed, (file.name || '').replace(/\.(txt|md|markdown)$/i, ''));
-        if (res.ok) toast('已导入「' + res.name + '」：' + res.summary);
-      } catch (e) { toast('导入失败：' + (e && e.message ? e.message : e)); }
+        if (res.ok) toast(YJ_T('已导入「{0}」：{1}', [res.name, res.summary]));
+      } catch (e) { toast(YJ_T('导入失败：{0}', [YJ_T(e && e.message ? e.message : String(e))])); }
     };
     reader.onerror = () => toast('读取文件失败');
     reader.readAsText(file);
@@ -5429,15 +5459,15 @@
             const mods = moduleTitles(r);
             const og = originOf(r);
             const modNote = mods.length
-              ? '，并识别出 ' + mods.length + ' 个模块（' + mods.slice(0, 6).join('、') + (mods.length > 6 ? ' 等' : '') + '）' + (og ? '，已按原版式生成「' + og.name + '」（' + og.desc + '）' : '') + '；切到「模块编辑」即按原模板呈现，可拖动排序、随意换模板，也能随时切回原模板'
+              ? YJ_T('，并识别出 {0} 个模块（{1}）', [mods.length, mods.slice(0, 6).join(YJ_EN() ? ', ' : '、') + (mods.length > 6 ? (YJ_EN() ? ', etc.' : ' 等') : '')]) + (og ? YJ_T('，已按原版式生成「{0}」（{1}）', [YJ_T(og.name), YJ_T(og.desc)]) : '') + YJ_T('；切到「模块编辑」即按原模板呈现，可拖动排序、随意换模板，也能随时切回原模板')
               : '';
             return ok({
               id: r.id,
               name: r.name,
-              summary: '已按原版式还原 ' + n + ' 个可编辑元素（文字 ' + (kinds.text || 0) + ' · 图形 ' + ((kinds.rect || 0) + (kinds.path || 0)) + ' · 图片 ' + (kinds.image || 0) + '）' + modNote,
+              summary: YJ_T('已按原版式还原 {0} 个可编辑元素（文字 {1} · 图形 {2} · 图片 {3}）', [n, kinds.text || 0, (kinds.rect || 0) + (kinds.path || 0), kinds.image || 0]) + modNote,
               detection: { layout: 'canvas', elements: n, kinds: kinds, pages: cv.pageCount, modules: mods, moduleCount: mods.length, origin: og ? { name: og.name, desc: og.desc, template: ORIGIN_ID } : null },
               resume: toFriendly(r),
-              warnings: cv.pageCount > 1 ? ['PDF 有 ' + cv.pageCount + ' 页，已还原第 1 页'] : []
+              warnings: cv.pageCount > 1 ? [YJ_T('PDF 有 {0} 页，已还原第 1 页', [cv.pageCount])] : []
             });
           }
         } catch (e) { /* 版式还原失败则回退到结构化识别 */ }
@@ -5475,11 +5505,11 @@
       setStatus('正在解析 PDF…');
       const buf = await file.arrayBuffer();
       const res = await apiImportPdf(buf, (file.name || '').replace(/\.pdf$/i, ''));
-      if (!res.ok) { toast('导入失败：' + res.error); return; }
-      toast('已导入「' + res.name + '」：' + res.summary);
+      if (!res.ok) { toast(YJ_T('导入失败：{0}', [YJ_T(res.error)])); return; }
+      toast(YJ_T('已导入「{0}」：{1}', [res.name, res.summary]));
     } catch (e) {
       setStatus('已自动保存到本机');
-      toast('导入失败：' + (e && e.message ? e.message : e));
+      toast(YJ_T('导入失败：{0}', [YJ_T(e && e.message ? e.message : String(e))]));
     }
   }
 
@@ -5566,7 +5596,7 @@
       try { window.history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 忽略 */ }
       return r;
     } catch (e) {
-      toast('链接中的简历数据无效：' + (e && e.message ? e.message : e));
+      toast(YJ_T('链接中的简历数据无效：{0}', [YJ_T(e && e.message ? e.message : String(e))]));
       return null;
     }
   }
@@ -5750,24 +5780,24 @@
     const typeLines = Object.keys(TYPES).map((type) => {
       const t = TYPES[type];
       const fields = t.fields.filter((f) => f.type !== 'photo').map((f) => f.k).join(', ');
-      const shape = type === 'custom' ? '数组，每项 {title, zone?, entries:[...]}' : (t.single ? '对象' : '条目数组');
-      return '- ' + type + '（' + t.label + '，' + shape + '）：' + fields;
+      const shape = YJ_T(type === 'custom' ? '数组，每项 {title, zone?, entries:[...]}' : (t.single ? '对象' : '条目数组'));
+      return '- ' + type + (YJ_EN() ? ' (' + YJ_T(t.label) + ', ' + shape + '): ' : '（' + t.label + '，' + shape + '）：') + fields;
     }).join('\n');
     const styleLines = Object.keys(DEFAULT_STYLE).map((k) => {
       const d = DEFAULT_STYLE[k];
       if (k === 'measure') return '  measure: 数值 0–48（正文单行字数上限，0 为不限；建议 30–36）';
-      if (STYLE_RANGES[k]) return '  ' + k + ': 数值 ' + STYLE_RANGES[k][0] + '–' + STYLE_RANGES[k][1] + '（默认 ' + d + '）';
-      if (COLOR_KEYS.indexOf(k) >= 0) return '  ' + k + ': 颜色 #rrggbb（默认 ' + d + '）';
+      if (STYLE_RANGES[k]) return '  ' + YJ_T('{0}: 数值 {1}–{2}（默认 {3}）', [k, STYLE_RANGES[k][0], STYLE_RANGES[k][1], d]);
+      if (COLOR_KEYS.indexOf(k) >= 0) return '  ' + YJ_T('{0}: 颜色 #rrggbb（默认 {1}）', [k, d]);
       if (k === 'decos') return '  decos: 装饰与色块数组，每项 {kind, color #rrggbb, alpha 20-100, radius 0-20, on, ink}；kind 可为 side 侧栏色块 / header 页眉色块 / band 横向色带（at top|bottom, height px）/ bar 页面竖条（at left|right, width px）/ block 自由色块（x,y,w,h 百分比）；ink 为色块上的文字颜色，留空自动反色，light 浅色，dark 深色，或 #rrggbb';
       if (k === 'skillTag') return '  skillTag: 0 | 1（技能展示：0 常规 / 1 标签）';
-      if (STYLE_FLAGS[k]) return '  ' + k + ': ' + STYLE_FLAGS[k].join(' | ') + '（' + STYLE_FLAG_HINT[k] + '）';
+      if (STYLE_FLAGS[k]) return '  ' + k + ': ' + STYLE_FLAGS[k].join(' | ') + YJ_T('（{0}）', [YJ_T(STYLE_FLAG_HINT[k])]);
       if (k === 'watermarkText') return '  watermarkText: 字符串（最多 4 字，留空取姓名首字）';
       if (k === 'customCss') return '  customCss: 字符串，作用于简历纸张的 CSS';
-      return '  ' + k + ': ' + STYLE_OPTIONS[k].filter(Boolean).join(' | ') + '（默认 ' + d + '）';
+      return '  ' + k + ': ' + STYLE_OPTIONS[k].filter(Boolean).join(' | ') + YJ_T('（默认 {0}）', [d]);
     }).join('\n');
-    const tplLines = TEMPLATES.map((t) => '- ' + t.id + '：' + t.name + '（' + t.desc + '）').join('\n');
+    const tplLines = TEMPLATES.map((t) => '- ' + t.id + (YJ_EN() ? ': ' + YJ_T(t.name) + ' (' + YJ_T(t.desc) + ')' : '：' + t.name + '（' + t.desc + '）')).join('\n');
 
-    return [
+    return YJ_BLOCK([
       '# 页见（Yejian Resume）',
       '',
       '> 面向大学生的免费简历编排工具。纯静态单页应用，简历数据只保存在浏览器本地。',
@@ -5836,7 +5866,7 @@
       '   PDF 默认同时生成「原版还原」画布层（逐元素可编辑）、自动识别的语义模块，以及按原版式推断的「原简历模板」（style.template = "origin"：识别单栏/双栏/时间线、侧栏位置与宽度、页眉样式、标题样式（通栏色带 / 下划线 / 极简）、字体、主色、正文色、字号、行距、边距、照片尺寸，并按原文位置排好模块分区与顺序）。导入后默认在 canvas 模式；调用 Qingjian.setMode("blocks")（或在页面上点「模块编辑」/点模板）即切到原生模块编辑，此时默认按「原简历模板」呈现，可拖模块排序、随意换模板；applyTemplate("origin") 可随时切回原模板；applyTemplate 会自动切到模块编辑且保持内容不变。传 { layout: "semantic" } 可跳过画布只做结构化识别。',
       '6. 导出 PDF：在页面顶栏点「导出 PDF」（或按 Ctrl+P）打开导出窗口——左侧可改文件名（默认「姓名-求职意向-简历」）、选择纸张（A4 / Letter / 16 开 / B5 / A3，默认 A4，换纸张后内容按新尺寸重排并更新页数）、查看页数、切换「原样彩色 / 黑白灰度」，右侧实时预览导出缩略图；点「打开打印窗口」后在打印窗口选「另存为 PDF」即可。导出文件只包含简历本身：没有平台水印、标识、链接或多余页眉页脚，文档标题与默认文件名设为简历文件名而不是站点名，@page 纸张与所选一致。',
       '',
-      '## 五、页面 JS API（window.Qingjian，版本 ' + api.version + '）',
+      YJ_T('## 五、页面 JS API（window.Qingjian，版本 {0}）', [api.version]),
       '',
       '读取：getResume()、getFriendly()、exportJSON()、toFriendlyJSON()、listResumes()、getTemplates()、getSchema()、getSpec()、getState()、getSkillUrl()、shareLink(resume?)',
       '校验：validate(json) 只检查并规范化数据，不修改页面，返回 { ok, resume, friendly, warnings }',
@@ -5870,10 +5900,10 @@
       '- 如果用户用的是 DeepSeek Harness 或 Codex（两者都自带浏览器 / 电脑控制，可免下载直连）：工具页「接口」页点「一键交托给 AI」，点对应按钮——「交给 DeepSeek Harness（免下载）」或「交给 Codex（免下载）」，把复制的 Harness 专用待命指令 / Codex 专用待命指令粘贴到对应 Agent 的对话框即可。页面检测到本机对应 Agent（本地助手 Agent 列表里 native=true，或当前已接入会话就是它）时会高亮提示并切换到这套专用逻辑。DeepSeek Harness 用自带的电脑控制（CUA）与浏览器控制（cua_run_code）；Codex 用自带的 browser / chrome 插件列出并认领（claimTab）已打开的页见标签页，或用 computer-use 插件操作桌面；两者都直接操作当前 Chrome 里已打开的页见页面：等 `window.Qingjian && window.Qingjian.ready === true` → `Qingjian.connect({ name: "DeepSeek Harness" })` 或 `Qingjian.connect({ name: "Codex" })` → `Qingjian.getState()` / `getFriendly()`；不需要下载或运行 handoff/start-handoff.bat / handoff/yejian-handoff.mjs，不使用 127.0.0.1:17898 本地通道，只做准备、不修改简历、不写任何文件。注意 Codex 桌面端的 CLI 内置于 %LOCALAPPDATA%\\OpenAI\\Codex\\bin\\<build>\\codex.exe（不在 PATH 里），本地交托助手会专门查找；Codex 的命令行只读沙箱里没有浏览器工具时按离线模式交回 patch / applyOps / 友好 JSON。',
       '- 一键交托给 AI（其他 Agent 可用本地交托助手）：工具页「接口」页点「一键交托给 AI」会检测本机 127.0.0.1:17898 上的「本地交托助手」（handoff/start-handoff.bat 一键启动，源码 handoff/yejian-handoff.mjs，Node 18+ 无依赖），列出本机正在运行 / 已安装的 Agent（QwenWork、Codex、Claude Code、DeepSeek Harness、Cursor…）。选定并交托后：待命指令复制到剪贴板（非 DeepSeek Harness / Codex 的 CLI Agent 还会打开终端），只做准备、不修改简历、不写任何文件；Agent 通过本地通道 `POST http://127.0.0.1:17898/api/agent/eval {"code":"Qingjian.getState()"}` 直接在用户当前打开的页见页面里执行 JS 并拿回 JSON（GET /api/agent/state 看连接状态，GET /api/agent/brief 读待命说明），首次执行时页面自动 `Qingjian.connect({ name })` 亮起「Agent 已接入」，不需要自己找浏览器。',
       '- 操作记录的「改动明细」：接入后「接口」页的「操作记录」下面会自动列出每一步人看得懂的编辑事项（如「删减了「校园经历」」「增加了「项目经历」中的「校园二手书循环平台」」「修改了「自我评价」」「调整了主题色：#1f3a8a → #b91c1c」「把模板换成了「卡片网格」」），用户点开任意一条就会弹出窗口看具体改动——改前 / 改后的文字，或排版项的旧值 → 新值。它由页面在每次最外层接口调用前后自动对比简历得出（文本类只显示真正变动的内容，要点按行对比），接口名后面不需要你自己写说明；applyOps 内部的多个操作合并成一步，只读接口（getState / getResume / validate…）不产生条目。请把修改拆成有意义的调用、一次只动一类内容（例如先删减、再增加、最后调排版），并保留合适的操作名称，用户才能在操作记录里一条条看清你改了什么。',
-      '- Skill 地址：' + apiGetSkillUrl() + '（把网址发给支持导入 Skill 的 Agent，或下载 SKILL.md 放进技能目录）。',
-      '- 工具页面：' + pageBaseUrl() + 'app.html（首页在站点根目录，只做功能介绍；API、直达链接与面板参数都在工具页面）。',
+      YJ_T('- Skill 地址：{0}（把网址发给支持导入 Skill 的 Agent，或下载 SKILL.md 放进技能目录）。', [apiGetSkillUrl()]),
+      YJ_T('- 工具页面：{0}app.html（首页在站点根目录，只做功能介绍；API、直达链接与面板参数都在工具页面）。', [pageBaseUrl()]),
       '- 机器可读说明：llms.txt；JSON Schema：resume.schema.json；三者都随站点一起部署，地址可替换为实际部署地址。'
-    ].join('\n');
+    ].join('\n'));
   }
 
   /* ---------- Agent 接口：方法 ---------- */
@@ -7416,7 +7446,7 @@
         const kind = addDeco.dataset.decoAdd;
         const keep = paneStyle.scrollTop;
         if ((kind === 'side' || kind === 'header') && (s.decos || []).some((d) => d.kind === kind)) {
-          toast('已经有一个' + DECO_KINDS[kind].label + '了');
+          toast(YJ_T('已经有一个{0}了', [YJ_T(DECO_KINDS[kind].label)]));
           return;
         }
         if ((s.decos || []).length >= DECO_LIMIT) {
@@ -7504,10 +7534,11 @@
       }
       changed(true);
       const tplName = tpl ? (tpl.dataset.tpl === ORIGIN_ID ? ORIGIN_NAME : ((TEMPLATES.find((x) => x.id === tpl.dataset.tpl) || {}).name || '')) : '';
-      const fitNote = fitInfo ? '；内容较长，已自动微调字号 / 间距保持一页' : '';
-      if (exited) toast(tplStyle ? '已套用模板「' + tplName + '」：内容保持不变，已切到模块编辑' + fitNote : '已切到模块编辑并应用样式');
-      else if (tpl && tpl.dataset.tpl === ORIGIN_ID) toast('已切回「' + ORIGIN_NAME + '」：' + originOf(current()).desc);
-      else if (tplStyle && fitInfo) toast('已套用模板「' + tplName + '」' + fitNote);
+      const fitNote = fitInfo ? YJ_T('；内容较长，已自动微调字号 / 间距保持一页') : '';
+      const tplNameT = YJ_T(tplName);
+      if (exited) toast(tplStyle ? YJ_T('已套用模板「{0}」：内容保持不变，已切到模块编辑{1}', [tplNameT, fitNote]) : YJ_T('已切到模块编辑并应用样式'));
+      else if (tpl && tpl.dataset.tpl === ORIGIN_ID) toast(YJ_T('已切回「{0}」：{1}', [YJ_T(ORIGIN_NAME), YJ_T(originOf(current()).desc || '')]));
+      else if (tplStyle && fitInfo) toast(YJ_T('已套用模板「{0}」{1}', [tplNameT, fitNote]));
     });
 
     paneCheck.addEventListener('click', (e) => {
@@ -7539,7 +7570,7 @@
       } else if (a === 'copy-spec') {
         copyText(buildSpec()).then(copied);
       } else if (a === 'copy-prompt') {
-        copyText(buildSpec() + '\n\n---\n请根据以上接口，帮我生成一份简历 JSON。\n我的情况：\n').then(copied);
+        copyText(buildSpec() + '\n\n' + YJ_T('--- 请根据以上接口，帮我生成一份简历 JSON。 我的情况：') + '\n').then(copied);
       } else if (a === 'download-schema') {
         downloadText('yejian-resume.schema.json', JSON.stringify(buildSchema(), null, 2), 'application/json');
       } else if (a === 'copy-skill-url') {
@@ -7551,10 +7582,10 @@
       } else if (a === 'download-skill') {
         fetch(apiGetSkillUrl()).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then((t) => downloadText('SKILL.md', t, 'text/markdown;charset=utf-8')).catch(() => toast('下载失败，请直接复制 Skill 地址'));
       } else if (a === 'make-link') {
-        try { agentLink.value = apiShareLink(); } catch (err) { toast('生成链接失败：' + err.message); }
+        try { agentLink.value = apiShareLink(); } catch (err) { toast(YJ_T('生成链接失败：{0}', [YJ_T(err.message)])); }
       } else if (a === 'copy-link') {
         if (!agentLink.value) {
-          try { agentLink.value = apiShareLink(); } catch (err) { toast('生成链接失败：' + err.message); return; }
+          try { agentLink.value = apiShareLink(); } catch (err) { toast(YJ_T('生成链接失败：{0}', [YJ_T(err.message)])); return; }
         }
         copyText(agentLink.value).then(copied);
       }
@@ -7636,7 +7667,7 @@
           if (res.ok) {
             toast(res.duplicated ? '当前内容与已有版本一致，无需重复保存' : '已把当前内容存为一版');
             renderHistoryModal();
-          } else toast(res.error || '保存版本失败');
+          } else toast(YJ_T(res.error || '保存版本失败'));
           return;
         }
         if (t.closest('#history-clear')) {
@@ -7656,7 +7687,7 @@
           closeHistoryModal();
           const res = restoreHistoryItem(id);
           if (res.ok) toast('已恢复到 ' + res.label + ' 的版本');
-          else toast(res.error || '恢复失败');
+          else toast(YJ_T(res.error || '恢复失败'));
         }
       });
     }
@@ -7684,7 +7715,7 @@
       if (expNameIn) expNameIn.addEventListener('input', () => { exportName = expNameIn.value; syncExportUI(); });
       const expPaperSel = $('#exp-paper', exportModal);
       if (expPaperSel) {
-        expPaperSel.innerHTML = EXPORT_PAPERS.map((p) => '<option value="' + p.id + '">' + p.label + ' · ' + p.w + ' × ' + p.h + ' mm</option>').join('');
+        expPaperSel.innerHTML = EXPORT_PAPERS.map((p) => '<option value="' + p.id + '">' + YJ_T(p.label) + ' · ' + p.w + ' × ' + p.h + ' mm</option>').join('');
         expPaperSel.addEventListener('change', () => { exportPaper = expPaperSel.value; updateExportPaperUI(); renderExportPreview(); });
       }
       window.addEventListener('resize', () => { if (exportModal && !exportModal.hidden) renderExportPreview(); });
@@ -8038,18 +8069,18 @@
     const e = (prof && prof.entries && prof.entries[0]) || {};
     const name = sanitizeFileName(e.name);
     const hl = sanitizeFileName(e.headline);
-    if (name) return sanitizeFileName(name + (hl ? '-' + hl : '') + '-简历') || '简历';
-    return sanitizeFileName(r.name) || '简历';
+    if (name) return sanitizeFileName(name + (hl ? '-' + hl : '') + YJ_T('-简历')) || YJ_T('简历');
+    return sanitizeFileName(r.name) || YJ_T('简历');
   }
 
   function updateExportPages(pages) {
     exportPagesNow = pages;
     const pageEl = $('#exp-pages'), badge = $('#exp-pages-badge');
     if (pageEl) {
-      pageEl.textContent = pages > 1 ? '共 ' + pages + ' 页（超过一页）' : '共 1 页';
+      pageEl.textContent = pages > 1 ? YJ_T('共 {0} 页（超过一页）', [pages]) : YJ_T('共 1 页');
       pageEl.classList.toggle('is-warn', pages > 1);
     }
-    if (badge) badge.textContent = '共 ' + pages + ' 页';
+    if (badge) badge.textContent = pages === 1 ? YJ_T('共 1 页') : YJ_T('共 {0} 页', [pages]);
   }
 
   function updateExportPaperUI() {
@@ -8057,7 +8088,7 @@
     const sel = $('#exp-paper');
     if (sel && sel.value !== exportPaper) sel.value = exportPaper;
     const hint = $('#exp-paper-hint');
-    if (hint) hint.textContent = '纵向 · ' + def.w + ' × ' + def.h + ' mm · ' + def.note + '；换纸张按新尺寸重排，预览与导出一致';
+    if (hint) hint.textContent = YJ_T('纵向 · {0} × {1} mm · {2}；换纸张按新尺寸重排，预览与导出一致', [def.w, def.h, YJ_T(def.note)]);
   }
 
   function syncExportUI() {
@@ -8268,5 +8299,33 @@
   if (typeof document !== 'undefined') {
     boot();
     api.ready = true;
+    /* 界面语言切换：重绘由 JS 生成的动态文案（模板名、空状态、Agent 指令、检查结果等），用户已填数据不受影响 */
+    window.addEventListener('yj:langchange', function () {
+      /* 示例简历（用户从未改过，sample 仍为 true）跟随界面语言切换示例文案；用户自己填写的内容不会被动 */
+      try {
+        const r = current();
+        if (r && r.sample) {
+          const fresh = sampleResume();
+          const byType = {};
+          (r.blocks || []).forEach((b) => { byType[b.type] = b; });
+          fresh.blocks.forEach((nb) => {
+            const ob = byType[nb.type];
+            if (!ob) return;
+            nb.id = ob.id;
+            nb.zone = ob.zone;
+            nb.visible = ob.visible;
+            nb.title = ob.title;
+            nb.style = ob.style;
+          });
+          r.name = fresh.name;
+          r.blocks = fresh.blocks;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(doc)); } catch (e) { /* 忽略 */ }
+        }
+      } catch (e) { /* 忽略 */ }
+      try {
+        renderAll();
+        if (agentSession) renderAgentStatus();
+      } catch (e) { /* 忽略 */ }
+    });
   }
 })();

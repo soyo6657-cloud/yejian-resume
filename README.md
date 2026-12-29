@@ -8,6 +8,19 @@
 
 </div>
 
+## English Summary
+
+**Yejian Resume** is a free, open-source resume builder for university students — a pure static site with no backend and no dependencies. Everything you type stays in your browser's local storage.
+
+- **Bilingual by default**: the interface is available in Simplified Chinese and English, and picks the language automatically from your browser (`zh*` → Chinese, anything else → English). You can switch manually at any time with the 中文 / EN toggle; the choice is remembered, and `<html lang>`, the page title and meta description follow along. Resume content you type is never translated or overwritten, and switching language never clears your data.
+- **29 templates**: one-column, two-column, timeline, card grid and more, each designed to stay out of the way.
+- **Live editing & free positioning**: drag blocks on the page, snap to guides, resize with handles.
+- **PDF import**: drop in an old resume PDF and Yejian restores the original layout element by element, detects semantic blocks and builds an editable resume — parsing happens entirely in your browser.
+- **Clean PDF export**: print-ready output with no watermark, badge or site footer.
+- **AI-friendly API**: a built-in `window.Qingjian` API, Agent Skill and one-click hand-off to coding agents such as DeepSeek Harness and Codex.
+
+Suggested GitHub repo description / About: *Open-source resume builder for university students with automatic Chinese/English language adaptation, privacy-friendly and lightweight.*
+
 ![页见首页](docs/preview/home-hero.jpg)
 
 ## 这是什么
@@ -33,6 +46,7 @@
 ## 能做什么
 
 - **29 套模板**：一页式、双栏式、时间线、深色纸、手绘线框、横幅、侧栏等，克制、耐看、不抢戏。
+- **中英双语**：界面支持简体中文与英文，首次访问按浏览器 / 系统语言自动适配（`zh*` → 中文，其他 → 英文），顶栏「中文 / EN」可随时手动切换并记住选择；切换时 `<html lang>`、标题与描述同步更新，已填写的简历内容保持原样、不会被翻译或清空。模板系统标签、按钮、弹窗、提示、示例简历与导出窗口文案都会随界面语言切换。
 - **实时编辑**：基本信息、教育背景、实习经历、项目经历、校园经历、自我评价、技能证书、荣誉奖项，逐项修改即时预览。
 - **自由拖拽**：支持在纸张上直接拖动模块、吸附对齐；也可切回「模块编排」调整顺序与位置。
 - **一键换版式**：切换模板只换版式，内容保持不变；切到带侧栏的模板时，技能证书 / 荣誉奖项等会自动归入侧栏（没有这类模块时用自我评价补位，侧栏不留空块），切回单栏再把侧栏模块收回主栏。左侧「模块编排」可把任意模块拖进 / 拖出侧栏，空的侧栏点「把模块拖到这里」即可放入。
@@ -56,9 +70,10 @@
 ## 技术亮点
 
 - 纯原生 HTML / CSS / JavaScript，站点可直接托管在任意静态空间。
+- 轻量自研 i18n（`assets/i18n/`）：`zh.js` / `en.js` 两份词典 + `core.js` 内核，按浏览器语言与本地记忆检测语言，自动翻译 DOM 文本与 `title` / `aria-label` / `placeholder` / `alt` 属性，支持 `{0}` 占位符模式与多行区块，零第三方依赖。
 - 自研 PDF 内容解析与画布级 1:1 还原（`assets/import.js`），无需服务端。
 - 首页「一格一屏」的分页滚动、入场重播动画与减弱动画适配（`assets/home.js`、`assets/home.css`）。
-- 完整的浏览器端到端测试与 PDF 解析测试（14 个浏览器套件 + 解析单测，测试脚本含真实简历样本，仅本地保留，不随仓库公开）。
+- 完整的浏览器端到端测试与 PDF 解析测试（20 个浏览器套件 + 解析单测，含双语检测、自动切换与英文界面中文残留探测；测试脚本含真实简历样本，仅本地保留，不随仓库公开）。
 - 首页补齐 canonical / Open Graph / Twitter 卡片标签，并适配到 360–390px 小屏手机（无横向溢出）。
 - 自动生成 `llms.txt`、`resume.schema.json` 与 `skill/SKILL.md`，方便 AI Agent 直接接入。
 
@@ -71,6 +86,7 @@ yejian-resume/
 ├─ assets/                 # 样式、脚本与矢量资源
 │  ├─ app.js               # 编辑器 / 模板 / 接口
 │  ├─ import.js            # PDF 导入与还原
+│  ├─ i18n/                # 双语资源：zh.js / en.js 词典 + core.js 内核（语言检测、t()、DOM 自动翻译）
 │  ├─ styles.css           # 工具页样式
 │  ├─ home.css / home.js   # 首页样式与交互
 │  └─ logo.svg / favicon.svg
@@ -121,6 +137,7 @@ npm run deploy          # 发布到 GitHub Pages，并同步完整仓库内容
 
 ## 更新记录
 
+- **2026-12-29** · **中英双语 + 按浏览器语言自动适配**：新增 `assets/i18n/`（`zh.js` / `en.js` 词典约 1580 条 + `core.js` 内核）——首次访问按 `navigator.languages` 判断（`zh*` → 中文，其他 → 英文），顶栏 / 工具页顶栏新增「中文 / EN」切换按钮；手动选择写入 `localStorage`（`qingjian.lang`）并优先于浏览器语言；切换时同步 `<html lang>`、`data-lang`、`document.title`、`description`、`og:*` 与 `twitter:*`，并派发 `yj:langchange` 让编辑器重绘。翻译覆盖首页、工具页、弹窗、提示、空状态、表单标签与占位符、`title` / `aria-label` 等属性、示例简历（未改动的示例会随语言整份切换，用户输入与已编辑内容保持原样）、导出窗口与文件名、PDF / TXT 导入摘要与错误提示、Agent 接入指令与接口说明；不翻译简历纸张、用户输入与本地存储数据，切换语言不清空任何内容。新增 `_dev/i18n-test.js`（20 项，模拟中 / 英文浏览器首访、手动切换、刷新记忆、数据保留与中文字符残留扫描）、`_dev/i18n-probe.js`（英文模式遍历工具页各面板 / 弹窗 / 状态查中文残留）、`_dev/i18n-import-probe.js`，`test:browser` 增至 20 个套件；`README.md` 顶部增加 English Summary 与英文 About 建议。
 - **2026-12-29** · 「一键交托给 AI」新增 **Codex 免下载直连**：交托弹窗新增常驻的「Codex · 免下载直连」面板（`#ho-codex`，按钮「交给 Codex（免下载）」）——复制一条 Codex 专用待命指令，Codex 用自带的浏览器控制（`browser` / `chrome` 插件列出标签页、`claimTab` 认领已打开的页见标签页）或电脑控制（`computer-use`）直接接管当前页面；不需要下载或运行本地交托助手，也不走 127.0.0.1:17898 本地通道。检测到本机 Codex 时面板高亮并切换专用逻辑，Codex 卡片标「免下载直连」，手动选到 Codex 再点「交托并待命」也走直连；本地助手没启动时 Codex 入口仍可用。`handoff/yejian-handoff.mjs` 升到 1.2.0：新增 `findCodexCli()` 扫描 `%LOCALAPPDATA%\OpenAI\Codex\bin\*\codex.exe`（桌面端内置 CLI，不在 PATH 里），Codex 带 `native: true`、`launchable: false`，不再为它打开终端；新增 `--test-codex`；`_dev/handoff-test.js` 17 → 21 项，`_dev/gen.js` 加 Codex 断言；`buildSpec()`、`llms.txt`、`skill/SKILL.md`、`README.md` 同步。
 - **2026-12-21** · 「一键交托给 AI」新增 **DeepSeek Harness 免下载直连**：交托弹窗顶部常驻「交给 DeepSeek Harness（免下载）」——复制一条 Harness 专用待命指令，粘贴到 DeepSeek Harness 后由它用自带的电脑控制（CUA）与浏览器控制直接接管当前 Chrome 里已打开的页见编辑器；不需要下载或运行本地交托助手，也不走 127.0.0.1:17898 本地通道。检测到本机 Harness（本地助手 Agent 列表里的 `dsh`，或当前已接入会话为 DeepSeek Harness）时面板自动高亮并切换专用逻辑，Agent 卡片标「免下载直连」，手动选到 Harness 再点「交托并待命」也走直连；本地助手没启动时 Harness 入口仍可用，「下载 start-handoff.bat」只留给其他 Agent。`handoff/yejian-handoff.mjs` 识别 `DeepSeek Harness` 进程并标记 `native`、不再为 Harness 打开终端，新增 `--test-harness`；`_dev/handoff-test.js` 增至 17 项，`_dev/gen.js` 加断言；`npm test` 与 19 个浏览器套件全量回归通过（export-test / history-test 首轮偶发时序失败，单独重跑分别 22/22、29/29）。
 - **2026-12-20** · 操作记录新增「具体改动」：Agent 每调用一次接口，页面在调用前后自动对比当前简历，「操作记录」下面列出人看得懂的编辑事项（删减了「校园经历」、增加了「项目经历」中的「简历智能诊断器」、修改了「自我评价」、增加了「……中「……」的内容」、调整了排版：主题色、正文字号、调整了行距：1.6 → 1.75、把模板换成了「卡片网格」、调整了各部分的先后顺序等，带 增加 / 删减 / 修改 / 排版 / 移动 标签，文字里不带“模块”二字）；点击任意一条弹出「具体改动」窗口：文字类显示修改前 / 修改后的原文（要点逐行对比，只列变动行；新增 / 删减的条目列出完整字段），排版类以「旧值 → 新值」列出模板、版式、颜色、字号、行距、边距、顺序与位置，换模板时连同随之调整的排版项一并在弹窗列出；`applyOps` 内部多步合并为一步、只读接口不产生条目，Esc / 点击遮罩 / 「知道了」均可关闭，支持暗色主题与窄屏；新增 `_dev/editlog-test.js`（29 项），`test:browser` 增至 19 个套件。
@@ -154,3 +171,5 @@ npm run deploy          # 发布到 GitHub Pages，并同步完整仓库内容
 由 [soyo6657-cloud](https://github.com/soyo6657-cloud) 制作与维护。
 
 如果「页见」帮到了你，欢迎 Star 或把它分享给正在找实习、找工作的同学。
+
+*English description for GitHub's About field: Open-source resume builder for university students with automatic Chinese/English language adaptation, privacy-friendly and lightweight.*

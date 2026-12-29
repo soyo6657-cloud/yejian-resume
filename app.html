@@ -24,8 +24,11 @@
 <link rel="shortcut icon" href="assets/favicon.svg?v=3" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3" sizes="180x180">
 <link rel="stylesheet" href="assets/styles.css">
+<script src="assets/i18n/zh.js"></script>
+<script src="assets/i18n/en.js"></script>
+<script src="assets/i18n/core.js"></script>
 </head>
-<body data-mobile="edit">
+<body data-mobile="edit" data-page="app">
 
 <header class="topbar">
   <div class="brand">
@@ -52,6 +55,8 @@
   </div>
 
   <div class="actions" role="group" aria-label="文档操作">
+    <button type="button" class="langbtn langbtn--sm" data-lang-toggle aria-label="切换界面语言" title="切换界面语言 / Switch language"><span data-lang-label="zh">中文</span><i>/</i><span data-lang-label="en">EN</span></button>
+    <span class="sep" aria-hidden="true"></span>
     <button type="button" class="iconbtn" id="btn-undo" title="撤销（Ctrl+Z）" aria-label="撤销">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L2.5 7L6 10.5"/><path d="M2.5 7h6.2a3.8 3.8 0 0 1 0 7.6H6.6"/></svg>
     </button>
